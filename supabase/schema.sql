@@ -80,8 +80,10 @@ create table public.pedidos (
   endereco jsonb,
   canal text not null default 'site' check (canal in ('site', 'whatsapp')),
   status text not null default 'aguardando_pagamento'
-    check (status in ('aguardando_pagamento', 'pago', 'enviado', 'entregue', 'cancelado')),
+    check (status in ('aguardando_pagamento', 'pago', 'preparando', 'enviado', 'entregue', 'cancelado')),
   subtotal numeric(10, 2) not null default 0,
+  desconto numeric(10, 2) not null default 0,
+  cupom text,
   frete numeric(10, 2) not null default 0,
   total numeric(10, 2) not null default 0,
   forma_pagamento text,
@@ -97,6 +99,12 @@ create table public.pedidos (
   transacao_nsu text,         -- (antigo, InfinitePay)
   invoice_slug text,          -- (antigo, InfinitePay)
   observacoes text,
+  preparando_em timestamptz,
+  enviado_em timestamptz,
+  entregue_em timestamptz,
+  cancelado_em timestamptz,
+  codigo_rastreio text,
+  link_rastreio text,
   criado_em timestamptz not null default now()
 );
 create index pedidos_cliente_idx on public.pedidos (cliente_id);
@@ -118,9 +126,9 @@ create view public.resumo_clientes
 with (security_invoker = true) as
 select
   p.*,
-  count(pe.id) filter (where pe.status in ('pago', 'enviado', 'entregue')) as compras,
-  coalesce(sum(pe.total) filter (where pe.status in ('pago', 'enviado', 'entregue')), 0) as total_gasto,
-  max(pe.criado_em) filter (where pe.status in ('pago', 'enviado', 'entregue')) as ultima_compra
+  count(pe.id) filter (where pe.status in ('pago', 'preparando', 'enviado', 'entregue')) as compras,
+  coalesce(sum(pe.total) filter (where pe.status in ('pago', 'preparando', 'enviado', 'entregue')), 0) as total_gasto,
+  max(pe.criado_em) filter (where pe.status in ('pago', 'preparando', 'enviado', 'entregue')) as ultima_compra
 from public.perfis p
 left join public.pedidos pe on pe.cliente_id = p.id
 group by p.id;
@@ -178,6 +186,56 @@ grant usage on schema public to service_role;
 grant select, insert, update, delete on public.perfis, public.admins, public.produtos, public.pedidos, public.itens_pedido to service_role;
 grant select on public.resumo_clientes to service_role;
 grant usage, select on all sequences in schema public to service_role;
+
+-- =========================================================
+-- Datas de cada etapa do pedido e cupons de desconto
+-- (o mesmo conteúdo de migracao-2-conta-cupons.sql)
+-- =========================================================
+create or replace function public.datas_do_status()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if new.status is distinct from old.status then
+    if new.status in ('pago', 'preparando', 'enviado', 'entregue') and new.pago_em is null then new.pago_em := now(); end if;
+    if new.status in ('preparando', 'enviado', 'entregue') and new.preparando_em is null then new.preparando_em := now(); end if;
+    if new.status in ('enviado', 'entregue') and new.enviado_em is null then new.enviado_em := now(); end if;
+    if new.status = 'entregue' and new.entregue_em is null then new.entregue_em := now(); end if;
+    if new.status = 'cancelado' and new.cancelado_em is null then new.cancelado_em := now(); end if;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger ao_mudar_status
+  before update on public.pedidos
+  for each row execute function public.datas_do_status();
+
+create table public.cupons (
+  codigo text primary key check (codigo = upper(codigo) and length(codigo) between 3 and 30),
+  descricao text,
+  tipo text not null default 'percentual' check (tipo in ('percentual', 'valor')),
+  valor numeric(10, 2) not null check (valor > 0),
+  minimo numeric(10, 2) not null default 0,
+  validade date,
+  ativo boolean not null default true,
+  visivel boolean not null default true,
+  uma_vez_por_cliente boolean not null default true,
+  limite_usos integer,
+  criado_em timestamptz not null default now(),
+  check (tipo <> 'percentual' or valor <= 90)
+);
+alter table public.cupons enable row level security;
+create policy "ver cupons" on public.cupons
+  for select using (
+    public.eh_admin()
+    or (auth.uid() is not null and ativo and visivel and (validade is null or validade >= current_date))
+  );
+create policy "admin gerencia cupons" on public.cupons
+  for all using (public.eh_admin()) with check (public.eh_admin());
+grant select, insert, update, delete on public.cupons to authenticated;
+grant select, insert, update, delete on public.cupons to service_role;
 
 -- =========================================================
 -- Produtos iniciais (os mesmos de js/produtos.js).
