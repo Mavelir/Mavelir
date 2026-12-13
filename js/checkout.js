@@ -375,7 +375,7 @@ async function montarCartao() {
     $("#ckBrickCartao").innerHTML = `<p class="ck-texto">O pagamento com cartão está sendo configurado. Por enquanto, pague com Pix ou peça pelo WhatsApp.</p>`;
     return;
   }
-  $("#ckBrickCartao").innerHTML = `<p class="ck-texto ck-carregando">Carregando pagamento seguro…</p>`;
+  $("#ckBrickCartao").innerHTML = "";
   const mp = new MercadoPago(window.MP_PUBLIC_KEY, { locale: "pt-BR" });
   brickValor = valor;
   brickCartao = await mp.bricks().create("cardPayment", "ckBrickCartao", {
