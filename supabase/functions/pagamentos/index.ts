@@ -86,12 +86,31 @@ async function mp(caminho: string, init: RequestInit = {}) {
 }
 
 // ---------- Quem está comprando ----------
+// Lê o id da cliente de dentro do token (só para adiantar a busca do perfil;
+// a validação de verdade é o getUser logo abaixo)
+function idDoToken(token: string): string | null {
+  try {
+    const parte = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(parte)).sub ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function clienteLogada(req: Request) {
   const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
-  const { data: auth } = await admin.auth.getUser(token);
+  const idProvavel = idDoToken(token);
+  // Valida o login e busca o perfil ao mesmo tempo (economiza uma ida ao banco)
+  const [{ data: auth }, perfilAdiantado] = await Promise.all([
+    admin.auth.getUser(token),
+    idProvavel ? admin.from("perfis").select("*").eq("id", idProvavel).maybeSingle() : Promise.resolve(null),
+  ]);
   const usuario = auth?.user;
   if (!usuario) throw new ErroCliente("Entre na sua conta para finalizar a compra.");
-  const { data: perfil, error } = await admin.from("perfis").select("*").eq("id", usuario.id).single();
+  const resultado: any = perfilAdiantado && usuario.id === idProvavel
+    ? perfilAdiantado
+    : await admin.from("perfis").select("*").eq("id", usuario.id).maybeSingle();
+  const { data: perfil, error } = resultado;
   if (error || !perfil) {
     console.error("perfil", error);
     throw new ErroCliente("Perfil não encontrado.");
@@ -100,13 +119,20 @@ async function clienteLogada(req: Request) {
 }
 
 // ---------- Monta o pedido com os preços do banco ----------
-async function criarPedido(usuario: any, perfil: any, itens: any, canal: "site" | "whatsapp") {
+function buscarProdutos(itens: any) {
+  const lista = Array.isArray(itens) ? itens : [];
+  const ids = [...new Set(lista.map((i: any) => Number(i.id)))].filter((n) => Number.isFinite(n));
+  return admin.from("produtos").select("id, nome, preco").in("id", ids.length ? ids : [0]).eq("ativo", true);
+}
+
+async function criarPedido(
+  usuario: any, perfil: any, itens: any, canal: "site" | "whatsapp",
+  produtosAdiantados?: ReturnType<typeof buscarProdutos>,
+) {
   const lista = Array.isArray(itens) ? itens : [];
   if (!lista.length || lista.length > 30) throw new ErroCliente("Sacola vazia ou inválida.");
 
-  const ids = [...new Set(lista.map((i: any) => Number(i.id)))];
-  const { data: produtos, error } = await admin
-    .from("produtos").select("id, nome, preco").in("id", ids).eq("ativo", true);
+  const { data: produtos, error } = await (produtosAdiantados ?? buscarProdutos(lista));
   if (error) throw error;
 
   const linhas = lista.map((i: any) => {
@@ -192,6 +218,8 @@ async function criarWhatsapp(req: Request, corpo: any) {
 
 // ---------- 2. Pagar no site ----------
 async function pagar(req: Request, corpo: any) {
+  // Busca os preços enquanto confere o login (as duas coisas ao mesmo tempo)
+  const produtosAdiantados = corpo.codigo ? undefined : buscarProdutos(corpo.itens);
   const { usuario, perfil } = await clienteLogada(req);
   if (!MP_TOKEN) {
     throw new ErroCliente("O pagamento online está sendo configurado. Por enquanto, finalize pelo WhatsApp.");
@@ -212,7 +240,7 @@ async function pagar(req: Request, corpo: any) {
       linhas = data.itens_pedido;
     }
   }
-  if (!pedido) ({ pedido, linhas } = await criarPedido(usuario, perfil, corpo.itens, "site"));
+  if (!pedido) ({ pedido, linhas } = await criarPedido(usuario, perfil, corpo.itens, "site", produtosAdiantados));
 
   const nomes = String(perfil.nome ?? "").trim().split(/\s+/);
   const telefone = soDigitos(perfil.telefone).replace(/^55(?=\d{10,11}$)/, "");
@@ -284,7 +312,12 @@ async function pagar(req: Request, corpo: any) {
   }
 
   const p = r.dados;
-  await aplicarPagamento(pedido.codigo, p);
+  // Responde à cliente na hora e grava o resultado no pedido logo em seguida
+  const gravar = aplicarPagamento(pedido.codigo, p).catch((e) => console.error("aplicarPagamento", e));
+  // deno-lint-ignore no-explicit-any
+  const runtime = (globalThis as any).EdgeRuntime;
+  if (runtime?.waitUntil) runtime.waitUntil(gravar);
+  else await gravar;
   const pix = p.point_of_interaction?.transaction_data;
   return {
     codigo: pedido.codigo,
@@ -350,6 +383,8 @@ Deno.serve(async (req) => {
     }
 
     const corpo = await req.json().catch(() => ({}));
+    // "Acorda" a função quando a cliente abre o checkout, para o Pix sair rápido depois
+    if (corpo.acao === "aquecer") return resposta({ ok: true });
     if (corpo.acao === "criar") return resposta(await criarWhatsapp(req, corpo));
     if (corpo.acao === "pagar") return resposta(await pagar(req, corpo));
     if (corpo.acao === "verificar") return resposta(await verificar(req, corpo));

@@ -349,6 +349,8 @@ function escolherMetodo(m) {
     b.setAttribute("aria-checked", sim);
   });
   avisoPagamento("");
+  aquecido = false;
+  aquecerPagamentos(); // garante a função acordada logo antes de pagar
   $("#ckAreaPix").hidden = m !== "pix";
   $("#ckAreaCartao").hidden = m !== "cartao";
   if (m === "cartao") montarCartao();
@@ -463,7 +465,7 @@ async function gerarPix(e) {
   const cpf = e.target.cpf.value;
   if (!cpfValido(cpf)) return avisoPagamento("Confira o CPF: ele precisa ser válido para gerar o Pix.");
   const botao = $("#ckGerarPix");
-  carregando(botao, true, "Gerando Pix…");
+  carregando(botao, true, "Gerando seu código Pix…");
   try {
     const r = await chamarPagamentos({ acao: "pagar", metodo: "pix", codigo: codigoPedido, itens: itensDaSacola(), cpf });
     codigoPedido = r.codigo;
@@ -574,9 +576,19 @@ async function aoMudarSessao(sessao) {
   usuario = sessao?.user ?? null;
   perfil = null;
   if (usuario) {
+    aquecerPagamentos();
     const { data } = await sb.from("perfis").select("*").eq("id", usuario.id).single();
     perfil = data;
   }
+}
+
+// "Acorda" a função de pagamento enquanto a cliente preenche os dados,
+// para o Pix e o cartão responderem rápido na hora de pagar
+let aquecido = false;
+function aquecerPagamentos() {
+  if (aquecido || !sb) return;
+  aquecido = true;
+  sb.functions.invoke("pagamentos", { body: { acao: "aquecer" } }).catch(() => {});
 }
 
 /* ---------- Máscaras e avisos ---------- */
