@@ -21,10 +21,16 @@ const Conta = (() => {
   const STATUS = {
     aguardando_pagamento: "Aguardando pagamento",
     pago: "Pago",
-    enviado: "Enviado",
+    preparando: "Preparando",
+    enviado: "A caminho",
     entregue: "Entregue",
     cancelado: "Cancelado",
+    expirado: "Expirado",
   };
+  const PAGOS = ["pago", "preparando", "enviado", "entregue"];
+  let pedidos = [];
+  let cupons = [];
+  let filtroPedidos = "andamento";
 
   const ERROS = {
     "Invalid login credentials": "E-mail ou senha incorretos.",
@@ -41,6 +47,7 @@ const Conta = (() => {
       "nova-senha": "Criar nova senha", "minha-conta": "Minha conta",
     };
     $("#contaTitulo").textContent = titulos[tela] || "Minha conta";
+    $("#modalConta").classList.toggle("larga", tela === "minha-conta");
     const caixa = $("#contaAviso");
     caixa.textContent = aviso;
     caixa.hidden = !aviso;
@@ -65,9 +72,11 @@ const Conta = (() => {
   }
 
   function trocarAba(aba) {
-    $$("#modalConta .aba").forEach((b) => b.classList.toggle("ativo", b.dataset.aba === aba));
+    const abaMarcada = aba === "detalhe" ? "pedidos" : aba;
+    $$("#modalConta .aba").forEach((b) => b.classList.toggle("ativo", b.dataset.aba === abaMarcada));
     $$("#modalConta .aba-conteudo").forEach((c) => (c.hidden = c.dataset.conteudo !== aba));
     if (aba === "dados") preencherDados();
+    if (aba === "cupons") renderizarCupons();
   }
 
   function carregando(botao, sim, texto) {
@@ -201,31 +210,329 @@ const Conta = (() => {
   }
 
   /* ---------- Meus pedidos ---------- */
+  const dataCurta = (d) => new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "");
+  const dataHora = (d) => new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const tamanhoTexto = (t) => (t && t !== "Único" ? `Tam. ${esc(t)}` : "Tamanho único");
+
+  // Pedido do site que ficou sem pagamento (Pix venceu ou a tentativa foi abandonada)
+  const expirado = (p) => p.status === "aguardando_pagamento" && p.canal === "site" &&
+    (p.pix_expira ? new Date(p.pix_expira) < new Date() : new Date(p.criado_em) < new Date(Date.now() - 2 * 3600_000));
+  const situacao = (p) => (expirado(p) ? "expirado" : p.status);
+  const pixAberto = (p) => p.status === "aguardando_pagamento" && p.pix_copia_cola && !expirado(p);
+
+  const GRUPOS = {
+    andamento: (p) => ["aguardando_pagamento", "pago", "preparando", "enviado"].includes(situacao(p)),
+    historico: (p) => p.status === "entregue",
+    cancelados: (p) => ["cancelado", "expirado"].includes(situacao(p)),
+  };
+  const VAZIOS = {
+    andamento: "Nenhum pedido em andamento agora.",
+    historico: "Seus pedidos entregues vão aparecer aqui.",
+    cancelados: "Nenhum pedido cancelado. Que bom! ✦",
+  };
+
+  function miniatura(i) {
+    const p = PRODUTOS.find((x) => x.id === i.produto_id);
+    if (p?.imagem) return `<img src="${esc(p.imagem)}" alt="${esc(i.nome)}" loading="lazy">`;
+    return `<div class="marcador" style="--tom:${esc(p?.tom || "#d7b99f")}" role="img" aria-label="${esc(i.nome)}"></div>`;
+  }
+
+  function fraseStatus(p) {
+    switch (situacao(p)) {
+      case "aguardando_pagamento":
+        return p.canal === "whatsapp" ? "Combine o pagamento pelo WhatsApp" : "Aguardando seu pagamento";
+      case "pago": return "Pagamento aprovado! Logo começamos a preparar.";
+      case "preparando": return "Estamos preparando seu pedido com carinho ✦";
+      case "enviado": return p.codigo_rastreio ? `A caminho · rastreio ${esc(p.codigo_rastreio)}` : "Seu pedido está a caminho";
+      case "entregue": return `Entregue${p.entregue_em ? ` em ${dataCurta(p.entregue_em)}` : ""}`;
+      case "expirado": return "O Pix venceu sem pagamento";
+      default: return `Cancelado${p.cancelado_em ? ` em ${dataCurta(p.cancelado_em)}` : ""}`;
+    }
+  }
+
+  // Barrinha de progresso: pago → preparando → enviado → entregue
+  const ETAPAS = ["pago", "preparando", "enviado", "entregue"];
+  function progresso(p) {
+    const atual = ETAPAS.indexOf(p.status); // -1 enquanto espera o pagamento
+    const nomes = ["Pago", "Preparando", "A caminho", "Entregue"];
+    return `
+      <div class="progresso" style="--feito:${Math.max(0, atual) / 3}">
+        <div class="progresso-trilho"><span></span></div>
+        <ol>${nomes.map((n, i) => `<li class="${i < atual ? "feito" : i === atual ? "atual" : ""}">${n}</li>`).join("")}</ol>
+      </div>`;
+  }
+
   async function carregarPedidos() {
     const caixa = $("#listaPedidos");
-    caixa.innerHTML = `<p class="conta-texto">Carregando...</p>`;
-    const { data, error } = await sb
-      .from("pedidos")
-      .select("*, itens_pedido(*)")
-      .order("criado_em", { ascending: false });
-    if (error) { caixa.innerHTML = `<p class="conta-texto">Não foi possível carregar seus pedidos.</p>`; return; }
-    if (!data.length) { caixa.innerHTML = `<p class="conta-texto">Você ainda não fez nenhum pedido.</p>`; return; }
+    caixa.innerHTML = `<div class="pedido-carregando"></div><div class="pedido-carregando"></div>`;
+    const [rPedidos, rCupons] = await Promise.all([
+      sb.from("pedidos").select("*, itens_pedido(*)").order("criado_em", { ascending: false }),
+      sb.from("cupons").select("*").order("criado_em", { ascending: false }),
+    ]);
+    if (rPedidos.error) { caixa.innerHTML = `<p class="conta-texto">Não foi possível carregar seus pedidos.</p>`; return; }
+    pedidos = rPedidos.data || [];
+    cupons = (rCupons.data || []);
+    // Sem nada em andamento, abre direto no histórico
+    if (filtroPedidos === "andamento" && !pedidos.some(GRUPOS.andamento) && pedidos.some(GRUPOS.historico)) {
+      filtroPedidos = "historico";
+    }
+    renderizarNumeros();
+    renderizarPedidos();
+  }
 
-    caixa.innerHTML = data.map((p) => `
-      <div class="pedido">
+  function cuponsDisponiveis() {
+    return cupons.filter((c) => !(c.uma_vez_por_cliente && cupomUsado(c.codigo)));
+  }
+  const cupomUsado = (codigo) => pedidos.some((p) => p.cupom === codigo && PAGOS.includes(p.status));
+
+  function renderizarNumeros() {
+    const compras = pedidos.filter((p) => PAGOS.includes(p.status)).length;
+    const caminho = pedidos.filter((p) => ["pago", "preparando", "enviado"].includes(p.status)).length;
+    const nCupons = cuponsDisponiveis().length;
+    $("#contaNumeros").innerHTML = `
+      <button type="button" data-ir-filtro="historico"><strong>${compras}</strong><span>${compras === 1 ? "compra" : "compras"}</span></button>
+      <button type="button" data-ir-filtro="andamento"><strong>${caminho}</strong><span>em andamento</span></button>
+      <button type="button" data-ir-aba="cupons"><strong>${nCupons}</strong><span>${nCupons === 1 ? "cupom" : "cupons"}</span></button>`;
+  }
+
+  function renderizarPedidos() {
+    $$("#filtrosPedidos .filtro-pedido").forEach((b) => {
+      b.classList.toggle("ativo", b.dataset.filtro === filtroPedidos);
+      const n = pedidos.filter(GRUPOS[b.dataset.filtro]).length;
+      b.querySelector("span").textContent = n ? n : "";
+    });
+    const caixa = $("#listaPedidos");
+    if (!pedidos.length) {
+      caixa.innerHTML = `
+        <div class="conta-vazio">
+          <p>Você ainda não fez nenhum pedido.</p>
+          <button type="button" class="btn btn-escuro" data-acao-conta="vitrine">Conhecer a coleção</button>
+        </div>`;
+      return;
+    }
+    const lista = pedidos.filter(GRUPOS[filtroPedidos]);
+    if (!lista.length) { caixa.innerHTML = `<p class="conta-vazio">${VAZIOS[filtroPedidos]}</p>`; return; }
+
+    caixa.innerHTML = lista.map((p) => {
+      const s = situacao(p);
+      const qtd = p.itens_pedido.reduce((t, i) => t + i.quantidade, 0);
+      const ativo = ["pago", "preparando", "enviado"].includes(s);
+      return `
+      <article class="pedido pedido-${s}" data-codigo="${esc(p.codigo)}" tabindex="0">
         <div class="pedido-topo">
-          <strong>${esc(p.codigo)}</strong>
-          <span class="status status-${esc(p.status)}">${STATUS[p.status] || esc(p.status)}</span>
+          <div>
+            <strong>${esc(p.codigo)}</strong>
+            <p class="pedido-data">${dataCurta(p.criado_em)} · ${qtd} ${qtd === 1 ? "peça" : "peças"} · ${formatar(Number(p.total))}</p>
+          </div>
+          <span class="status status-${s}">${STATUS[s] || esc(s)}</span>
         </div>
-        <p class="pedido-data">${new Date(p.criado_em).toLocaleDateString("pt-BR")} · ${formatar(Number(p.total))}${p.canal === "whatsapp" ? " · via WhatsApp" : ""}</p>
-        <ul class="pedido-itens">
-          ${p.itens_pedido.map((i) => `<li>${i.quantidade}x ${esc(i.nome)}${i.tamanho && i.tamanho !== "Único" ? ` (${esc(i.tamanho)})` : ""}</li>`).join("")}
-        </ul>
-        <div class="pedido-acoes">
-          ${p.status === "aguardando_pagamento" && p.pix_copia_cola && new Date(p.pix_expira) > new Date() ? `<a class="link-conta" href="checkout.html?pedido=${encodeURIComponent(p.codigo)}">Pagar agora com Pix</a>` : ""}
-          ${p.recibo_url ? `<a class="link-conta" href="${esc(p.recibo_url)}" target="_blank" rel="noopener">Ver recibo</a>` : ""}
+        <div class="pedido-fotos">
+          ${p.itens_pedido.slice(0, 4).map((i) => `<div class="pedido-foto">${miniatura(i)}</div>`).join("")}
+          ${p.itens_pedido.length > 4 ? `<div class="pedido-foto pedido-mais">+${p.itens_pedido.length - 4}</div>` : ""}
+          <p class="pedido-nomes">${p.itens_pedido.map((i) => esc(i.nome)).join(", ")}</p>
         </div>
-      </div>`).join("");
+        ${ativo ? progresso(p) : ""}
+        <div class="pedido-rodape">
+          <span class="pedido-frase">${fraseStatus(p)}</span>
+          ${pixAberto(p)
+            ? `<a class="btn btn-escuro btn-mini" href="checkout.html?pedido=${encodeURIComponent(p.codigo)}">Pagar com Pix</a>`
+            : `<span class="pedido-ver">Ver detalhes ›</span>`}
+        </div>
+      </article>`;
+    }).join("");
+  }
+
+  function abrirDetalhe(codigo) {
+    const p = pedidos.find((x) => x.codigo === codigo);
+    if (!p) return;
+    const s = situacao(p);
+    const end = p.endereco;
+    const forma = p.forma_pagamento === "pix" ? "Pix"
+      : p.forma_pagamento === "credit_card" ? `Cartão de crédito${p.parcelas > 1 ? ` em ${p.parcelas}x sem juros` : " à vista"}`
+      : p.forma_pagamento === "debit_card" ? "Cartão de débito"
+      : p.canal === "whatsapp" ? "Combinado pelo WhatsApp" : "—";
+
+    // Linha do tempo
+    const passos = [{ titulo: "Pedido realizado", quando: p.criado_em, feito: true }];
+    if (s === "cancelado" || s === "expirado") {
+      if (p.pago_em) passos.push({ titulo: "Pagamento aprovado", quando: p.pago_em, feito: true });
+      passos.push({
+        titulo: s === "expirado" ? "Pix venceu sem pagamento" : "Pedido cancelado",
+        quando: s === "expirado" ? p.pix_expira : p.cancelado_em,
+        feito: true, cancelado: true,
+        texto: p.pago_em && s === "cancelado" ? "Se você já tinha pago, o valor é devolvido pelo mesmo meio de pagamento." : "",
+      });
+    } else {
+      const idx = ETAPAS.indexOf(p.status);
+      passos.push(
+        { titulo: "Pagamento aprovado", quando: p.pago_em, feito: idx >= 0,
+          texto: idx < 0 ? (p.canal === "whatsapp" ? "Vamos combinar o pagamento pelo WhatsApp." : "Aguardando a confirmação do pagamento.") : forma },
+        { titulo: "Preparando seu pedido", quando: p.preparando_em, feito: idx >= 1, texto: "Separamos e embalamos cada peça com cuidado." },
+        { titulo: "Enviado", quando: p.enviado_em, feito: idx >= 2, rastreio: idx >= 2 },
+        { titulo: "Entregue", quando: p.entregue_em, feito: idx >= 3 },
+      );
+    }
+    const atual = passos.findIndex((x) => !x.feito);
+
+    const rastreio = p.codigo_rastreio ? `
+      <div class="rastreio">
+        <span>Código de rastreio</span>
+        <strong>${esc(p.codigo_rastreio)}</strong>
+        <div>
+          <button type="button" class="link-conta" data-copiar="${esc(p.codigo_rastreio)}">Copiar</button>
+          <a class="btn btn-escuro btn-mini" href="${esc(p.link_rastreio || `https://rastreamento.correios.com.br/app/index.php?objetos=${encodeURIComponent(p.codigo_rastreio)}`)}" target="_blank" rel="noopener">Rastrear entrega</a>
+        </div>
+      </div>` : "";
+
+    const ajuda = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(`Olá! Preciso de ajuda com o meu pedido ${p.codigo}.`)}`;
+    const temProdutos = p.itens_pedido.some((i) => PRODUTOS.some((x) => x.id === i.produto_id));
+
+    $("#detalhePedido").innerHTML = `
+      <button type="button" class="voltar-pedidos" data-acao-conta="voltar">‹ Meus pedidos</button>
+      <div class="detalhe-topo">
+        <div>
+          <h4>Pedido ${esc(p.codigo)}</h4>
+          <p class="pedido-data">Feito em ${dataHora(p.criado_em)}</p>
+        </div>
+        <span class="status status-${s}">${STATUS[s] || esc(s)}</span>
+      </div>
+
+      <ol class="linha-tempo">
+        ${passos.map((x, i) => `
+          <li class="${x.cancelado ? "cancelado" : x.feito ? "feito" : i === atual ? "atual" : ""}">
+            <strong>${x.titulo}</strong>
+            ${x.quando && x.feito ? `<small>${dataHora(x.quando)}</small>` : ""}
+            ${x.texto ? `<p>${esc(x.texto)}</p>` : ""}
+            ${x.rastreio ? rastreio : ""}
+          </li>`).join("")}
+      </ol>
+
+      ${pixAberto(p) ? `<a class="btn btn-escuro btn-largo" href="checkout.html?pedido=${encodeURIComponent(p.codigo)}">Pagar agora com Pix</a>` : ""}
+
+      <h5 class="detalhe-sub">Peças</h5>
+      <ul class="detalhe-itens">
+        ${p.itens_pedido.map((i) => `
+          <li>
+            <div class="pedido-foto">${miniatura(i)}</div>
+            <div><p>${esc(i.nome)}</p><small>${tamanhoTexto(i.tamanho)} · ${i.quantidade}x ${formatar(Number(i.preco_unitario))}</small></div>
+            <strong>${formatar(i.preco_unitario * i.quantidade)}</strong>
+          </li>`).join("")}
+      </ul>
+
+      <div class="detalhe-valores">
+        <div><span>Produtos</span><span>${formatar(Number(p.subtotal))}</span></div>
+        ${Number(p.desconto) > 0 ? `<div class="desconto"><span>Cupom ${esc(p.cupom || "")}</span><span>− ${formatar(Number(p.desconto))}</span></div>` : ""}
+        <div><span>Frete</span><span>${Number(p.frete) > 0 ? formatar(Number(p.frete)) : Number(p.subtotal) >= CONFIG.freteGratisAcima ? "Grátis" : "A combinar"}</span></div>
+        <div class="total"><span>Total</span><strong>${formatar(Number(p.total))}</strong></div>
+      </div>
+
+      <div class="detalhe-blocos">
+        <div><h5>Pagamento</h5><p>${esc(forma)}</p></div>
+        <div><h5>Entrega</h5><p>${end
+          ? `${esc(end.rua)}, ${esc(end.numero)}${end.complemento ? ` – ${esc(end.complemento)}` : ""}<br>${esc(end.bairro)} · ${esc(end.cidade)}/${esc(end.estado)}<br>CEP ${esc(end.cep)}`
+          : "Endereço não informado"}</p></div>
+      </div>
+
+      <div class="detalhe-acoes-conta">
+        ${temProdutos ? `<button type="button" class="btn btn-contorno-escuro" data-acao-conta="repetir" data-codigo="${esc(p.codigo)}">Comprar de novo</button>` : ""}
+        <a class="btn btn-contorno-escuro" href="${ajuda}" target="_blank" rel="noopener">Ajuda com este pedido</a>
+      </div>`;
+    trocarAba("detalhe");
+    $("#modalConta").scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // Coloca de novo na sacola as peças de um pedido
+  function comprarDeNovo(codigo) {
+    const p = pedidos.find((x) => x.codigo === codigo);
+    if (!p) return;
+    let n = 0;
+    p.itens_pedido.forEach((i) => {
+      if (!PRODUTOS.some((x) => x.id === i.produto_id)) return;
+      const existente = sacola.find((s) => s.id === i.produto_id && s.tamanho === (i.tamanho || "Único"));
+      if (existente) existente.qtd += i.quantidade;
+      else sacola.push({ id: i.produto_id, tamanho: i.tamanho || "Único", qtd: i.quantidade });
+      n += i.quantidade;
+    });
+    salvarSacola();
+    renderizarSacola();
+    fechar();
+    abrirSacola();
+    mostrarToast(`${n} ${n === 1 ? "peça adicionada" : "peças adicionadas"} à sacola`);
+  }
+
+  /* ---------- Cupons ---------- */
+  function renderizarCupons() {
+    const caixa = $("#listaCupons");
+    if (!cupons.length) {
+      caixa.innerHTML = `
+        <div class="conta-vazio">
+          <p>Nenhum cupom disponível no momento.</p>
+          <small>Fique de olho: cupons exclusivos para clientes aparecem aqui ✦</small>
+        </div>`;
+      return;
+    }
+    const ordenados = [...cupons].sort((a, b) => cupomUsado(a.codigo) - cupomUsado(b.codigo));
+    caixa.innerHTML = ordenados.map((c) => {
+      const usado = c.uma_vez_por_cliente && cupomUsado(c.codigo);
+      const valor = c.tipo === "percentual"
+        ? `${Number(c.valor).toLocaleString("pt-BR")}<small>%</small>`
+        : `<small>R$</small>${Number(c.valor).toLocaleString("pt-BR")}`;
+      const regras = [
+        Number(c.minimo) > 0 ? `Em compras a partir de ${formatar(Number(c.minimo))}` : "Sem valor mínimo",
+        c.validade ? `Válido até ${new Date(c.validade + "T12:00").toLocaleDateString("pt-BR")}` : "Sem prazo de validade",
+      ];
+      return `
+      <div class="cupom ${usado ? "usado" : ""}">
+        <div class="cupom-valor"><b>${valor}</b><span>OFF</span></div>
+        <div class="cupom-info">
+          <p class="cupom-titulo">${esc(c.descricao || "Desconto especial")}</p>
+          <small>${regras.join(" · ")}</small>
+          <div class="cupom-acoes">
+            <code>${esc(c.codigo)}</code>
+            ${usado
+              ? `<span class="cupom-usado">Já usado</span>`
+              : `<button type="button" class="link-conta" data-copiar="${esc(c.codigo)}">Copiar</button>
+                 <button type="button" class="btn btn-escuro btn-mini" data-usar-cupom="${esc(c.codigo)}">Usar agora</button>`}
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  function usarCupom(codigo) {
+    localStorage.setItem("mavelir-cupom", codigo);
+    if (sacola.length) { location.href = "checkout.html"; return; }
+    fechar();
+    location.hash = "#loja";
+    mostrarToast(`Cupom ${codigo} guardado! Ele entra sozinho na hora de pagar.`);
+  }
+
+  async function copiar(texto) {
+    try { await navigator.clipboard.writeText(texto); mostrarToast("Copiado!"); }
+    catch { mostrarToast(texto); }
+  }
+
+  function cliquesDaConta(e) {
+    const alvo = e.target;
+    const filtro = alvo.closest("[data-filtro]");
+    if (filtro) { filtroPedidos = filtro.dataset.filtro; return renderizarPedidos(); }
+    const irFiltro = alvo.closest("[data-ir-filtro]");
+    if (irFiltro) { filtroPedidos = irFiltro.dataset.irFiltro; trocarAba("pedidos"); return renderizarPedidos(); }
+    const irAba = alvo.closest("[data-ir-aba]");
+    if (irAba) return trocarAba(irAba.dataset.irAba);
+    const copia = alvo.closest("[data-copiar]");
+    if (copia) return copiar(copia.dataset.copiar);
+    const usar = alvo.closest("[data-usar-cupom]");
+    if (usar) return usarCupom(usar.dataset.usarCupom);
+    const acao = alvo.closest("[data-acao-conta]");
+    if (acao) {
+      if (acao.dataset.acaoConta === "voltar") return trocarAba("pedidos");
+      if (acao.dataset.acaoConta === "repetir") return comprarDeNovo(acao.dataset.codigo);
+      if (acao.dataset.acaoConta === "vitrine") { fechar(); location.hash = "#loja"; return; }
+    }
+    if (alvo.closest("a, button")) return;
+    const cartao = alvo.closest(".pedido[data-codigo]");
+    if (cartao) abrirDetalhe(cartao.dataset.codigo);
   }
 
   /* ---------- Pagamento ---------- */
@@ -294,6 +601,11 @@ const Conta = (() => {
 
     $$("#modalConta [data-ir]").forEach((b) => b.addEventListener("click", () => mostrarTela(b.dataset.ir)));
     $$("#modalConta .aba").forEach((b) => b.addEventListener("click", () => trocarAba(b.dataset.aba)));
+    $("#modalConta").addEventListener("click", cliquesDaConta);
+    $("#modalConta").addEventListener("keydown", (e) => {
+      const cartao = e.target.closest?.(".pedido[data-codigo]");
+      if (cartao && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); abrirDetalhe(cartao.dataset.codigo); }
+    });
     $("#formEntrar").addEventListener("submit", entrar);
     $("#formCadastrar").addEventListener("submit", cadastrar);
     $("#formEsqueci").addEventListener("submit", esqueci);

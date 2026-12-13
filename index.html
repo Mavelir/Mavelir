@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 
@@ -372,11 +372,22 @@
       <!-- Logada -->
       <div class="conta-tela" data-tela="minha-conta">
         <p class="conta-ola" id="contaOla"></p>
-        <div class="abas">
-          <button class="aba ativo" data-aba="pedidos">Meus pedidos</button>
-          <button class="aba" data-aba="dados">Meus dados</button>
+        <div class="conta-numeros" id="contaNumeros"></div>
+        <div class="abas abas-3" role="tablist">
+          <button class="aba ativo" data-aba="pedidos" role="tab">Pedidos</button>
+          <button class="aba" data-aba="cupons" role="tab">Cupons</button>
+          <button class="aba" data-aba="dados" role="tab">Meus dados</button>
         </div>
-        <div class="aba-conteudo" data-conteudo="pedidos" id="listaPedidos"></div>
+        <div class="aba-conteudo" data-conteudo="pedidos">
+          <div class="filtros-pedidos" id="filtrosPedidos">
+            <button type="button" class="filtro-pedido ativo" data-filtro="andamento">Em andamento <span></span></button>
+            <button type="button" class="filtro-pedido" data-filtro="historico">Histórico <span></span></button>
+            <button type="button" class="filtro-pedido" data-filtro="cancelados">Cancelados <span></span></button>
+          </div>
+          <div class="lista-pedidos" id="listaPedidos"></div>
+        </div>
+        <div class="aba-conteudo" data-conteudo="detalhe" id="detalhePedido" hidden></div>
+        <div class="aba-conteudo" data-conteudo="cupons" id="listaCupons" hidden></div>
         <form class="aba-conteudo" data-conteudo="dados" id="formDados" hidden>
           <input class="campo" type="text" name="nome" placeholder="Nome completo" required>
           <div class="linha-campos">
@@ -416,10 +427,10 @@
   <!-- Aviso rápido -->
   <div class="toast" id="toast"></div>
 
-  <script src="js/produtos.js?v=5"></script>
-  <script src="js/supabase-config.js?v=5"></script>
+  <script src="js/produtos.js?v=6"></script>
+  <script src="js/supabase-config.js?v=6"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="js/app.js?v=5"></script>
-  <script src="js/conta.js?v=5"></script>
+  <script src="js/app.js?v=6"></script>
+  <script src="js/conta.js?v=6"></script>
 </body>
 </html>

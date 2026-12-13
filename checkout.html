@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/checkout.css">
+  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/checkout.css?v=6">
 </head>
 <body class="pagina-checkout">
 
@@ -215,8 +215,14 @@
       <div class="ck-resumo-corpo" id="ckResumoCorpo">
         <h3>Resumo</h3>
         <div class="ck-resumo-itens" id="ckResumoItens"></div>
+        <form class="ck-cupom" id="ckFormCupom" novalidate>
+          <input type="text" name="cupom" id="ckCupom" placeholder="Cupom de desconto" autocomplete="off" maxlength="30" aria-label="Cupom de desconto">
+          <button type="submit" id="ckAplicarCupom">Aplicar</button>
+        </form>
+        <p class="ck-cupom-aviso" id="ckCupomAviso" hidden></p>
         <div class="ck-resumo-linhas">
           <div><span>Produtos</span><span id="ckSubtotal">R$ 0,00</span></div>
+          <div class="ck-desconto" id="ckLinhaDesconto" hidden><span>Cupom <b id="ckCupomNome"></b> <button type="button" id="ckRemoverCupom" aria-label="Remover cupom">remover</button></span><span id="ckDesconto">− R$ 0,00</span></div>
           <div><span>Frete</span><span id="ckFrete">—</span></div>
           <div class="ck-total"><span>Total</span><strong id="ckTotal">R$ 0,00</strong></div>
           <p class="ck-parcelas" id="ckParcelas"></p>
@@ -247,10 +253,10 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/produtos.js?v=5"></script>
-  <script src="js/supabase-config.js?v=5"></script>
+  <script src="js/produtos.js?v=6"></script>
+  <script src="js/supabase-config.js?v=6"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="https://sdk.mercadopago.com/js/v2"></script>
-  <script src="js/checkout.js?v=5"></script>
+  <script src="js/checkout.js?v=6"></script>
 </body>
 </html>

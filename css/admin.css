@@ -68,6 +68,28 @@
 .detalhe a { color: var(--vinho); text-decoration: underline; }
 .detalhe-acoes { display: flex; flex-wrap: wrap; gap: 10px; }
 
+/* Envio (dentro do detalhe do pedido) */
+.envio { background: var(--creme); border: 1px solid var(--borda); border-radius: 8px; padding: 14px 16px; display: grid; gap: 10px; }
+.envio h4 { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--marsala); font-weight: 600; }
+.envio-linha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.envio-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.etapas-admin { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.76rem; color: var(--texto-suave); }
+.etapas-admin b { color: var(--texto); font-weight: 500; }
+
+/* Cupons */
+.form-cupom {
+  background: var(--branco); border: 1px solid var(--borda); border-radius: 8px; padding: 18px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; margin-bottom: 18px;
+}
+.form-cupom label:not(.caixa) { display: grid; gap: 4px; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--texto-suave); font-weight: 600; }
+.form-cupom label .campo { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.form-cupom input[name="codigo"] { text-transform: uppercase; }
+.form-cupom-caixas { display: grid; gap: 6px; }
+.codigo-cupom { font-weight: 600; letter-spacing: 0.08em; color: var(--marsala); }
+.acoes-tabela { display: flex; gap: 12px; white-space: nowrap; }
+.acoes-tabela button { color: var(--vinho); text-decoration: underline; font-size: 0.78rem; }
+.inativo td { opacity: 0.5; }
+
 @media (max-width: 860px) {
   .app { grid-template-columns: 1fr; }
   .lateral { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; }

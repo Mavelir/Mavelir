@@ -6,6 +6,7 @@
 //  acao "pagar"     cria o pedido com os preços oficiais do banco e cobra
 //                   no Mercado Pago (cartão com token seguro, ou Pix)
 //  acao "verificar" consulta o Mercado Pago e atualiza o pedido
+//  acao "cupom"     confere um cupom e mostra o desconto (antes de pagar)
 //  ?webhook=mp      aviso automático do Mercado Pago
 //
 // Segredo necessário (Edge Functions > Secrets):
@@ -125,9 +126,49 @@ function buscarProdutos(itens: any) {
   return admin.from("produtos").select("id, nome, preco").in("id", ids.length ? ids : [0]).eq("ativo", true);
 }
 
+// ---------- Cupons ----------
+const STATUS_PAGOS = ["pago", "preparando", "enviado", "entregue"];
+const normalizarCupom = (c: unknown) => String(c ?? "").trim().toUpperCase().slice(0, 30) || null;
+
+// Confere o cupom e devolve o desconto (sempre calculado aqui no servidor)
+async function calcularCupom(codigo: string | null, subtotal: number, clienteId: string) {
+  if (!codigo) return { cupom: null, desconto: 0, descricao: null };
+  const { data: c } = await admin.from("cupons").select("*").eq("codigo", codigo).maybeSingle();
+  const hoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10); // data de Brasília
+  if (!c || !c.ativo) throw new ErroCliente("Cupom inválido.");
+  if (c.validade && c.validade < hoje) throw new ErroCliente("Este cupom expirou.");
+  if (subtotal + 0.001 < Number(c.minimo)) {
+    throw new ErroCliente(`Este cupom vale para compras a partir de R$ ${Number(c.minimo).toFixed(2).replace(".", ",")}.`);
+  }
+  if (c.uma_vez_por_cliente) {
+    const { count } = await admin.from("pedidos").select("id", { count: "exact", head: true })
+      .eq("cupom", codigo).eq("cliente_id", clienteId).in("status", STATUS_PAGOS);
+    if ((count ?? 0) > 0) throw new ErroCliente("Você já usou este cupom.");
+  }
+  if (c.limite_usos) {
+    const { count } = await admin.from("pedidos").select("id", { count: "exact", head: true })
+      .eq("cupom", codigo).in("status", STATUS_PAGOS);
+    if ((count ?? 0) >= c.limite_usos) throw new ErroCliente("Este cupom já esgotou.");
+  }
+  let desconto = c.tipo === "percentual" ? subtotal * Number(c.valor) / 100 : Number(c.valor);
+  // O pedido nunca fica abaixo de R$ 1,00
+  desconto = Math.max(0, Math.min(desconto, subtotal - 1));
+  return { cupom: codigo, desconto: Math.round(desconto * 100) / 100, descricao: c.descricao };
+}
+
+// Pedidos do site que ficaram para trás (Pix vencido ou tentativa abandonada) viram cancelados
+async function limparPendentes(clienteId: string) {
+  const agora = new Date().toISOString();
+  const duasHoras = new Date(Date.now() - 2 * 3600_000).toISOString();
+  await admin.from("pedidos").update({ status: "cancelado" })
+    .eq("cliente_id", clienteId).eq("canal", "site").eq("status", "aguardando_pagamento")
+    .or(`pix_expira.lt.${agora},and(pix_expira.is.null,criado_em.lt.${duasHoras})`);
+}
+
 async function criarPedido(
   usuario: any, perfil: any, itens: any, canal: "site" | "whatsapp",
   produtosAdiantados?: ReturnType<typeof buscarProdutos>,
+  codigoCupom: string | null = null,
 ) {
   const lista = Array.isArray(itens) ? itens : [];
   if (!lista.length || lista.length > 30) throw new ErroCliente("Sacola vazia ou inválida.");
@@ -150,8 +191,9 @@ async function criarPedido(
   });
 
   const subtotal = linhas.reduce((s, l) => s + l.preco_unitario * l.quantidade, 0);
+  const { cupom, desconto } = await calcularCupom(codigoCupom, subtotal, usuario.id);
   const frete = subtotal >= FRETE_GRATIS_ACIMA ? 0 : FRETE_FIXO;
-  const total = Math.round((subtotal + frete) * 100) / 100;
+  const total = Math.round((subtotal - desconto + frete) * 100) / 100;
 
   const endereco = perfil.cep ? {
     cep: perfil.cep, rua: perfil.rua, numero: perfil.numero, complemento: perfil.complemento,
@@ -166,6 +208,8 @@ async function criarPedido(
     endereco,
     canal,
     subtotal,
+    desconto,
+    cupom,
     frete,
     total,
   }).select().single();
@@ -212,8 +256,23 @@ async function aplicarPagamento(codigo: string, p: any) {
 // ---------- 1. Pedido pelo WhatsApp ----------
 async function criarWhatsapp(req: Request, corpo: any) {
   const { usuario, perfil } = await clienteLogada(req);
-  const { pedido } = await criarPedido(usuario, perfil, corpo.itens, "whatsapp");
+  const { pedido } = await criarPedido(usuario, perfil, corpo.itens, "whatsapp", undefined, normalizarCupom(corpo.cupom));
   return { codigo: pedido.codigo, total: Number(pedido.total) };
+}
+
+// ---------- Conferir um cupom antes de pagar (só mostra o desconto) ----------
+async function conferirCupom(req: Request, corpo: any) {
+  const produtosAdiantados = buscarProdutos(corpo.itens);
+  const { usuario } = await clienteLogada(req);
+  const { data: produtos } = await produtosAdiantados;
+  const lista = Array.isArray(corpo.itens) ? corpo.itens : [];
+  const subtotal = lista.reduce((s: number, i: any) => {
+    const p = produtos?.find((x) => x.id === Number(i.id));
+    return s + (p ? Number(p.preco) * Math.max(1, Math.floor(Number(i.qtd) || 1)) : 0);
+  }, 0);
+  const r = await calcularCupom(normalizarCupom(corpo.cupom), subtotal, usuario.id);
+  if (!r.cupom) throw new ErroCliente("Digite o código do cupom.");
+  return r;
 }
 
 // ---------- 2. Pagar no site ----------
@@ -230,17 +289,22 @@ async function pagar(req: Request, corpo: any) {
   if (!cpfValido(cpf)) throw new ErroCliente("Confira o CPF: ele precisa ser válido para o pagamento.");
 
   // Reaproveita o pedido de uma tentativa anterior (ex.: cartão recusado), se for da mesma cliente
+  const codigoCupom = normalizarCupom(corpo.cupom);
   let pedido: any = null;
   let linhas: any[] = [];
   if (corpo.codigo) {
     const { data } = await admin.from("pedidos").select("*, itens_pedido(*)")
       .eq("codigo", String(corpo.codigo)).eq("cliente_id", usuario.id).maybeSingle();
-    if (data?.status === "aguardando_pagamento") {
+    // Só reaproveita se ainda espera pagamento e o cupom é o mesmo
+    if (data?.status === "aguardando_pagamento" && (data.cupom ?? null) === codigoCupom) {
       pedido = data;
       linhas = data.itens_pedido;
     }
   }
-  if (!pedido) ({ pedido, linhas } = await criarPedido(usuario, perfil, corpo.itens, "site", produtosAdiantados));
+  if (!pedido) {
+    await limparPendentes(usuario.id);
+    ({ pedido, linhas } = await criarPedido(usuario, perfil, corpo.itens, "site", produtosAdiantados, codigoCupom));
+  }
 
   const nomes = String(perfil.nome ?? "").trim().split(/\s+/);
   const telefone = soDigitos(perfil.telefone).replace(/^55(?=\d{10,11}$)/, "");
@@ -388,6 +452,7 @@ Deno.serve(async (req) => {
     if (corpo.acao === "criar") return resposta(await criarWhatsapp(req, corpo));
     if (corpo.acao === "pagar") return resposta(await pagar(req, corpo));
     if (corpo.acao === "verificar") return resposta(await verificar(req, corpo));
+    if (corpo.acao === "cupom") return resposta(await conferirCupom(req, corpo));
     return resposta({ erro: "Ação inválida." }, 400);
   } catch (e) {
     if (e instanceof ErroCliente) return resposta({ erro: e.message }, 400);

@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/admin.css?v=6">
 </head>
 <body class="painel">
 
@@ -35,6 +35,7 @@
         <button class="lateral-item" data-secao="pedidos">Pedidos</button>
         <button class="lateral-item" data-secao="clientes">Clientes</button>
         <button class="lateral-item" data-secao="produtos">Produtos</button>
+        <button class="lateral-item" data-secao="cupons">Cupons</button>
       </nav>
       <div class="lateral-rodape">
         <a href="index.html" target="_blank" rel="noopener">Ver a loja ↗</a>
@@ -60,6 +61,7 @@
             <option value="">Todos os status</option>
             <option value="aguardando_pagamento">Aguardando pagamento</option>
             <option value="pago">Pago</option>
+            <option value="preparando">Preparando</option>
             <option value="enviado">Enviado</option>
             <option value="entregue">Entregue</option>
             <option value="cancelado">Cancelado</option>
@@ -97,6 +99,32 @@
         </div>
         <div class="tabela-caixa"><table class="tabela" id="tabelaProdutos"></table></div>
       </section>
+
+      <!-- Cupons -->
+      <section class="secao" data-secao="cupons" hidden>
+        <h1>Cupons</h1>
+        <p class="dica">Cupons marcados como "Aparece para as clientes" ficam em "Minha conta → Cupons". Os outros são secretos: só funcionam para quem souber o código (bom para influenciadoras e campanhas).</p>
+        <form class="form-cupom" id="formCupom">
+          <label>Código<input class="campo" name="codigo" required maxlength="30" placeholder="Ex.: BEMVINDA10" pattern="[A-Za-z0-9_-]{3,30}" title="De 3 a 30 letras ou números, sem espaços"></label>
+          <label>Descrição<input class="campo" name="descricao" maxlength="80" placeholder="Ex.: 10% na primeira compra"></label>
+          <label>Tipo
+            <select class="campo" name="tipo">
+              <option value="percentual">Porcentagem (%)</option>
+              <option value="valor">Valor fixo (R$)</option>
+            </select>
+          </label>
+          <label>Desconto<input class="campo" name="valor" type="number" min="1" step="0.01" required placeholder="10"></label>
+          <label>Compra mínima (R$)<input class="campo" name="minimo" type="number" min="0" step="0.01" placeholder="0"></label>
+          <label>Válido até<input class="campo" name="validade" type="date"></label>
+          <label>Limite de usos<input class="campo" name="limite_usos" type="number" min="1" step="1" placeholder="Sem limite"></label>
+          <div class="form-cupom-caixas">
+            <label class="caixa"><input type="checkbox" name="visivel" checked> Aparece para as clientes</label>
+            <label class="caixa"><input type="checkbox" name="uma_vez_por_cliente" checked> Uma vez por cliente</label>
+          </div>
+          <button class="btn btn-escuro" type="submit">Criar cupom</button>
+        </form>
+        <div class="tabela-caixa"><table class="tabela" id="tabelaCupons"></table></div>
+      </section>
     </main>
   </div>
 
@@ -109,9 +137,9 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="js/produtos.js?v=5"></script>
-  <script src="js/supabase-config.js?v=5"></script>
+  <script src="js/produtos.js?v=6"></script>
+  <script src="js/supabase-config.js?v=6"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="js/admin.js?v=5"></script>
+  <script src="js/admin.js?v=6"></script>
 </body>
 </html>

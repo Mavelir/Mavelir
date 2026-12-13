@@ -15,11 +15,13 @@ const soDigitos = (t) => String(t ?? "").replace(/\D/g, "");
 const STATUS = {
   aguardando_pagamento: "Aguardando pagamento",
   pago: "Pago",
+  preparando: "Preparando",
   enviado: "Enviado",
   entregue: "Entregue",
   cancelado: "Cancelado",
 };
-const PAGOS = ["pago", "enviado", "entregue"];
+const PAGOS = ["pago", "preparando", "enviado", "entregue"];
+let cupons = [];
 
 if (!window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) {
   document.body.innerHTML = "<p style='padding:40px'>Configure o Supabase em js/supabase-config.js.</p>";
@@ -84,9 +86,10 @@ $("#btnSairPainel").addEventListener("click", async () => {
 
 /* ---------- Dados ---------- */
 async function carregarTudo() {
-  const [rPedidos, rClientes] = await Promise.all([
+  const [rPedidos, rClientes, rCupons] = await Promise.all([
     sb.from("pedidos").select("*, itens_pedido(*)").order("criado_em", { ascending: false }),
     sb.from("resumo_clientes").select("*").order("criado_em", { ascending: false }),
+    sb.from("cupons").select("*").order("criado_em", { ascending: false }),
   ]);
   if (rPedidos.error || rClientes.error) {
     console.error(rPedidos.error || rClientes.error);
@@ -94,10 +97,12 @@ async function carregarTudo() {
   }
   pedidos = rPedidos.data || [];
   clientes = rClientes.data || [];
+  cupons = rCupons.data || [];
   renderizarResumo();
   renderizarPedidos();
   renderizarClientes();
   renderizarProdutos();
+  renderizarCupons();
 }
 
 /* ---------- Navegação ---------- */
@@ -117,7 +122,7 @@ function renderizarResumo() {
   });
   const vendasMes = doMes.reduce((s, p) => s + Number(p.total), 0);
   const aguardando = pedidos.filter((p) => p.status === "aguardando_pagamento").length;
-  const paraEnviar = pedidos.filter((p) => p.status === "pago").length;
+  const paraEnviar = pedidos.filter((p) => ["pago", "preparando"].includes(p.status)).length;
   const promo = clientes.filter((c) => c.aceita_promocoes).length;
 
   $("#cartoesResumo").innerHTML = `
@@ -169,14 +174,21 @@ $("#limparClientePedidos").addEventListener("click", () => { clienteFiltro = nul
 $("#tabelaPedidos").addEventListener("change", async (e) => {
   const sel = e.target.closest("[data-status]");
   if (!sel) return;
-  const id = Number(sel.dataset.status);
-  const { error } = await sb.from("pedidos").update({ status: sel.value }).eq("id", id);
-  if (error) { toast("Não foi possível alterar o status."); return carregarTudo(); }
-  const p = pedidos.find((x) => x.id === id);
-  if (p) p.status = sel.value;
-  renderizarResumo();
-  toast(`Pedido ${p?.codigo} → ${STATUS[sel.value]}`);
+  await mudarStatus(Number(sel.dataset.status), sel.value);
 });
+
+// Muda o status (e o que mais vier junto, como o rastreio). As datas de cada etapa o banco anota sozinho.
+async function mudarStatus(id, status, extras = {}) {
+  const { data: novo, error } = await sb.from("pedidos")
+    .update({ status, ...extras }).eq("id", id).select("*, itens_pedido(*)").single();
+  if (error) { toast("Não foi possível salvar."); await carregarTudo(); return null; }
+  const i = pedidos.findIndex((x) => x.id === id);
+  if (i >= 0) pedidos[i] = novo;
+  renderizarResumo();
+  renderizarPedidos();
+  toast(`Pedido ${novo.codigo} → ${STATUS[novo.status]}`);
+  return novo;
+}
 
 // Abrir detalhe ao clicar na linha (menos no seletor de status)
 ["#tabelaPedidos", "#tabelaUltimos"].forEach((sel) =>
@@ -208,8 +220,26 @@ function abrirDetalhe(id) {
         : p.canal === "whatsapp" ? "Combinar pelo WhatsApp" : "Ainda não pago"}${p.pagamento_id ? `<br><small>ID Mercado Pago: ${esc(p.pagamento_id)}</small>` : ""}</p>
       <p><span>Canal</span>${p.canal === "whatsapp" ? "WhatsApp" : "Site (Mercado Pago)"}</p>
     </div>
+    <div class="etapas-admin">
+      ${[["Pago", p.pago_em], ["Preparando", p.preparando_em], ["Enviado", p.enviado_em], ["Entregue", p.entregue_em], ["Cancelado", p.cancelado_em]]
+        .filter(([, d]) => d).map(([n, d]) => `<span><b>${n}</b> ${new Date(d).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span>`).join("")}
+    </div>
+    ${PAGOS.includes(p.status) ? `
+    <form class="envio" id="formEnvio" data-id="${p.id}">
+      <h4>Acompanhamento da entrega</h4>
+      <div class="envio-linha">
+        <input class="campo" name="codigo_rastreio" placeholder="Código de rastreio (ex.: AA123456789BR)" value="${esc(p.codigo_rastreio || "")}">
+        <input class="campo" name="link_rastreio" placeholder="Link de rastreio (opcional)" value="${esc(p.link_rastreio || "")}">
+      </div>
+      <div class="envio-botoes">
+        ${p.status === "pago" ? `<button class="btn btn-contorno-escuro" type="button" data-proximo="preparando">Marcar como preparando</button>` : ""}
+        ${["pago", "preparando"].includes(p.status) ? `<button class="btn btn-escuro" type="submit" data-proximo="enviado">Salvar e marcar como enviado</button>` : ""}
+        ${p.status === "enviado" ? `<button class="btn btn-contorno-escuro" type="submit" data-proximo="enviado">Salvar rastreio</button><button class="btn btn-escuro" type="button" data-proximo="entregue">Marcar como entregue</button>` : ""}
+      </div>
+    </form>` : ""}
     <ul>
       ${p.itens_pedido.map((i) => `<li><span>${i.quantidade}x ${esc(i.nome)}${i.tamanho && i.tamanho !== "Único" ? ` (${esc(i.tamanho)})` : ""}</span><span>${formatar(i.preco_unitario * i.quantidade)}</span></li>`).join("")}
+      ${Number(p.desconto) > 0 ? `<li><span>Cupom ${esc(p.cupom || "")}</span><span>− ${formatar(p.desconto)}</span></li>` : ""}
       ${Number(p.frete) > 0 ? `<li><span>Frete</span><span>${formatar(p.frete)}</span></li>` : ""}
       <li><strong>Total</strong><strong>${formatar(p.total)}</strong></li>
     </ul>
@@ -220,6 +250,28 @@ function abrirDetalhe(id) {
   $("#modalDetalhe").classList.add("visivel");
   $("#fundoEscuro").classList.add("visivel");
 }
+
+// Botões de envio dentro do detalhe
+async function acaoEnvio(e, proximo) {
+  const f = $("#formEnvio");
+  if (!f) return;
+  e.preventDefault();
+  const id = Number(f.dataset.id);
+  const extras = {
+    codigo_rastreio: f.codigo_rastreio.value.trim().toUpperCase() || null,
+    link_rastreio: f.link_rastreio.value.trim() || null,
+  };
+  if (extras.link_rastreio && !/^https?:\/\//i.test(extras.link_rastreio)) {
+    return toast("O link de rastreio precisa começar com https://");
+  }
+  const novo = await mudarStatus(id, proximo, extras);
+  if (novo) abrirDetalhe(id);
+}
+$("#conteudoDetalhe").addEventListener("submit", (e) => acaoEnvio(e, e.submitter?.dataset.proximo || "enviado"));
+$("#conteudoDetalhe").addEventListener("click", (e) => {
+  const b = e.target.closest("button[type=button][data-proximo]");
+  if (b) acaoEnvio(e, b.dataset.proximo);
+});
 
 function fecharDetalhe() {
   $("#modalDetalhe").classList.remove("visivel");
@@ -334,6 +386,87 @@ $("#sincronizar").addEventListener("click", async () => {
   await sb.from("produtos").update({ ativo: false }).not("id", "in", `(${idsSite.join(",")})`);
   toast("Produtos sincronizados!");
   renderizarProdutos();
+});
+
+/* ---------- Cupons ---------- */
+function renderizarCupons() {
+  const hoje = new Date().toISOString().slice(0, 10);
+  if (!cupons.length) {
+    $("#tabelaCupons").innerHTML = `<tbody><tr><td class="vazio-tabela">Nenhum cupom criado ainda.</td></tr></tbody>`;
+    return;
+  }
+  $("#tabelaCupons").innerHTML = `
+    <thead><tr><th>Código</th><th>Desconto</th><th>Regras</th><th class="num">Usos</th><th>Situação</th><th></th></tr></thead>
+    <tbody>${cupons.map((c) => {
+      const usos = pedidos.filter((p) => p.cupom === c.codigo && PAGOS.includes(p.status));
+      const economia = usos.reduce((s, p) => s + Number(p.desconto), 0);
+      const vencido = c.validade && c.validade < hoje;
+      const situacao = !c.ativo ? "Pausado" : vencido ? "Vencido" : c.visivel ? "Ativo · visível" : "Ativo · secreto";
+      return `<tr class="${!c.ativo || vencido ? "inativo" : ""}">
+        <td><span class="codigo-cupom">${esc(c.codigo)}</span><small>${esc(c.descricao || "")}</small></td>
+        <td>${c.tipo === "percentual" ? `${Number(c.valor)}%` : formatar(c.valor)}</td>
+        <td><small>${[
+          Number(c.minimo) > 0 ? `mín. ${formatar(c.minimo)}` : "sem mínimo",
+          c.validade ? `até ${data(c.validade + "T12:00")}` : "sem prazo",
+          c.uma_vez_por_cliente ? "1x por cliente" : "uso livre",
+          c.limite_usos ? `limite ${c.limite_usos}` : "",
+        ].filter(Boolean).join(" · ")}</small></td>
+        <td class="num">${usos.length}${economia ? `<small>${formatar(economia)} em descontos</small>` : ""}</td>
+        <td>${c.ativo && !vencido ? `<span class="selo-sim">${situacao}</span>` : situacao}</td>
+        <td><div class="acoes-tabela">
+          <button type="button" data-cupom-ativo="${esc(c.codigo)}">${c.ativo ? "Pausar" : "Reativar"}</button>
+          ${usos.length ? "" : `<button type="button" data-cupom-apagar="${esc(c.codigo)}">Apagar</button>`}
+        </div></td>
+      </tr>`;
+    }).join("")}</tbody>`;
+}
+
+$("#formCupom").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const num = (v) => (v === "" ? null : Number(v));
+  const dados = {
+    codigo: f.codigo.value.trim().toUpperCase(),
+    descricao: f.descricao.value.trim() || null,
+    tipo: f.tipo.value,
+    valor: Number(f.valor.value),
+    minimo: num(f.minimo.value) ?? 0,
+    validade: f.validade.value || null,
+    limite_usos: num(f.limite_usos.value),
+    visivel: f.visivel.checked,
+    uma_vez_por_cliente: f.uma_vez_por_cliente.checked,
+  };
+  if (dados.tipo === "percentual" && dados.valor > 90) return toast("A porcentagem pode ser no máximo 90%.");
+  const { data: novo, error } = await sb.from("cupons").insert(dados).select().single();
+  if (error) {
+    return toast(error.code === "23505" ? "Já existe um cupom com esse código." : "Não foi possível criar: confira os campos.");
+  }
+  cupons.unshift(novo);
+  f.reset();
+  renderizarCupons();
+  toast(`Cupom ${novo.codigo} criado!`);
+});
+
+$("#tabelaCupons").addEventListener("click", async (e) => {
+  const ativar = e.target.closest("[data-cupom-ativo]");
+  const apagar = e.target.closest("[data-cupom-apagar]");
+  if (ativar) {
+    const c = cupons.find((x) => x.codigo === ativar.dataset.cupomAtivo);
+    const { error } = await sb.from("cupons").update({ ativo: !c.ativo }).eq("codigo", c.codigo);
+    if (error) return toast("Não foi possível alterar o cupom.");
+    c.ativo = !c.ativo;
+    renderizarCupons();
+    toast(c.ativo ? `Cupom ${c.codigo} reativado` : `Cupom ${c.codigo} pausado`);
+  }
+  if (apagar) {
+    const codigo = apagar.dataset.cupomApagar;
+    if (!confirm(`Apagar o cupom ${codigo}?`)) return;
+    const { error } = await sb.from("cupons").delete().eq("codigo", codigo);
+    if (error) return toast("Não foi possível apagar o cupom.");
+    cupons = cupons.filter((x) => x.codigo !== codigo);
+    renderizarCupons();
+    toast(`Cupom ${codigo} apagado`);
+  }
 });
 
 verificarAcesso();

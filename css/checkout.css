@@ -272,6 +272,28 @@ button.ck-opcao:hover { border-color: var(--rose); }
 }
 .ck-resumo-linhas { border-top: 1px solid var(--borda); margin-top: 18px; padding-top: 16px; display: grid; gap: 10px; font-size: 0.86rem; }
 .ck-resumo-linhas > div { display: flex; justify-content: space-between; }
+.ck-resumo-linhas > div[hidden] { display: none; }
+
+/* Cupom */
+.ck-cupom { display: flex; margin-top: 18px; border: 1px solid var(--borda); border-radius: 999px; background: var(--branco); overflow: hidden; }
+.ck-cupom[hidden] { display: none; }
+.ck-cupom input {
+  flex: 1; min-width: 0; border: 0; background: transparent; padding: 11px 16px;
+  font: inherit; font-size: 0.82rem; letter-spacing: 0.08em; color: var(--texto); outline: none;
+}
+.ck-cupom input::placeholder { letter-spacing: 0; text-transform: none; color: var(--texto-suave); }
+.ck-cupom:focus-within { border-color: var(--rose); }
+.ck-cupom button {
+  padding: 0 18px; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600;
+  color: var(--marsala); border-left: 1px solid var(--borda);
+}
+.ck-cupom button:hover { background: var(--creme); }
+.ck-cupom-aviso { font-size: 0.76rem; color: var(--vinho); margin-top: 8px; }
+.ck-cupom-aviso.ok { color: #3f7d5a; }
+.ck-cupom-aviso[hidden] { display: none; }
+.ck-desconto { color: #3f7d5a; }
+.ck-desconto b { font-weight: 600; letter-spacing: 0.06em; }
+.ck-desconto button { font-size: 0.7rem; color: var(--texto-suave); text-decoration: underline; margin-left: 4px; }
 .ck-total { font-size: 1.05rem; padding-top: 10px; border-top: 1px dashed var(--borda); margin-top: 4px; }
 .ck-total strong { font-family: var(--fonte-titulo); font-size: 1.6rem; font-weight: 600; color: var(--marsala); line-height: 1; }
 .ck-parcelas { text-align: right; font-size: 0.74rem; color: var(--texto-suave); margin-top: -4px; }

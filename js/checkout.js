@@ -48,6 +48,9 @@ const salvarSacola = () => localStorage.setItem("mavelir-sacola", JSON.stringify
 const produto = (id) => PRODUTOS.find((p) => p.id === id);
 const subtotal = () => sacola.reduce((s, i) => s + produto(i.id).preco * i.qtd, 0);
 const freteGratis = () => subtotal() >= CONFIG.freteGratisAcima;
+let cupom = null; // { cupom: "CODIGO", desconto: 10 } — conferido pelo servidor
+const descontoAtual = () => (cupom ? cupom.desconto : 0);
+const totalAPagar = () => Math.round((subtotal() - descontoAtual()) * 100) / 100;
 const qtdItens = () => sacola.reduce((s, i) => s + i.qtd, 0);
 
 function parcelas(valor) {
@@ -124,18 +127,83 @@ function renderizarResumo() {
   $("#ckFrete").classList.toggle("gratis", freteGratis());
   $("#ckValorFrete").textContent = textoFrete;
   $("#ckValorFrete").classList.toggle("gratis", freteGratis());
-  $("#ckTotal").textContent = formatar(sub);
-  $("#ckTotalTopo").textContent = formatar(sub);
+  const total = totalAPagar();
+  $("#ckLinhaDesconto").hidden = !cupom;
+  if (cupom) {
+    $("#ckCupomNome").textContent = cupom.cupom;
+    $("#ckDesconto").textContent = `− ${formatar(cupom.desconto)}`;
+  }
+  $("#ckFormCupom").hidden = !!cupom;
+  $("#ckTotal").textContent = formatar(total);
+  $("#ckTotalTopo").textContent = formatar(total);
 
-  const parc = parcelas(sub);
+  const parc = parcelas(total);
   $("#ckParcelas").textContent = parc ? `ou ${parc.n}x de ${formatar(parc.valor)} sem juros no cartão` : "";
   $("#ckTextoParcelas").textContent = parc
     ? `Em até ${parc.n}x de ${formatar(parc.valor)} sem juros`
     : "À vista no crédito";
   $("#ckResumoSacola").textContent =
-    `${qtdItens()} ${qtdItens() === 1 ? "peça" : "peças"} · ${formatar(sub)}`;
+    `${qtdItens()} ${qtdItens() === 1 ? "peça" : "peças"} · ${formatar(total)}`;
   const botaoPix = $("#ckGerarPix");
-  if (botaoPix && !botaoPix.dataset.texto) botaoPix.textContent = `Gerar código Pix · ${formatar(sub)}`;
+  if (botaoPix && !botaoPix.dataset.texto) botaoPix.textContent = `Gerar código Pix · ${formatar(total)}`;
+}
+
+/* ---------- Cupom de desconto ---------- */
+function avisoCupom(texto, ok = false) {
+  const caixa = $("#ckCupomAviso");
+  caixa.textContent = texto;
+  caixa.hidden = !texto;
+  caixa.classList.toggle("ok", ok);
+}
+
+// Confere o cupom no servidor (o desconto de verdade é sempre calculado lá)
+async function aplicarCupom(codigo, { silencioso = false } = {}) {
+  codigo = String(codigo || "").trim().toUpperCase();
+  if (!codigo) return avisoCupom("Digite o código do cupom.");
+  if (!usuario) {
+    localStorage.setItem("mavelir-cupom", codigo);
+    return avisoCupom("Entre na sua conta para usar o cupom. Ele fica guardado até lá ✦");
+  }
+  if (!sacola.length) return;
+  const botao = $("#ckAplicarCupom");
+  carregando(botao, true, "…");
+  try {
+    const r = await chamarPagamentos({ acao: "cupom", cupom: codigo, itens: itensDaSacola() });
+    const mudou = !cupom || cupom.cupom !== r.cupom || cupom.desconto !== r.desconto;
+    cupom = { cupom: r.cupom, desconto: r.desconto };
+    localStorage.setItem("mavelir-cupom", r.cupom);
+    if (mudou) aoMudarValor();
+    avisoCupom(silencioso ? "" : `Cupom aplicado! Você economizou ${formatar(r.desconto)} ✦`, true);
+  } catch (e) {
+    const tinha = !!cupom;
+    cupom = null;
+    localStorage.removeItem("mavelir-cupom");
+    if (tinha) aoMudarValor();
+    $("#ckCupom").value = codigo;
+    avisoCupom(e.message);
+  } finally {
+    carregando(botao, false);
+    delete botao.dataset.texto;
+    renderizarResumo();
+  }
+}
+
+function removerCupom() {
+  cupom = null;
+  localStorage.removeItem("mavelir-cupom");
+  $("#ckCupom").value = "";
+  avisoCupom("");
+  aoMudarValor();
+  renderizarResumo();
+}
+
+// O valor mudou: o próximo pagamento vira um pedido novo e o cartão se ajusta ao valor
+function aoMudarValor() {
+  codigoPedido = null;
+  pararPix();
+  $("#ckPixResultado").hidden = true;
+  $("#ckFormPix").hidden = false;
+  if (metodo === "cartao") montarCartao();
 }
 
 function alterarQtd(i, delta) {
@@ -151,6 +219,8 @@ function alterarQtd(i, delta) {
   renderizarItens();
   renderizarResumo();
   if (!sacola.length) abrirEtapa("sacola");
+  // Cupom em porcentagem ou com valor mínimo: confere de novo com a sacola nova
+  if (cupom && sacola.length) aplicarCupom(cupom.cupom, { silencioso: true });
 }
 
 /* ---------- Etapas ---------- */
@@ -370,7 +440,7 @@ const itensDaSacola = () => sacola.map((i) => ({ id: i.id, tamanho: i.tamanho, q
 
 /* ----- Cartão (formulário seguro do Mercado Pago dentro da página) ----- */
 async function montarCartao() {
-  const valor = subtotal();
+  const valor = totalAPagar();
   if (brickCartao && brickValor === valor) return;
   if (brickCartao) { await brickCartao.unmount().catch(() => {}); brickCartao = null; }
   if (!window.MercadoPago || !window.MP_PUBLIC_KEY) {
@@ -425,6 +495,7 @@ async function pagarComCartao(dados) {
       metodo: "cartao",
       codigo: codigoPedido,
       itens: itensDaSacola(),
+      cupom: cupom?.cupom,
       token: dados.token,
       payment_method_id: dados.payment_method_id,
       issuer_id: dados.issuer_id,
@@ -467,7 +538,7 @@ async function gerarPix(e) {
   const botao = $("#ckGerarPix");
   carregando(botao, true, "Gerando seu código Pix…");
   try {
-    const r = await chamarPagamentos({ acao: "pagar", metodo: "pix", codigo: codigoPedido, itens: itensDaSacola(), cpf });
+    const r = await chamarPagamentos({ acao: "pagar", metodo: "pix", codigo: codigoPedido, itens: itensDaSacola(), cupom: cupom?.cupom, cpf });
     codigoPedido = r.codigo;
     if (r.status === "approved") return pedidoConfirmado(r.codigo, "pix");
     if (!r.pix) throw new Error("Não foi possível gerar o Pix. Tente novamente.");
@@ -541,6 +612,7 @@ function pedidoConfirmado(codigo, forma) {
   pararPix();
   sacola = [];
   salvarSacola();
+  localStorage.removeItem("mavelir-cupom");
   $("#ckSucessoCodigo").textContent = codigo;
   if (forma === "pix") {
     $("#ckSucessoTexto").textContent = "Recebemos seu Pix e já estamos preparando tudo com muito carinho. Você pode acompanhar o pedido em \"Minha conta\".";
@@ -579,6 +651,10 @@ async function aoMudarSessao(sessao) {
     aquecerPagamentos();
     const { data } = await sb.from("perfis").select("*").eq("id", usuario.id).single();
     perfil = data;
+    aplicarCupomGuardado();
+  } else if (cupom) {
+    cupom = null; // saiu da conta: o cupom volta a ficar só guardado
+    renderizarResumo();
   }
 }
 
@@ -616,6 +692,8 @@ function mostrarToast(texto) {
 /* ---------- Início ---------- */
 async function iniciar() {
   carregarSacola();
+  const cupomNaUrl = new URLSearchParams(location.search).get("cupom");
+  if (cupomNaUrl) localStorage.setItem("mavelir-cupom", cupomNaUrl.trim().toUpperCase().slice(0, 30));
   $("#faixaParcelas").textContent = `${CONFIG.parcelasSemJuros}x sem juros`;
   $("#faixaFrete").textContent = formatar(CONFIG.freteGratisAcima).replace(",00", "");
   $("#ckWhats").href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent("Olá, MAVÉLIR! Tenho uma dúvida sobre minha compra.")}`;
@@ -656,6 +734,9 @@ async function iniciar() {
   $("#ckFormPix").addEventListener("submit", gerarPix);
   $("#ckFormPix").cpf.addEventListener("input", (e) => (e.target.value = mascaraCpf(e.target.value)));
   $("#ckPixCopiar").addEventListener("click", copiarPix);
+  $("#ckFormCupom").addEventListener("submit", (e) => { e.preventDefault(); aplicarCupom($("#ckCupom").value); });
+  $("#ckCupom").addEventListener("input", (e) => { e.target.value = e.target.value.toUpperCase(); avisoCupom(""); });
+  $("#ckRemoverCupom").addEventListener("click", removerCupom);
   $("#ckSair").addEventListener("click", async () => {
     await sb.auth.signOut();
     await aoMudarSessao(null);
@@ -673,6 +754,21 @@ async function iniciar() {
   const pedidoNaUrl = new URLSearchParams(location.search).get("pedido");
   if (usuario && pedidoNaUrl) await abrirPedidoPendente(pedidoNaUrl);
   if (etapaAtual === "identificacao") prepararIdentificacao();
+  // Cupom guardado, ainda sem login: avisa que ele entra depois de entrar na conta
+  const cupomGuardado = localStorage.getItem("mavelir-cupom");
+  if (cupomGuardado && sacola.length && !usuario) {
+    $("#ckCupom").value = cupomGuardado;
+    avisoCupom("Entre na sua conta para usar o cupom. Ele fica guardado até lá ✦");
+  }
+}
+
+// Aplica sozinho o cupom guardado (de "Meus cupons" ou de um link ?cupom=CODIGO)
+function aplicarCupomGuardado() {
+  if (!usuario || cupom || !sacola.length || new URLSearchParams(location.search).get("pedido")) return;
+  const guardado = localStorage.getItem("mavelir-cupom");
+  if (!guardado) return;
+  $("#ckCupom").value = guardado;
+  aplicarCupom(guardado);
 }
 
 document.addEventListener("DOMContentLoaded", iniciar);
