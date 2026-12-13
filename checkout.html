@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Finalizar compra — MAVÉLIR</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="img/monograma.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/checkout.css">
+</head>
+<body class="pagina-checkout">
+
+  <!-- Topo -->
+  <header class="ck-topo">
+    <a href="index.html" class="ck-voltar" aria-label="Voltar para a loja">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 5l-7 7 7 7"/></svg>
+      <span>Voltar à loja</span>
+    </a>
+    <a href="index.html" class="ck-logo"><img src="img/nome.png" alt="MAVÉLIR"></a>
+    <span class="ck-seguro">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <span>Compra segura</span>
+    </span>
+  </header>
+  <div class="ck-faixa">Pagamento por <strong>Pix ou cartão</strong> · parcele em até <strong id="faixaParcelas">3x sem juros</strong> · frete grátis acima de <strong id="faixaFrete">R$ 299</strong></div>
+
+  <!-- Etapas -->
+  <nav class="ck-etapas" aria-label="Etapas da compra">
+    <ol>
+      <li data-etapa-nav="sacola"><span>1</span>Sacola</li>
+      <li data-etapa-nav="identificacao"><span>2</span>Identificação</li>
+      <li data-etapa-nav="entrega"><span>3</span>Entrega</li>
+      <li data-etapa-nav="pagamento"><span>4</span>Pagamento</li>
+    </ol>
+  </nav>
+
+  <main class="ck-grade">
+    <div class="ck-principal">
+
+      <!-- 1. Sacola -->
+      <section class="ck-cartao" data-etapa="sacola">
+        <header class="ck-cartao-topo">
+          <h2><span class="ck-num">1</span>Sua sacola</h2>
+          <button class="ck-editar" data-editar="sacola" hidden>Editar</button>
+        </header>
+        <div class="ck-corpo">
+          <div class="ck-itens" id="ckItens"></div>
+          <div class="ck-frete-barra"><div id="ckBarraFrete"></div></div>
+          <p class="ck-frete-info" id="ckInfoFrete"></p>
+          <button class="btn btn-escuro btn-largo" id="ckIrIdentificacao">Continuar</button>
+        </div>
+        <p class="ck-resumo-etapa" id="ckResumoSacola"></p>
+      </section>
+
+      <!-- 2. Identificação -->
+      <section class="ck-cartao" data-etapa="identificacao">
+        <header class="ck-cartao-topo">
+          <h2><span class="ck-num">2</span>Identificação</h2>
+          <button class="ck-editar" data-editar="identificacao" hidden>Editar</button>
+        </header>
+        <div class="ck-corpo">
+          <p class="ck-aviso" id="ckAvisoIdent" hidden></p>
+
+          <!-- Sem login -->
+          <div id="ckSemLogin" hidden>
+            <p class="ck-texto">Entre ou crie sua conta para acompanhar seu pedido e ganhar promoções exclusivas de cliente.</p>
+            <div class="ck-abas" role="tablist">
+              <button class="ck-aba ativo" data-aba-ck="entrar" type="button">Já tenho conta</button>
+              <button class="ck-aba" data-aba-ck="cadastrar" type="button">Criar conta</button>
+            </div>
+            <form id="ckFormEntrar" class="ck-form" data-conteudo-ck="entrar">
+              <label class="ck-campo"><span>E-mail</span><input class="campo" type="email" name="email" required autocomplete="email" placeholder="seunome@email.com"></label>
+              <label class="ck-campo"><span>Senha</span><input class="campo" type="password" name="senha" required autocomplete="current-password"></label>
+              <button class="btn btn-escuro btn-largo" type="submit">Entrar e continuar</button>
+              <a class="ck-link" href="index.html#esqueci">Esqueci minha senha</a>
+            </form>
+            <form id="ckFormCadastrar" class="ck-form" data-conteudo-ck="cadastrar" hidden>
+              <label class="ck-campo"><span>Nome completo</span><input class="campo" name="nome" required autocomplete="name" placeholder="ex.: Maria de Almeida Cruz"></label>
+              <label class="ck-campo"><span>E-mail</span><input class="campo" type="email" name="email" required autocomplete="email" placeholder="seunome@email.com"></label>
+              <label class="ck-campo"><span>Celular / WhatsApp</span><input class="campo" type="tel" name="telefone" required autocomplete="tel" placeholder="(00) 00000-0000"></label>
+              <label class="ck-campo"><span>Crie uma senha</span><input class="campo" type="password" name="senha" required minlength="8" autocomplete="new-password" placeholder="mínimo 8 caracteres"></label>
+              <label class="ck-check"><input type="checkbox" name="promocoes" checked> Quero receber novidades e promoções exclusivas</label>
+              <button class="btn btn-escuro btn-largo" type="submit">Criar conta e continuar</button>
+            </form>
+          </div>
+
+          <!-- Com login: dados já preenchidos -->
+          <form id="ckFormIdent" class="ck-form" hidden>
+            <p class="ck-ola" id="ckOla"></p>
+            <label class="ck-campo"><span>Nome completo</span><input class="campo" name="nome" required autocomplete="name"></label>
+            <label class="ck-campo"><span>E-mail</span><input class="campo" type="email" name="email" disabled></label>
+            <label class="ck-campo"><span>Celular / WhatsApp</span><input class="campo" type="tel" name="telefone" required autocomplete="tel" placeholder="(00) 00000-0000"></label>
+            <button class="btn btn-escuro btn-largo" type="submit">Ir para a entrega</button>
+            <button class="ck-link" type="button" id="ckSair">Não é você? Sair</button>
+          </form>
+        </div>
+        <p class="ck-resumo-etapa" id="ckResumoIdent"></p>
+      </section>
+
+      <!-- 3. Entrega -->
+      <section class="ck-cartao" data-etapa="entrega">
+        <header class="ck-cartao-topo">
+          <h2><span class="ck-num">3</span>Entrega</h2>
+          <button class="ck-editar" data-editar="entrega" hidden>Editar</button>
+        </header>
+        <div class="ck-corpo">
+          <form id="ckFormEntrega" class="ck-form">
+            <div class="ck-linha ck-linha-cep">
+              <label class="ck-campo"><span>CEP</span><input class="campo" name="cep" required inputmode="numeric" autocomplete="postal-code" placeholder="00000-000" maxlength="9"></label>
+              <p class="ck-cidade" id="ckCidade"></p>
+            </div>
+            <label class="ck-campo"><span>Endereço</span><input class="campo" name="rua" required autocomplete="address-line1"></label>
+            <div class="ck-linha">
+              <label class="ck-campo ck-curto"><span>Número</span><input class="campo" name="numero" required></label>
+              <label class="ck-campo"><span>Bairro</span><input class="campo" name="bairro" required></label>
+            </div>
+            <label class="ck-campo"><span>Complemento <em>(opcional)</em></span><input class="campo" name="complemento" autocomplete="address-line2"></label>
+            <div class="ck-linha">
+              <label class="ck-campo"><span>Cidade</span><input class="campo" name="cidade" required autocomplete="address-level2"></label>
+              <label class="ck-campo ck-curto"><span>UF</span><input class="campo" name="estado" required maxlength="2" autocomplete="address-level1"></label>
+            </div>
+
+            <p class="ck-subtitulo">Forma de entrega</p>
+            <div class="ck-opcao selecionada">
+              <span class="ck-radio"></span>
+              <div>
+                <strong>Entrega MAVÉLIR</strong>
+                <small id="ckPrazo">Enviamos em até 2 dias úteis após a confirmação do pagamento</small>
+              </div>
+              <span class="ck-opcao-valor" id="ckValorFrete"></span>
+            </div>
+            <button class="btn btn-escuro btn-largo" type="submit">Ir para o pagamento</button>
+          </form>
+        </div>
+        <p class="ck-resumo-etapa" id="ckResumoEntrega"></p>
+      </section>
+
+      <!-- 4. Pagamento -->
+      <section class="ck-cartao" data-etapa="pagamento">
+        <header class="ck-cartao-topo">
+          <h2><span class="ck-num">4</span>Pagamento</h2>
+        </header>
+        <div class="ck-corpo">
+          <div class="ck-pagamentos" role="radiogroup" aria-label="Forma de pagamento">
+            <button class="ck-opcao ck-pag" data-metodo="pix" role="radio" aria-checked="false" type="button">
+              <span class="ck-radio"></span>
+              <div>
+                <strong>Pix</strong>
+                <small>Aprovação na hora · envio mais rápido</small>
+              </div>
+              <span class="ck-pix" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.5 20.5 12 12 20.5 3.5 12Z"/><path d="M8 12h8M12 8v8" stroke-width="1.2" opacity=".55"/></svg>
+                <b>pix</b>
+              </span>
+            </button>
+            <button class="ck-opcao ck-pag" data-metodo="cartao" role="radio" aria-checked="false" type="button">
+              <span class="ck-radio"></span>
+              <div>
+                <strong>Cartão de crédito</strong>
+                <small id="ckTextoParcelas">Em até 3x sem juros</small>
+              </div>
+              <span class="ck-bandeiras" aria-label="Bandeiras aceitas: Visa, Mastercard, Elo, American Express e Hipercard">
+                <span class="bandeira b-visa">VISA</span>
+                <span class="bandeira b-master"><i></i><i></i></span>
+                <span class="bandeira b-elo">elo</span>
+                <span class="bandeira b-amex">AMEX</span>
+                <span class="bandeira b-hiper">Hipercard</span>
+              </span>
+            </button>
+          </div>
+
+          <p class="ck-aviso" id="ckAvisoPag" hidden></p>
+
+          <!-- Pix: CPF, depois QR Code na própria página -->
+          <div class="ck-area" id="ckAreaPix" hidden>
+            <form id="ckFormPix" class="ck-form">
+              <label class="ck-campo"><span>CPF do pagador</span><input class="campo" name="cpf" inputmode="numeric" required placeholder="000.000.000-00" maxlength="14" autocomplete="off"></label>
+              <button class="btn btn-escuro btn-largo ck-pagar" type="submit" id="ckGerarPix">Gerar código Pix</button>
+            </form>
+            <div class="ck-pix-resultado" id="ckPixResultado" hidden>
+              <p class="ck-pix-titulo">Escaneie o QR Code no app do seu banco</p>
+              <img id="ckPixQr" alt="QR Code Pix" width="220" height="220">
+              <p class="ck-pix-ou">ou use o Pix copia e cola</p>
+              <div class="ck-pix-copia">
+                <input class="campo" id="ckPixCodigo" readonly aria-label="Código Pix copia e cola">
+                <button class="btn btn-escuro" type="button" id="ckPixCopiar">Copiar</button>
+              </div>
+              <p class="ck-pix-status"><span class="ck-girando" aria-hidden="true"></span><span id="ckPixStatus">Aguardando o pagamento…</span></p>
+              <p class="ck-pix-expira" id="ckPixExpira"></p>
+            </div>
+          </div>
+
+          <!-- Cartão: formulário seguro do Mercado Pago, dentro da página -->
+          <div class="ck-area" id="ckAreaCartao" hidden>
+            <div id="ckBrickCartao"></div>
+          </div>
+
+          <p class="ck-seguranca">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            Pagamento processado com segurança pelo Mercado Pago. A MAVÉLIR nunca vê nem guarda os dados do seu cartão.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Resumo -->
+    <aside class="ck-resumo" aria-label="Resumo do pedido">
+      <button class="ck-resumo-abrir" id="ckResumoAbrir" type="button" aria-expanded="false">
+        <span>Ver resumo do pedido</span><strong id="ckTotalTopo">R$ 0,00</strong>
+      </button>
+      <div class="ck-resumo-corpo" id="ckResumoCorpo">
+        <h3>Resumo</h3>
+        <div class="ck-resumo-itens" id="ckResumoItens"></div>
+        <div class="ck-resumo-linhas">
+          <div><span>Produtos</span><span id="ckSubtotal">R$ 0,00</span></div>
+          <div><span>Frete</span><span id="ckFrete">—</span></div>
+          <div class="ck-total"><span>Total</span><strong id="ckTotal">R$ 0,00</strong></div>
+          <p class="ck-parcelas" id="ckParcelas"></p>
+        </div>
+        <ul class="ck-garantias">
+          <li>✦ Primeira troca grátis em até 30 dias</li>
+          <li>✦ Envio em até 2 dias úteis</li>
+          <li>✦ Dúvidas? <a id="ckWhats" href="#" target="_blank" rel="noopener">Fale com a gente</a></li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Pedido confirmado -->
+  <section class="ck-sucesso" id="ckSucesso" hidden>
+    <div class="ck-sucesso-cartao">
+      <div class="ck-sucesso-icone" aria-hidden="true">✓</div>
+      <p class="titulo-script">Obrigada!</p>
+      <h1>Pedido confirmado</h1>
+      <p class="ck-sucesso-codigo">Pedido <strong id="ckSucessoCodigo"></strong></p>
+      <p class="ck-sucesso-texto" id="ckSucessoTexto">Seu pagamento foi aprovado e já estamos preparando tudo com muito carinho. Você recebe as novidades do envio pelo WhatsApp e pode acompanhar em "Minha conta".</p>
+      <div class="ck-sucesso-acoes">
+        <a class="btn btn-escuro" href="index.html#minha-conta">Ver meus pedidos</a>
+        <a class="btn btn-contorno-escuro" href="index.html">Voltar à loja</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/produtos.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="https://sdk.mercadopago.com/js/v2"></script>
+  <script src="js/checkout.js"></script>
+</body>
+</html>

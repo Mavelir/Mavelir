@@ -1,0 +1,319 @@
+/* =========================================================
+   MAVÉLIR — Página "Finalizar compra" (checkout.html)
+   Usa as cores e fontes de css/style.css
+   ========================================================= */
+
+.pagina-checkout { background: var(--creme); min-height: 100vh; font-variant-numeric: lining-nums; }
+.pagina-checkout [hidden] { display: none !important; }
+
+/* ---------- Topo ---------- */
+.ck-topo {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 18px clamp(18px, 4vw, 48px);
+  background: var(--branco);
+  border-bottom: 1px solid var(--borda);
+}
+.ck-logo img { height: 34px; width: auto; display: block; }
+.ck-voltar, .ck-seguro {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--texto-suave);
+}
+.ck-voltar:hover { color: var(--marsala); }
+.ck-seguro { justify-self: end; color: var(--marsala); }
+.ck-faixa {
+  background: var(--marsala);
+  color: var(--creme);
+  text-align: center;
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  padding: 10px 16px;
+}
+.ck-faixa strong { font-weight: 600; }
+
+/* ---------- Etapas (topo) ---------- */
+.ck-etapas { max-width: 1120px; margin: 34px auto 6px; padding: 0 20px; }
+.ck-etapas ol {
+  list-style: none; display: grid; grid-template-columns: repeat(4, 1fr);
+  position: relative; counter-reset: etapa;
+}
+.ck-etapas ol::before {
+  content: ""; position: absolute; top: 15px; left: 12.5%; right: 12.5%;
+  height: 1px; background: var(--borda);
+}
+.ck-etapas li {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--texto-suave);
+}
+.ck-etapas li span {
+  width: 31px; height: 31px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--creme); border: 1px solid var(--borda);
+  font-family: var(--fonte-titulo); font-size: 1rem; letter-spacing: 0;
+  transition: background 0.3s, color 0.3s, border-color 0.3s;
+}
+.ck-etapas li.ativa { color: var(--marsala); font-weight: 600; }
+.ck-etapas li.ativa span { background: var(--marsala); border-color: var(--marsala); color: var(--creme); }
+.ck-etapas li.feita span { background: var(--areia); border-color: var(--areia); color: var(--marsala); }
+.ck-etapas li.feita span { font-size: 0; }
+.ck-etapas li.feita span::after { content: "✓"; font-size: 0.9rem; }
+
+/* ---------- Grade ---------- */
+.ck-grade {
+  max-width: 1120px; margin: 0 auto; padding: 24px 20px 80px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 28px; align-items: start;
+}
+.ck-principal { display: grid; gap: 16px; }
+
+/* ---------- Cartões das etapas ---------- */
+.ck-cartao {
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  padding: 24px 28px;
+  transition: box-shadow 0.3s, opacity 0.3s;
+}
+.ck-cartao.ativa { box-shadow: 0 14px 40px rgba(100, 31, 53, 0.08); border-color: var(--areia); }
+.ck-cartao.futura { opacity: 0.55; }
+.ck-cartao-topo { display: flex; justify-content: space-between; align-items: center; }
+.ck-cartao h2 {
+  display: flex; align-items: center; gap: 12px;
+  font-family: var(--fonte-titulo); font-weight: 500; font-size: 1.55rem; color: var(--noturno);
+}
+.ck-num {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 0.95rem; background: var(--creme-escuro); color: var(--marsala);
+}
+.ck-cartao.ativa .ck-num { background: var(--marsala); color: var(--creme); }
+.ck-cartao.feita .ck-num { background: var(--areia); font-size: 0; }
+.ck-cartao.feita .ck-num::after { content: "✓"; font-size: 0.85rem; }
+.ck-editar {
+  font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--vinho); border-bottom: 1px solid currentColor; padding-bottom: 1px;
+}
+
+.ck-corpo { display: none; margin-top: 22px; }
+.ck-cartao.ativa .ck-corpo { display: block; animation: ck-surgir 0.35s ease; }
+.ck-resumo-etapa { display: none; margin: 10px 0 0 40px; font-size: 0.84rem; color: var(--texto-suave); line-height: 1.6; }
+.ck-resumo-etapa strong { color: var(--texto); font-weight: 500; }
+.ck-cartao.feita .ck-resumo-etapa { display: block; }
+@keyframes ck-surgir { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Itens da sacola ---------- */
+.ck-item {
+  display: grid; grid-template-columns: 84px 1fr auto auto; gap: 18px; align-items: center;
+  padding: 16px 0; border-bottom: 1px solid var(--borda);
+}
+.ck-item:first-child { padding-top: 0; }
+.ck-item-img { width: 84px; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 6px; background: var(--creme-escuro); }
+.ck-item-img img, .ck-item-img .marcador { width: 100%; height: 100%; object-fit: cover; }
+.ck-item-nome { font-family: var(--fonte-titulo); font-size: 1.2rem; line-height: 1.2; }
+.ck-item-det { font-size: 0.74rem; color: var(--texto-suave); margin-top: 4px; letter-spacing: 0.04em; }
+.ck-item-unit { font-size: 0.78rem; color: var(--texto-suave); margin-top: 6px; }
+.ck-item .qtd { border-radius: 999px; padding: 0 4px; }
+.ck-item .qtd button { width: 32px; height: 32px; }
+.ck-item-total { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; min-width: 96px; }
+.ck-item-total strong { font-weight: 600; color: var(--marsala); font-size: 0.92rem; }
+.ck-remover { color: var(--texto-suave); padding: 4px; border-radius: 50%; }
+.ck-remover:hover { color: var(--vinho); background: var(--creme); }
+
+.ck-frete-barra { height: 4px; background: var(--creme-escuro); border-radius: 4px; overflow: hidden; margin-top: 22px; }
+.ck-frete-barra div { height: 100%; width: 0; background: linear-gradient(90deg, var(--rose), var(--marsala)); transition: width 0.5s; }
+.ck-frete-info { font-size: 0.78rem; color: var(--vinho); margin: 10px 0 22px; text-align: center; }
+
+.ck-vazia { text-align: center; padding: 30px 0 10px; display: grid; gap: 18px; justify-items: center; color: var(--texto-suave); }
+.ck-grade.vazia #ckIrIdentificacao, .ck-grade.vazia .ck-frete-barra, .ck-grade.vazia .ck-frete-info { display: none; }
+.ck-grade.vazia [data-etapa]:not([data-etapa="sacola"]) { display: none; }
+
+/* ---------- Formulários ---------- */
+.ck-form { display: grid; gap: 14px; }
+.ck-campo { display: grid; gap: 6px; font-size: 0.74rem; letter-spacing: 0.06em; color: var(--texto-suave); }
+.ck-campo em { font-style: normal; opacity: 0.7; }
+.ck-campo { min-width: 0; }
+.ck-campo .campo { width: 100%; min-width: 0; border-radius: 8px; padding: 14px 16px; font-size: 0.9rem; color: var(--texto); }
+.ck-campo .campo:focus { outline: none; border-color: var(--marsala); box-shadow: 0 0 0 3px rgba(100, 31, 53, 0.1); }
+.ck-campo .campo:disabled { background: var(--creme); color: var(--texto-suave); }
+.ck-linha { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ck-linha:has(.ck-curto:first-child) { grid-template-columns: 120px 1fr; }
+.ck-linha:has(.ck-curto:last-child) { grid-template-columns: 1fr 90px; }
+.ck-linha-cep { grid-template-columns: 180px 1fr; align-items: end; }
+.ck-cidade { font-size: 0.82rem; color: var(--marsala); padding-bottom: 15px; }
+.ck-check { display: flex; gap: 10px; align-items: center; font-size: 0.8rem; color: var(--texto-suave); }
+.ck-check input { accent-color: var(--marsala); width: 16px; height: 16px; }
+.ck-form .btn { border-radius: 999px; margin-top: 6px; }
+.ck-link { font-size: 0.76rem; color: var(--texto-suave); text-decoration: underline; justify-self: center; }
+.ck-texto { font-size: 0.86rem; color: var(--texto-suave); margin-bottom: 18px; }
+.ck-ola { font-family: var(--fonte-titulo); font-size: 1.25rem; color: var(--marsala); }
+.ck-aviso {
+  background: var(--creme); border-left: 3px solid var(--rose);
+  padding: 12px 16px; font-size: 0.82rem; color: var(--noturno); margin-bottom: 16px; border-radius: 4px;
+}
+.ck-abas { display: grid; grid-template-columns: 1fr 1fr; background: var(--creme); border-radius: 999px; padding: 4px; margin-bottom: 20px; }
+.ck-aba { padding: 11px; border-radius: 999px; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--texto-suave); }
+.ck-aba.ativo { background: var(--branco); color: var(--marsala); font-weight: 600; box-shadow: 0 2px 8px rgba(36, 21, 26, 0.08); }
+.ck-subtitulo { font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 600; color: var(--marsala); margin-top: 10px; }
+
+/* ---------- Opções (entrega e pagamento) ---------- */
+.ck-opcao {
+  width: 100%; text-align: left;
+  display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center;
+  padding: 18px 20px; border: 1px solid var(--borda); border-radius: 10px; background: var(--branco);
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.ck-opcao strong { display: block; font-weight: 500; font-size: 0.92rem; }
+.ck-opcao small { display: block; font-size: 0.74rem; color: var(--texto-suave); margin-top: 3px; }
+.ck-opcao.selecionada { border-color: var(--marsala); background: #fcf9f6; box-shadow: 0 0 0 1px var(--marsala); }
+button.ck-opcao:hover { border-color: var(--rose); }
+.ck-radio { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--areia); position: relative; }
+.ck-opcao.selecionada .ck-radio { border-color: var(--marsala); }
+.ck-opcao.selecionada .ck-radio::after {
+  content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--marsala);
+}
+.ck-opcao-valor { font-size: 0.85rem; font-weight: 600; color: var(--texto); }
+.ck-opcao-valor.gratis, #ckFrete.gratis { color: #3f7d5a; }
+
+.ck-pagamentos { display: grid; gap: 12px; }
+.ck-pag[data-metodo="cartao"] { grid-template-columns: auto 1fr; row-gap: 10px; }
+.ck-pag[data-metodo="cartao"] .ck-bandeiras { grid-column: 2; justify-content: flex-start; max-width: none; }
+.ck-pix { display: inline-flex; align-items: center; gap: 5px; color: #32bcad; }
+.ck-pix b { font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em; }
+
+/* Bandeiras aceitas */
+.ck-bandeiras { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; max-width: 230px; }
+.bandeira {
+  height: 24px; min-width: 38px; padding: 0 6px; border-radius: 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--borda); background: var(--branco);
+  font-family: Arial, sans-serif; font-weight: 700; font-size: 0.62rem; line-height: 1;
+}
+.b-visa { color: #1a1f71; font-style: italic; font-size: 0.72rem; letter-spacing: 0.02em; }
+.b-master { gap: 0; }
+.b-master i { width: 13px; height: 13px; border-radius: 50%; background: #eb001b; display: block; }
+.b-master i + i { background: #f79e1b; margin-left: -5px; mix-blend-mode: multiply; }
+.b-elo { background: #000; color: #fff; border-color: #000; font-size: 0.72rem; text-transform: lowercase; }
+.b-amex { background: #2e77bc; color: #fff; border-color: #2e77bc; font-size: 0.56rem; letter-spacing: 0.04em; }
+.b-hiper { background: #b3131b; color: #fff; border-color: #b3131b; font-size: 0.56rem; font-style: italic; }
+
+/* Áreas que abrem embaixo da forma escolhida */
+.ck-area { margin-top: 18px; padding: 22px; border: 1px solid var(--borda); border-radius: 10px; background: #fcf9f6; animation: ck-surgir 0.35s ease; }
+.ck-area .ck-form .btn { margin-top: 2px; }
+#ckAvisoPag { margin: 16px 0 0; }
+.ck-carregando { text-align: center; margin: 10px 0; }
+
+/* Pix */
+.ck-pix-resultado { text-align: center; display: grid; justify-items: center; gap: 12px; }
+.ck-pix-titulo { font-family: var(--fonte-titulo); font-size: 1.3rem; color: var(--marsala); }
+#ckPixQr { width: 220px; height: 220px; padding: 10px; background: var(--branco); border: 1px solid var(--borda); border-radius: 12px; }
+.ck-pix-ou { font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--texto-suave); }
+.ck-pix-copia { display: flex; gap: 8px; width: 100%; }
+.ck-pix-copia .campo { flex: 1; min-width: 0; border-radius: 999px; font-size: 0.78rem; color: var(--texto-suave); }
+.ck-pix-copia .btn { border-radius: 999px; padding: 12px 22px; }
+.ck-pix-status { display: inline-flex; align-items: center; gap: 10px; font-size: 0.85rem; color: var(--marsala); margin-top: 4px; }
+.ck-pix-expira { font-size: 0.74rem; color: var(--texto-suave); }
+.ck-girando {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid var(--areia); border-top-color: var(--marsala);
+  animation: ck-girar 0.9s linear infinite;
+}
+@keyframes ck-girar { to { transform: rotate(360deg); } }
+
+/* Pedido confirmado */
+.ck-sucesso { max-width: 640px; margin: 50px auto 90px; padding: 0 20px; }
+.ck-sucesso-cartao {
+  background: var(--branco); border: 1px solid var(--borda); border-radius: 14px;
+  padding: 50px 36px; text-align: center; box-shadow: 0 14px 40px rgba(100, 31, 53, 0.08);
+}
+.ck-sucesso-icone {
+  width: 70px; height: 70px; margin: 0 auto 10px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 1.8rem;
+  background: var(--marsala); color: var(--creme);
+}
+.ck-sucesso .titulo-script { font-size: 2.6rem; color: var(--rose); line-height: 1.2; }
+.ck-sucesso h1 { font-family: var(--fonte-titulo); font-weight: 500; font-size: 2.2rem; color: var(--marsala); margin-bottom: 10px; }
+.ck-sucesso-codigo { font-size: 0.82rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--texto-suave); margin-bottom: 18px; }
+.ck-sucesso-codigo strong { color: var(--noturno); }
+.ck-sucesso-texto { color: var(--texto-suave); font-size: 0.92rem; line-height: 1.7; max-width: 460px; margin: 0 auto 28px; }
+.ck-sucesso-acoes { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.ck-sucesso-acoes .btn { border-radius: 999px; }
+
+.ck-pag-info {
+  margin-top: 14px; padding: 14px 18px; border-radius: 8px;
+  background: var(--creme); font-size: 0.8rem; color: var(--texto-suave); line-height: 1.6;
+}
+.ck-pag-info strong { color: var(--marsala); font-weight: 600; }
+.ck-pagar { margin-top: 20px; border-radius: 999px; padding: 18px; font-size: 0.8rem; }
+.ck-pagar:disabled { background: var(--areia); color: var(--branco); cursor: not-allowed; }
+.ck-seguranca {
+  display: flex; gap: 8px; align-items: flex-start; justify-content: center;
+  margin-top: 14px; font-size: 0.72rem; color: var(--texto-suave); text-align: center; line-height: 1.5;
+}
+.ck-seguranca svg { flex: none; margin-top: 2px; color: var(--marsala); }
+
+/* ---------- Resumo ---------- */
+.ck-resumo { position: sticky; top: 24px; }
+.ck-resumo-abrir { display: none; }
+.ck-resumo-corpo {
+  background: var(--branco); border: 1px solid var(--borda); border-radius: 10px; padding: 26px;
+}
+.ck-resumo h3 { font-family: var(--fonte-titulo); font-weight: 500; font-size: 1.5rem; margin-bottom: 18px; }
+.ck-resumo-itens { display: grid; gap: 14px; max-height: 330px; overflow-y: auto; padding: 6px 4px 6px 0; }
+.ck-resumo-item { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; font-size: 0.82rem; }
+.ck-resumo-item small { color: var(--texto-suave); font-size: 0.72rem; }
+.ck-resumo-item strong { font-weight: 500; }
+.ck-resumo-img { position: relative; width: 56px; aspect-ratio: 3 / 4; border-radius: 6px; overflow: visible; }
+.ck-resumo-img > img, .ck-resumo-img > .marcador { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
+.ck-resumo-img span {
+  position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 999px; background: var(--noturno); color: var(--creme);
+  font-size: 0.66rem; display: grid; place-items: center;
+}
+.ck-resumo-linhas { border-top: 1px solid var(--borda); margin-top: 18px; padding-top: 16px; display: grid; gap: 10px; font-size: 0.86rem; }
+.ck-resumo-linhas > div { display: flex; justify-content: space-between; }
+.ck-total { font-size: 1.05rem; padding-top: 10px; border-top: 1px dashed var(--borda); margin-top: 4px; }
+.ck-total strong { font-family: var(--fonte-titulo); font-size: 1.6rem; font-weight: 600; color: var(--marsala); line-height: 1; }
+.ck-parcelas { text-align: right; font-size: 0.74rem; color: var(--texto-suave); margin-top: -4px; }
+.ck-garantias { list-style: none; margin-top: 20px; padding: 16px; background: var(--creme); border-radius: 8px; display: grid; gap: 8px; font-size: 0.76rem; color: var(--texto-suave); }
+.ck-garantias a { color: var(--vinho); text-decoration: underline; }
+
+/* ---------- Celular e tablet ---------- */
+@media (max-width: 900px) {
+  .ck-grade { grid-template-columns: 1fr; padding-top: 10px; }
+  .ck-resumo { position: static; order: -1; }
+  .ck-resumo-abrir {
+    display: flex; justify-content: space-between; align-items: center; width: 100%;
+    padding: 16px 20px; background: var(--branco); border: 1px solid var(--borda); border-radius: 10px;
+    font-size: 0.78rem; letter-spacing: 0.08em; color: var(--marsala);
+  }
+  .ck-resumo-abrir span::after { content: " ▾"; }
+  .ck-resumo.aberto .ck-resumo-abrir { border-radius: 10px 10px 0 0; border-bottom: none; }
+  .ck-resumo.aberto .ck-resumo-abrir span::after { content: " ▴"; }
+  .ck-resumo-abrir strong { font-family: var(--fonte-titulo); font-size: 1.3rem; }
+  .ck-resumo-corpo { display: none; border-radius: 0 0 10px 10px; border-top: none; padding-top: 6px; }
+  .ck-resumo.aberto .ck-resumo-corpo { display: block; }
+}
+
+@media (max-width: 600px) {
+  .ck-topo { grid-template-columns: auto 1fr auto; gap: 10px; padding: 14px 16px; }
+  .ck-voltar span, .ck-seguro span { display: none; }
+  .ck-logo { justify-self: center; }
+  .ck-logo img { height: 28px; }
+  .ck-faixa { font-size: 0.68rem; }
+  .ck-etapas { margin-top: 22px; }
+  .ck-etapas li { font-size: 0.56rem; letter-spacing: 0.08em; }
+  .ck-cartao { padding: 20px 18px; border-radius: 8px; }
+  .ck-cartao h2 { font-size: 1.35rem; }
+  .ck-resumo-etapa { margin-left: 0; }
+  .ck-item { grid-template-columns: 70px 1fr auto; grid-template-areas: "img info total" "img qtd total"; gap: 8px 14px; }
+  .ck-item-img { width: 70px; grid-area: img; }
+  .ck-item-info { grid-area: info; }
+  .ck-item .qtd { grid-area: qtd; justify-self: start; }
+  .ck-item-total { grid-area: total; min-width: 0; align-self: stretch; justify-content: space-between; }
+  .ck-linha-cep { grid-template-columns: 1fr; gap: 4px; }
+  .ck-cidade { padding: 0; }
+  .ck-opcao { padding: 16px; grid-template-columns: auto 1fr; }
+  .ck-opcao > :last-child { grid-column: 2; justify-content: flex-start; }
+  .ck-bandeiras { justify-content: flex-start; max-width: none; }
+}

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAVÉLIR — Moda Feminina</title>
+  <meta name="description" content="MAVÉLIR: roupas e acessórios femininos com elegância atemporal.">
+  <link rel="icon" type="image/png" href="img/monograma.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Faixa de aviso -->
+  <div class="faixa">
+    <span>Frete grátis acima de R$ 299</span>
+    <span class="faixa-sep">✦</span>
+    <span>Parcele em até 3x sem juros</span>
+    <span class="faixa-sep">✦</span>
+    <span>Troca fácil em até 30 dias</span>
+  </div>
+
+  <!-- Cabeçalho -->
+  <header class="cabecalho">
+    <div class="cabecalho-linha">
+      <button class="btn-menu" id="btnMenu" aria-label="Abrir menu">
+        <span></span><span></span><span></span>
+      </button>
+
+      <form class="busca" id="formBusca" role="search">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="busca" placeholder="Buscar produto" aria-label="Buscar produto" autocomplete="off">
+      </form>
+
+      <a href="#inicio" class="logo" aria-label="MAVÉLIR — início">
+        <img src="img/nome.png" alt="MAVÉLIR">
+      </a>
+
+      <div class="icones">
+        <a href="#" class="icone" id="iconeWhats" target="_blank" rel="noopener" aria-label="Atendimento pelo WhatsApp">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-2-2l.8-1-1-2z" stroke-linejoin="round"/></svg>
+        </a>
+        <button class="icone" id="btnConta" aria-label="Minha conta" hidden>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          <span class="ponto-logado" id="pontoLogado" hidden></span>
+        </button>
+        <button class="icone btn-sacola" id="btnSacola" aria-label="Abrir sacola">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 7h12l1 14H5L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+          <span class="contador" id="contador">0</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="menu" id="menu">
+      <div class="menu-categorias" id="menuCategorias">
+        <button class="btn-categorias" id="btnCategorias" aria-expanded="false" aria-controls="painelCategorias">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1" fill="currentColor"/><circle cx="3.5" cy="12" r="1" fill="currentColor"/><circle cx="3.5" cy="18" r="1" fill="currentColor"/></svg>
+          Categorias
+        </button>
+        <div class="painel-categorias" id="painelCategorias">
+          <div class="painel-coluna">
+            <h5>Roupas</h5>
+            <a href="#loja" data-filtro-link="vestidos">Vestidos</a>
+            <a href="#loja" data-filtro-link="blusas">Blusas</a>
+            <a href="#loja" data-filtro-link="calcas-saias">Calças &amp; Saias</a>
+            <a href="#loja" data-filtro-link="conjuntos">Conjuntos</a>
+            <a href="#loja" data-filtro-link="roupas" class="ver-tudo">Ver todas as roupas</a>
+          </div>
+          <div class="painel-coluna">
+            <h5>Acessórios</h5>
+            <a href="#loja" data-filtro-link="bolsas">Bolsas</a>
+            <a href="#loja" data-filtro-link="bijuterias">Joias &amp; Bijus</a>
+            <a href="#loja" data-filtro-link="complementos">Óculos, Lenços &amp; Cintos</a>
+            <a href="#loja" data-filtro-link="acessorios" class="ver-tudo">Ver todos os acessórios</a>
+          </div>
+          <div class="painel-coluna painel-destaque">
+            <h5>Destaques</h5>
+            <a href="#loja" data-filtro-link="novidades">Lançamentos</a>
+            <a href="#loja" data-filtro-link="promocoes">Promoções</a>
+            <a href="#loja" data-filtro-link="todos">Toda a loja</a>
+          </div>
+        </div>
+      </div>
+      <a href="#loja" data-filtro-link="novidades">Lançamentos</a>
+      <a href="#loja" data-filtro-link="roupas">Roupas</a>
+      <a href="#loja" data-filtro-link="acessorios">Acessórios</a>
+      <a href="#loja" data-filtro-link="promocoes" class="menu-promo">Promoções</a>
+      <a href="#sobre">Nossa história</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Banner principal (estilo campanha) -->
+    <section class="banner" id="inicio">
+      <div class="banner-palco">
+        <!-- Nome da coleção em letras gigantes: troque "AURORA" pelo nome da sua coleção -->
+        <h1 class="banner-colecao" aria-label="Coleção Aurora">
+          AUR<span class="banner-estrela" aria-hidden="true">✦</span>ORA
+        </h1>
+
+        <!-- FOTO DA CAMPANHA: salve uma foto recortada (PNG com fundo transparente)
+             como img/banner.png e troque a div abaixo por:
+             <img src="img/banner.png" alt="Nova coleção MAVÉLIR" class="banner-foto"> -->
+        <div class="banner-foto banner-provisorio" aria-hidden="true">
+          <span class="silhueta s1"></span>
+          <span class="silhueta s2"></span>
+        </div>
+      </div>
+
+      <div class="banner-chamada">
+        <p class="banner-sub">Nova coleção</p>
+        <a href="#loja" class="btn btn-escuro btn-pilula" data-filtro-link="novidades">Ver coleção</a>
+      </div>
+    </section>
+
+    <!-- Apresentação -->
+    <section class="apresentacao">
+      <h2 class="titulo-script">Venha conhecer a MAVÉLIR</h2>
+      <p>Descubra a essência por trás de cada peça: conheça a história da MAVÉLIR e inspire-se em uma moda feita de estilo, delicadeza e elegância.</p>
+      <a href="#sobre" class="btn btn-escuro btn-pilula">Conheça nossa história</a>
+    </section>
+
+    <!-- Vantagens -->
+    <section class="vantagens-barra">
+      <div class="vantagem">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg>
+        <div><strong>Frete grátis</strong><span>acima de R$ 299</span></div>
+      </div>
+      <div class="vantagem">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/></svg>
+        <div><strong>Até 3x sem juros</strong><span>no cartão de crédito</span></div>
+      </div>
+      <div class="vantagem">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>
+        <div><strong>Troca fácil</strong><span>em até 30 dias</span></div>
+      </div>
+      <div class="vantagem">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/></svg>
+        <div><strong>Atendimento</strong><span>personalizado no WhatsApp</span></div>
+      </div>
+    </section>
+
+    <!-- Categorias -->
+    <section class="categorias">
+      <h2 class="titulo-secao">Compre por categoria</h2>
+      <!-- Para usar fotos nos círculos, troque style="--tom:..." por
+           style="--foto:url('img/cat-vestidos.jpg') center / cover" -->
+      <div class="grade-categorias" id="gradeCategorias">
+        <button class="cat-circulo" data-categoria="novidades" style="--tom:#641f35">
+          <span class="cat-imagem"></span><span class="cat-nome">Lançamentos</span>
+        </button>
+        <button class="cat-circulo" data-categoria="vestidos" style="--tom:#8b3548">
+          <span class="cat-imagem"></span><span class="cat-nome">Vestidos</span>
+        </button>
+        <button class="cat-circulo" data-categoria="blusas" style="--tom:#c58b72">
+          <span class="cat-imagem"></span><span class="cat-nome">Blusas</span>
+        </button>
+        <button class="cat-circulo" data-categoria="calcas-saias" style="--tom:#a85d43">
+          <span class="cat-imagem"></span><span class="cat-nome">Calças &amp; Saias</span>
+        </button>
+        <button class="cat-circulo" data-categoria="conjuntos" style="--tom:#24151a">
+          <span class="cat-imagem"></span><span class="cat-nome">Conjuntos</span>
+        </button>
+        <button class="cat-circulo" data-categoria="bolsas" style="--tom:#a85d43">
+          <span class="cat-imagem"></span><span class="cat-nome">Bolsas</span>
+        </button>
+        <button class="cat-circulo" data-categoria="bijuterias" style="--tom:#d7b99f">
+          <span class="cat-imagem"></span><span class="cat-nome">Joias &amp; Bijus</span>
+        </button>
+        <button class="cat-circulo" data-categoria="promocoes" style="--tom:#8b3548">
+          <span class="cat-imagem"></span><span class="cat-nome">Promoções</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Loja / vitrine -->
+    <section class="loja" id="loja">
+      <h2 class="titulo-secao" id="tituloVitrine">Nossa vitrine</h2>
+
+      <div class="barra-filtros">
+        <div class="filtros" id="filtros">
+          <button class="filtro ativo" data-filtro="todos">Todos</button>
+          <button class="filtro" data-filtro="roupas">Roupas</button>
+          <button class="filtro" data-filtro="acessorios">Acessórios</button>
+          <button class="filtro" data-filtro="novidades">Lançamentos</button>
+          <button class="filtro" data-filtro="promocoes">Promoções</button>
+        </div>
+        <div class="barra-direita">
+          <span class="contagem" id="contagem"></span>
+          <select id="ordenar" class="ordenar" aria-label="Ordenar produtos">
+            <option value="padrao">Ordenar: destaques</option>
+            <option value="menor">Menor preço</option>
+            <option value="maior">Maior preço</option>
+            <option value="nome">Nome (A–Z)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grade-produtos" id="gradeProdutos"></div>
+    </section>
+
+    <!-- Sobre -->
+    <section class="sobre" id="sobre">
+      <div class="sobre-imagem" aria-hidden="true">
+        <img src="img/monograma-claro.png" alt="">
+      </div>
+      <div class="sobre-texto">
+        <p class="sobretitulo">Nossa história</p>
+        <h2>Feita para mulheres reais</h2>
+        <p>A MAVÉLIR nasceu do desejo de unir sofisticação e praticidade. Selecionamos cada peça com atenção ao tecido, ao caimento e aos detalhes, para que você se sinta bem em qualquer ocasião.</p>
+        <ul class="lista-sobre">
+          <li><strong>Tecidos selecionados</strong> com toque macio e durabilidade</li>
+          <li><strong>Atendimento personalizado</strong> pelo WhatsApp</li>
+          <li><strong>Envio para todo o Brasil</strong> com embalagem especial</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Newsletter -->
+    <section class="newsletter">
+      <h2>Receba novidades em primeira mão</h2>
+      <p>Lançamentos, promoções exclusivas e dicas de estilo.</p>
+      <form class="form-news" id="formNews">
+        <input type="email" placeholder="Seu e-mail" required aria-label="Seu e-mail">
+        <button type="submit" class="btn btn-escuro">Quero receber</button>
+      </form>
+      <p class="msg-news" id="msgNews"></p>
+    </section>
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="rodape" id="contato">
+    <div class="rodape-col">
+      <img src="img/logo-claro.png" alt="MAVÉLIR" class="logo-rodape">
+    </div>
+    <div class="rodape-col">
+      <h4>Atendimento</h4>
+      <p><a href="#" id="linkWhats" target="_blank" rel="noopener">WhatsApp</a></p>
+      <p><a href="#" id="linkInsta" target="_blank" rel="noopener">Instagram</a></p>
+      <p id="textoEmail"></p>
+    </div>
+    <div class="rodape-col">
+      <h4>Ajuda</h4>
+      <p>Trocas e devoluções</p>
+      <p>Guia de medidas</p>
+      <p>Formas de pagamento</p>
+    </div>
+    <div class="rodape-col">
+      <h4>Pagamento</h4>
+      <p>Pix · Cartão de crédito</p>
+      <p>Até 3x sem juros</p>
+    </div>
+    <p class="copyright">© <span id="ano"></span> MAVÉLIR. Todos os direitos reservados.</p>
+  </footer>
+
+  <!-- Botão flutuante do WhatsApp -->
+  <a href="#" class="whats-flutuante" id="whatsFlutuante" target="_blank" rel="noopener" aria-label="Fale conosco no WhatsApp">
+    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-2-2l.8-1-1-2z" stroke-linejoin="round"/></svg>
+  </a>
+
+  <!-- Janela do produto -->
+  <div class="fundo-escuro" id="fundoEscuro"></div>
+
+  <div class="modal" id="modalProduto" role="dialog" aria-modal="true" aria-labelledby="modalNome">
+    <button class="fechar" id="fecharModal" aria-label="Fechar">×</button>
+    <div class="modal-imagem" id="modalImagem"></div>
+    <div class="modal-info">
+      <p class="sobretitulo" id="modalCategoria"></p>
+      <h3 id="modalNome"></h3>
+      <p class="modal-preco" id="modalPreco"></p>
+      <p class="parcelas" id="modalParcelas"></p>
+      <p class="modal-desc" id="modalDesc"></p>
+
+      <div class="linha-rotulo">
+        <p class="rotulo">Tamanho</p>
+        <button class="link-medidas" id="linkMedidas">Guia de medidas</button>
+      </div>
+      <div class="tamanhos" id="modalTamanhos"></div>
+      <p class="aviso-tamanho" id="avisoTamanho">Escolha um tamanho</p>
+
+      <div class="medidas" id="medidas">
+        <table>
+          <thead><tr><th>Tam.</th><th>Busto</th><th>Cintura</th><th>Quadril</th></tr></thead>
+          <tbody>
+            <tr><td>PP / 36</td><td>80–84</td><td>62–66</td><td>88–92</td></tr>
+            <tr><td>P / 38</td><td>84–88</td><td>66–70</td><td>92–96</td></tr>
+            <tr><td>M / 40</td><td>88–92</td><td>70–74</td><td>96–100</td></tr>
+            <tr><td>G / 42</td><td>92–98</td><td>74–80</td><td>100–106</td></tr>
+            <tr><td>GG / 44</td><td>98–104</td><td>80–86</td><td>106–112</td></tr>
+          </tbody>
+        </table>
+        <p>Medidas do corpo em centímetros.</p>
+      </div>
+
+      <div class="modal-botoes">
+        <button class="btn btn-escuro btn-largo" id="btnComprar">Comprar agora</button>
+        <button class="btn btn-contorno-escuro btn-largo" id="btnAdicionar">Adicionar à sacola</button>
+      </div>
+
+      <ul class="modal-garantias">
+        <li>✦ Envio em até 2 dias úteis</li>
+        <li>✦ Primeira troca grátis em até 30 dias</li>
+        <li>✦ Dúvidas? <a href="#" id="modalWhats" target="_blank" rel="noopener">Fale com a gente</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Sacola (carrinho) -->
+  <aside class="sacola" id="sacola" aria-label="Sacola de compras">
+    <div class="sacola-topo">
+      <h3>Sua sacola</h3>
+      <button class="fechar" id="fecharSacola" aria-label="Fechar sacola">×</button>
+    </div>
+    <div class="barra-frete"><div class="barra-frete-progresso" id="barraFrete"></div></div>
+    <p class="info-frete" id="infoFrete"></p>
+    <div class="sacola-itens" id="sacolaItens"></div>
+    <div class="sacola-rodape">
+      <div class="linha-total"><span>Subtotal</span><strong id="subtotal">R$ 0,00</strong></div>
+      <p class="parcelas" id="sacolaParcelas"></p>
+      <input type="text" id="nomeCliente" class="campo" placeholder="Seu nome (para o pedido)">
+      <button class="btn btn-escuro btn-largo" id="btnPagarOnline" hidden>Finalizar compra</button>
+      <button class="btn btn-escuro btn-largo" id="btnFinalizar">Pedir pelo WhatsApp</button>
+      <button class="continuar" id="continuarComprando">Continuar comprando</button>
+    </div>
+  </aside>
+
+  <!-- Conta da cliente -->
+  <div class="modal modal-conta" id="modalConta" role="dialog" aria-modal="true" aria-labelledby="contaTitulo">
+    <button class="fechar" id="fecharConta" aria-label="Fechar">×</button>
+    <div class="conta-corpo">
+      <img src="img/monograma.png" alt="" class="conta-marca">
+      <h3 id="contaTitulo">Minha conta</h3>
+      <p class="conta-aviso" id="contaAviso" hidden></p>
+
+      <!-- Entrar -->
+      <form class="conta-tela" data-tela="entrar" id="formEntrar">
+        <input class="campo" type="email" name="email" placeholder="E-mail" required autocomplete="email">
+        <input class="campo" type="password" name="senha" placeholder="Senha" required autocomplete="current-password">
+        <button class="btn btn-escuro btn-largo" type="submit">Entrar</button>
+        <button class="link-conta" type="button" data-ir="esqueci">Esqueci minha senha</button>
+        <p class="conta-troca">Ainda não tem conta? <button class="link-conta" type="button" data-ir="cadastrar">Criar conta</button></p>
+      </form>
+
+      <!-- Criar conta -->
+      <form class="conta-tela" data-tela="cadastrar" id="formCadastrar">
+        <input class="campo" type="text" name="nome" placeholder="Nome completo" required autocomplete="name">
+        <input class="campo" type="email" name="email" placeholder="E-mail" required autocomplete="email">
+        <input class="campo" type="tel" name="telefone" placeholder="WhatsApp com DDD" required autocomplete="tel">
+        <input class="campo" type="password" name="senha" placeholder="Crie uma senha (mín. 8 caracteres)" minlength="8" required autocomplete="new-password">
+        <label class="caixa"><input type="checkbox" name="promocoes" checked> Quero receber novidades e promoções exclusivas</label>
+        <button class="btn btn-escuro btn-largo" type="submit">Criar minha conta</button>
+        <p class="conta-legal">Usamos seus dados apenas para processar pedidos e, se você permitir, enviar novidades. Você pode alterar isso quando quiser em "Meus dados".</p>
+        <p class="conta-troca">Já tem conta? <button class="link-conta" type="button" data-ir="entrar">Entrar</button></p>
+      </form>
+
+      <!-- Esqueci a senha -->
+      <form class="conta-tela" data-tela="esqueci" id="formEsqueci">
+        <p class="conta-texto">Informe seu e-mail e enviaremos um link para criar uma nova senha.</p>
+        <input class="campo" type="email" name="email" placeholder="E-mail" required autocomplete="email">
+        <button class="btn btn-escuro btn-largo" type="submit">Enviar link</button>
+        <button class="link-conta" type="button" data-ir="entrar">Voltar</button>
+      </form>
+
+      <!-- Nova senha (ao voltar do e-mail) -->
+      <form class="conta-tela" data-tela="nova-senha" id="formNovaSenha">
+        <input class="campo" type="password" name="senha" placeholder="Nova senha (mín. 8 caracteres)" minlength="8" required autocomplete="new-password">
+        <button class="btn btn-escuro btn-largo" type="submit">Salvar nova senha</button>
+      </form>
+
+      <!-- Logada -->
+      <div class="conta-tela" data-tela="minha-conta">
+        <p class="conta-ola" id="contaOla"></p>
+        <div class="abas">
+          <button class="aba ativo" data-aba="pedidos">Meus pedidos</button>
+          <button class="aba" data-aba="dados">Meus dados</button>
+        </div>
+        <div class="aba-conteudo" data-conteudo="pedidos" id="listaPedidos"></div>
+        <form class="aba-conteudo" data-conteudo="dados" id="formDados" hidden>
+          <input class="campo" type="text" name="nome" placeholder="Nome completo" required>
+          <div class="linha-campos">
+            <input class="campo" type="tel" name="telefone" placeholder="WhatsApp com DDD">
+            <input class="campo" type="date" name="data_nascimento" aria-label="Data de nascimento" title="Data de nascimento">
+          </div>
+          <p class="rotulo rotulo-form">Endereço de entrega</p>
+          <div class="linha-campos">
+            <input class="campo" type="text" name="cep" placeholder="CEP" inputmode="numeric" maxlength="9">
+            <input class="campo" type="text" name="numero" placeholder="Número">
+          </div>
+          <input class="campo" type="text" name="rua" placeholder="Rua">
+          <input class="campo" type="text" name="complemento" placeholder="Complemento (opcional)">
+          <input class="campo" type="text" name="bairro" placeholder="Bairro">
+          <div class="linha-campos">
+            <input class="campo" type="text" name="cidade" placeholder="Cidade">
+            <input class="campo campo-uf" type="text" name="estado" placeholder="UF" maxlength="2">
+          </div>
+          <label class="caixa"><input type="checkbox" name="aceita_promocoes"> Quero receber novidades e promoções</label>
+          <button class="btn btn-escuro btn-largo" type="submit">Salvar dados</button>
+        </form>
+        <button class="link-conta sair" id="btnSair" type="button">Sair da conta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Aviso (retorno do pagamento etc.) -->
+  <div class="modal modal-aviso" id="modalAviso" role="dialog" aria-modal="true" aria-labelledby="avisoTitulo">
+    <div class="conta-corpo">
+      <img src="img/monograma.png" alt="" class="conta-marca">
+      <h3 id="avisoTitulo"></h3>
+      <p class="conta-texto" id="avisoTexto"></p>
+      <button class="btn btn-escuro btn-largo" id="avisoOk">Continuar</button>
+    </div>
+  </div>
+
+  <!-- Aviso rápido -->
+  <div class="toast" id="toast"></div>
+
+  <script src="js/produtos.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/conta.js"></script>
+</body>
+</html>

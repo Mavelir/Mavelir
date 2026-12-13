@@ -1,0 +1,359 @@
+// =============================================================
+// MAVÉLIR — Função "pagamentos" (Supabase Edge Function)
+// Pagamento dentro do site com o Mercado Pago (Checkout Transparente).
+//
+//  acao "criar"     pedido pelo WhatsApp (só registra no histórico)
+//  acao "pagar"     cria o pedido com os preços oficiais do banco e cobra
+//                   no Mercado Pago (cartão com token seguro, ou Pix)
+//  acao "verificar" consulta o Mercado Pago e atualiza o pedido
+//  ?webhook=mp      aviso automático do Mercado Pago
+//
+// Segredo necessário (Edge Functions > Secrets):
+//   MP_ACCESS_TOKEN     Access Token do Mercado Pago (TEST-... para testes)
+// Opcionais:
+//   FRETE_GRATIS_ACIMA  padrão 299
+//   FRETE_FIXO          frete abaixo do mínimo (padrão 0 = a combinar)
+//   MAX_PARCELAS        padrão 3
+//   PIX_MINUTOS         validade do código Pix (padrão 30)
+// =============================================================
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const MP_API = "https://api.mercadopago.com";
+const MP_TOKEN = (Deno.env.get("MP_ACCESS_TOKEN") ?? "").trim();
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const FRETE_GRATIS_ACIMA = Number(Deno.env.get("FRETE_GRATIS_ACIMA") ?? 299);
+const FRETE_FIXO = Number(Deno.env.get("FRETE_FIXO") ?? 0);
+const MAX_PARCELAS = Number(Deno.env.get("MAX_PARCELAS") ?? 3);
+const PIX_MINUTOS = Number(Deno.env.get("PIX_MINUTOS") ?? 30);
+
+// Chave de servidor: usa o formato novo (sb_secret_...) e, se não houver, o antigo (service_role)
+function chaveServidor(): string {
+  try {
+    const chaves = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+    const nova = chaves.default ?? Object.values(chaves)[0];
+    if (nova) return String(nova);
+  } catch { /* segue para a chave antiga */ }
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+}
+
+const admin = createClient(SUPABASE_URL, chaveServidor(), {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const resposta = (dados: unknown, status = 200) =>
+  new Response(JSON.stringify(dados), {
+    status,
+    headers: { ...cors, "Content-Type": "application/json" },
+  });
+
+class ErroCliente extends Error {}
+
+const soDigitos = (t: unknown) => String(t ?? "").replace(/\D/g, "");
+
+function cpfValido(cpf: string) {
+  if (cpf.length !== 11 || /^(\d)\1+$/.test(cpf)) return false;
+  for (const tam of [9, 10]) {
+    let soma = 0;
+    for (let i = 0; i < tam; i++) soma += Number(cpf[i]) * (tam + 1 - i);
+    if (((soma * 10) % 11) % 10 !== Number(cpf[tam])) return false;
+  }
+  return true;
+}
+
+// Data no formato que o Mercado Pago pede (horário de Brasília)
+function dataMP(d: Date) {
+  return new Date(d.getTime() - 3 * 3600_000).toISOString().replace("Z", "-03:00");
+}
+
+async function mp(caminho: string, init: RequestInit = {}) {
+  if (!MP_TOKEN) throw new Error("MP_ACCESS_TOKEN não configurado.");
+  const r = await fetch(MP_API + caminho, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${MP_TOKEN}`,
+      "Content-Type": "application/json",
+      ...(init.headers ?? {}),
+    },
+  });
+  const dados = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, dados };
+}
+
+// ---------- Quem está comprando ----------
+async function clienteLogada(req: Request) {
+  const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
+  const { data: auth } = await admin.auth.getUser(token);
+  const usuario = auth?.user;
+  if (!usuario) throw new ErroCliente("Entre na sua conta para finalizar a compra.");
+  const { data: perfil, error } = await admin.from("perfis").select("*").eq("id", usuario.id).single();
+  if (error || !perfil) {
+    console.error("perfil", error);
+    throw new ErroCliente("Perfil não encontrado.");
+  }
+  return { usuario, perfil };
+}
+
+// ---------- Monta o pedido com os preços do banco ----------
+async function criarPedido(usuario: any, perfil: any, itens: any, canal: "site" | "whatsapp") {
+  const lista = Array.isArray(itens) ? itens : [];
+  if (!lista.length || lista.length > 30) throw new ErroCliente("Sacola vazia ou inválida.");
+
+  const ids = [...new Set(lista.map((i: any) => Number(i.id)))];
+  const { data: produtos, error } = await admin
+    .from("produtos").select("id, nome, preco").in("id", ids).eq("ativo", true);
+  if (error) throw error;
+
+  const linhas = lista.map((i: any) => {
+    const p = produtos!.find((x) => x.id === Number(i.id));
+    const qtd = Math.floor(Number(i.qtd));
+    if (!p) throw new ErroCliente("Um dos produtos não está mais disponível. Atualize a página.");
+    if (!(qtd >= 1 && qtd <= 20)) throw new ErroCliente("Quantidade inválida.");
+    return {
+      produto_id: p.id,
+      nome: p.nome,
+      tamanho: String(i.tamanho ?? "").slice(0, 12),
+      quantidade: qtd,
+      preco_unitario: Number(p.preco),
+    };
+  });
+
+  const subtotal = linhas.reduce((s, l) => s + l.preco_unitario * l.quantidade, 0);
+  const frete = subtotal >= FRETE_GRATIS_ACIMA ? 0 : FRETE_FIXO;
+  const total = Math.round((subtotal + frete) * 100) / 100;
+
+  const endereco = perfil.cep ? {
+    cep: perfil.cep, rua: perfil.rua, numero: perfil.numero, complemento: perfil.complemento,
+    bairro: perfil.bairro, cidade: perfil.cidade, estado: perfil.estado,
+  } : null;
+
+  const { data: pedido, error: erroPedido } = await admin.from("pedidos").insert({
+    cliente_id: usuario.id,
+    nome_cliente: perfil.nome,
+    email: perfil.email ?? usuario.email,
+    telefone: perfil.telefone,
+    endereco,
+    canal,
+    subtotal,
+    frete,
+    total,
+  }).select().single();
+  if (erroPedido) throw erroPedido;
+
+  const { error: erroItens } = await admin
+    .from("itens_pedido").insert(linhas.map((l) => ({ ...l, pedido_id: pedido.id })));
+  if (erroItens) throw erroItens;
+
+  return { pedido, linhas };
+}
+
+// ---------- Atualiza o pedido com o que o Mercado Pago informou ----------
+async function aplicarPagamento(codigo: string, p: any) {
+  const dados: Record<string, unknown> = {
+    pagamento_id: String(p.id),
+    forma_pagamento: p.payment_type_id === "bank_transfer" ? "pix" : p.payment_type_id ?? null,
+  };
+  const pix = p.point_of_interaction?.transaction_data;
+  if (p.payment_method_id === "pix" && pix?.qr_code) {
+    dados.pix_copia_cola = pix.qr_code;
+    dados.pix_qr_base64 = pix.qr_code_base64;
+    dados.pix_expira = p.date_of_expiration ?? null;
+  }
+  if (p.status === "approved") {
+    Object.assign(dados, {
+      status: "pago",
+      pago_em: p.date_approved ?? new Date().toISOString(),
+      parcelas: p.installments ?? null,
+      valor_pago: p.transaction_amount ?? null,
+      pix_copia_cola: null,
+      pix_qr_base64: null,
+    });
+  }
+  // Só mexe em pedidos que ainda esperam pagamento (não desfaz "enviado" etc.)
+  await admin.from("pedidos").update(dados).eq("codigo", codigo).eq("status", "aguardando_pagamento");
+
+  // Estorno ou contestação depois de pago
+  if (["refunded", "charged_back"].includes(p.status)) {
+    await admin.from("pedidos").update({ status: "cancelado" }).eq("codigo", codigo).eq("status", "pago");
+  }
+}
+
+// ---------- 1. Pedido pelo WhatsApp ----------
+async function criarWhatsapp(req: Request, corpo: any) {
+  const { usuario, perfil } = await clienteLogada(req);
+  const { pedido } = await criarPedido(usuario, perfil, corpo.itens, "whatsapp");
+  return { codigo: pedido.codigo, total: Number(pedido.total) };
+}
+
+// ---------- 2. Pagar no site ----------
+async function pagar(req: Request, corpo: any) {
+  const { usuario, perfil } = await clienteLogada(req);
+  const metodo = corpo.metodo === "pix" ? "pix" : "cartao";
+
+  const cpf = soDigitos(corpo.cpf);
+  if (!cpfValido(cpf)) throw new ErroCliente("Confira o CPF: ele precisa ser válido para o pagamento.");
+
+  // Reaproveita o pedido de uma tentativa anterior (ex.: cartão recusado), se for da mesma cliente
+  let pedido: any = null;
+  let linhas: any[] = [];
+  if (corpo.codigo) {
+    const { data } = await admin.from("pedidos").select("*, itens_pedido(*)")
+      .eq("codigo", String(corpo.codigo)).eq("cliente_id", usuario.id).maybeSingle();
+    if (data?.status === "aguardando_pagamento") {
+      pedido = data;
+      linhas = data.itens_pedido;
+    }
+  }
+  if (!pedido) ({ pedido, linhas } = await criarPedido(usuario, perfil, corpo.itens, "site"));
+
+  const nomes = String(perfil.nome ?? "").trim().split(/\s+/);
+  const telefone = soDigitos(perfil.telefone).replace(/^55(?=\d{10,11}$)/, "");
+  const base: Record<string, unknown> = {
+    transaction_amount: Number(pedido.total),
+    description: `Pedido ${pedido.codigo} - MAVÉLIR`,
+    external_reference: pedido.codigo,
+    notification_url: `${SUPABASE_URL}/functions/v1/pagamentos?webhook=mp`,
+    statement_descriptor: "MAVELIR",
+    payer: {
+      email: perfil.email ?? usuario.email,
+      first_name: nomes[0] || undefined,
+      last_name: nomes.slice(1).join(" ") || undefined,
+      identification: { type: "CPF", number: cpf },
+    },
+    additional_info: {
+      items: linhas.map((l: any) => ({
+        id: String(l.produto_id),
+        title: `${l.nome}${l.tamanho && l.tamanho !== "Único" ? ` (${l.tamanho})` : ""}`,
+        quantity: l.quantidade,
+        unit_price: Number(l.preco_unitario),
+        category_id: "fashion",
+      })),
+      payer: {
+        first_name: nomes[0] || undefined,
+        last_name: nomes.slice(1).join(" ") || undefined,
+        phone: telefone ? { area_code: telefone.slice(0, 2), number: telefone.slice(2) } : undefined,
+      },
+      shipments: pedido.endereco ? {
+        receiver_address: {
+          zip_code: soDigitos(pedido.endereco.cep),
+          street_name: pedido.endereco.rua,
+          street_number: pedido.endereco.numero,
+          city_name: pedido.endereco.cidade,
+          state_name: pedido.endereco.estado,
+        },
+      } : undefined,
+    },
+  };
+
+  let cobranca: Record<string, unknown>;
+  if (metodo === "pix") {
+    cobranca = {
+      ...base,
+      payment_method_id: "pix",
+      date_of_expiration: dataMP(new Date(Date.now() + PIX_MINUTOS * 60_000)),
+    };
+  } else {
+    if (!corpo.token || !corpo.payment_method_id) throw new ErroCliente("Dados do cartão incompletos.");
+    const parcelas = Math.min(MAX_PARCELAS, Math.max(1, Math.floor(Number(corpo.installments) || 1)));
+    cobranca = {
+      ...base,
+      token: String(corpo.token),
+      payment_method_id: String(corpo.payment_method_id),
+      issuer_id: corpo.issuer_id ? Number(corpo.issuer_id) : undefined,
+      installments: parcelas,
+      binary_mode: true, // aprova ou recusa na hora, sem "em análise"
+    };
+  }
+
+  const r = await mp("/v1/payments", {
+    method: "POST",
+    headers: { "X-Idempotency-Key": crypto.randomUUID() },
+    body: JSON.stringify(cobranca),
+  });
+  if (!r.ok) {
+    console.error("Mercado Pago /v1/payments", r.status, JSON.stringify(r.dados));
+    throw new ErroCliente("Não foi possível processar o pagamento. Confira os dados e tente novamente.");
+  }
+
+  const p = r.dados;
+  await aplicarPagamento(pedido.codigo, p);
+  const pix = p.point_of_interaction?.transaction_data;
+  return {
+    codigo: pedido.codigo,
+    total: Number(pedido.total),
+    status: p.status,          // approved | rejected | pending | in_process
+    detalhe: p.status_detail,  // motivo (ex.: cc_rejected_insufficient_amount)
+    pix: pix?.qr_code ? {
+      copia_cola: pix.qr_code,
+      qr_base64: pix.qr_code_base64,
+      expira: p.date_of_expiration,
+    } : null,
+  };
+}
+
+// ---------- 3. Verificar ----------
+async function verificar(req: Request, corpo: any) {
+  const { usuario } = await clienteLogada(req);
+  const { data: pedido } = await admin.from("pedidos").select("codigo, status, pagamento_id")
+    .eq("codigo", String(corpo.codigo ?? "")).eq("cliente_id", usuario.id).maybeSingle();
+  if (!pedido) throw new ErroCliente("Pedido não encontrado.");
+
+  if (pedido.status === "aguardando_pagamento" && pedido.pagamento_id) {
+    const r = await mp(`/v1/payments/${encodeURIComponent(pedido.pagamento_id)}`);
+    if (r.ok && r.dados.external_reference === pedido.codigo) {
+      await aplicarPagamento(pedido.codigo, r.dados);
+      if (r.dados.status === "approved") return { codigo: pedido.codigo, status: "pago" };
+    }
+  }
+  return { codigo: pedido.codigo, status: pedido.status };
+}
+
+// ---------- 4. Aviso automático do Mercado Pago ----------
+async function webhook(req: Request, url: URL) {
+  const aviso = await req.json().catch(() => ({}));
+  const tipo = aviso.type ?? aviso.topic ?? url.searchParams.get("type") ?? url.searchParams.get("topic");
+  const id = aviso.data?.id ?? url.searchParams.get("data.id") ?? url.searchParams.get("id");
+  if (tipo !== "payment" || !id) return;
+
+  // Nunca confiamos só no aviso: sempre consultamos o pagamento no Mercado Pago
+  const r = await mp(`/v1/payments/${encodeURIComponent(String(id))}`);
+  if (!r.ok) return;
+  const codigo = r.dados.external_reference;
+  if (!codigo) return;
+
+  const { data: pedido } = await admin.from("pedidos").select("codigo, total").eq("codigo", codigo).maybeSingle();
+  if (!pedido) return;
+  if (r.dados.status === "approved" && Number(r.dados.transaction_amount) + 0.001 < Number(pedido.total)) {
+    console.error("Valor pago menor que o pedido", codigo);
+    return;
+  }
+  await aplicarPagamento(codigo, r.dados);
+}
+
+// ---------- Roteamento ----------
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const url = new URL(req.url);
+
+  try {
+    if (url.searchParams.get("webhook")) {
+      await webhook(req, url).catch((e) => console.error("webhook", e));
+      return new Response("ok", { status: 200 });
+    }
+
+    const corpo = await req.json().catch(() => ({}));
+    if (corpo.acao === "criar") return resposta(await criarWhatsapp(req, corpo));
+    if (corpo.acao === "pagar") return resposta(await pagar(req, corpo));
+    if (corpo.acao === "verificar") return resposta(await verificar(req, corpo));
+    return resposta({ erro: "Ação inválida." }, 400);
+  } catch (e) {
+    if (e instanceof ErroCliente) return resposta({ erro: e.message }, 400);
+    console.error(e);
+    return resposta({ erro: "Erro no servidor. Tente novamente." }, 500);
+  }
+});
