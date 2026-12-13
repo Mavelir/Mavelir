@@ -193,6 +193,9 @@ async function criarWhatsapp(req: Request, corpo: any) {
 // ---------- 2. Pagar no site ----------
 async function pagar(req: Request, corpo: any) {
   const { usuario, perfil } = await clienteLogada(req);
+  if (!MP_TOKEN) {
+    throw new ErroCliente("O pagamento online está sendo configurado. Por enquanto, finalize pelo WhatsApp.");
+  }
   const metodo = corpo.metodo === "pix" ? "pix" : "cartao";
 
   const cpf = soDigitos(corpo.cpf);
