@@ -273,7 +273,25 @@
     entrar: () => (conta()?.logada() ? "" : `<button class="vc-acao" type="button" data-vc="entrar">Entrar na minha conta</button>`),
     conta: () => (conta() ? `<button class="vc-acao vc-acao-clara" type="button" data-vc="conta">Abrir Minha conta</button>` : ""),
   };
-  const linhaHTML = (l) => esc(l).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  const ICONE_BRILHO = `<svg viewBox="0 0 24 24" width="15" height="15"><path d="M10 3c.6 3.6 2.4 5.4 6 6-3.6.6-5.4 2.4-6 6-.6-3.6-2.4-5.4-6-6 3.6-.6 5.4-2.4 6-6z" fill="#d4a64a"/><path d="M18.5 13c.3 1.7 1.1 2.5 2.8 2.8-1.7.3-2.5 1.1-2.8 2.8-.3-1.7-1.1-2.5-2.8-2.8 1.7-.3 2.5-1.1 2.8-2.8z" fill="#e8c878"/></svg>`;
+  const linhaHTML = (l) => esc(l)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/[✦✨]/g, `<span class="vc-brilho" aria-hidden="true">${ICONE_BRILHO}</span>`);
+
+  // Emojis do começo dos botões saem (os ícones de linha entram no lugar)
+  const semEmoji = (t) => String(t).replace(/^[\p{Extended_Pictographic}←-⇿️‍\s]+/u, "").trim() || String(t);
+
+  // Ícones de linha (vinho) dos botões do menu
+  const svg = (d) => `<svg class="vc-sug-icone" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICONES = {
+    pedido: svg('<path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="m4 7 8 4 8-4M12 11v10"/>'),
+    "meus-pedidos": svg('<path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="m4 7 8 4 8-4M12 11v10"/>'),
+    pagamento: svg('<rect x="3" y="5.5" width="18" height="13" rx="2.2"/><path d="M3 10h18M7 15h4"/>'),
+    troca: svg('<path d="M4 9h13l-3.5-3.5M20 15H7l3.5 3.5"/>'),
+    entrega: svg('<path d="M3 6.5h11v9H3zM14 9.5h3.6L21 13v2.5h-7"/><circle cx="7" cy="17.5" r="1.7"/><circle cx="17" cy="17.5" r="1.7"/>'),
+    atendente: svg('<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.1A8 8 0 1 1 20 12z"/>'),
+    inicio: svg('<path d="M4 11 12 4l8 7M6 9.5V20h12V9.5"/>'),
+  };
 
   function formatar(bruto) {
     const partes = [];
@@ -302,7 +320,7 @@
       const op = document.createElement("div");
       op.className = "vc-sugestoes";
       op.innerHTML = m.opcoes.filter((id) => RESPOSTAS[id])
-        .map((id) => `<button type="button" class="vc-sugestao" data-id="${id}">${esc(RESPOSTAS[id].rotulo)}</button>`).join("");
+        .map((id) => `<button type="button" class="vc-sugestao" data-id="${id}">${ICONES[id] || ""}<span>${esc(semEmoji(RESPOSTAS[id].rotulo))}</span></button>`).join("");
       caixa.append(op);
     }
   }
@@ -459,7 +477,7 @@
 
   caixa.addEventListener("click", (e) => {
     const op = e.target.closest(".vc-sugestao");
-    if (op && RESPOSTAS[op.dataset.id]) return responder(op.dataset.id, RESPOSTAS[op.dataset.id].rotulo);
+    if (op && RESPOSTAS[op.dataset.id]) return responder(op.dataset.id, semEmoji(RESPOSTAS[op.dataset.id].rotulo));
     const acao = e.target.closest("[data-vc]");
     if (acao?.dataset.vc === "entrar") { fecharChat(); conta()?.abrir("entrar"); }
     if (acao?.dataset.vc === "conta") { fecharChat(); conta()?.abrir(); }

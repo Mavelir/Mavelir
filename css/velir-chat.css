@@ -252,3 +252,50 @@
   .vc-botao { width: 42px; height: 42px; padding: 0; bottom: 68px; }
   .vc-botao .vc-logo { width: 34px; height: 34px; }
 }
+
+/* ---------- Visual novo: botões com contorno e ícones, toques dourados ---------- */
+.vc-mensagens { gap: 12px; padding: 18px 16px 10px; }
+.vc-msg { font-size: 0.95rem; padding: 12px 16px; border-radius: 18px; }
+.vc-velir {
+  border: 0;
+  box-shadow: 0 2px 10px rgba(36, 21, 26, 0.07);
+  border-bottom-left-radius: 6px;
+}
+.vc-cliente {
+  border: 1.5px solid #c9a35a;
+  box-shadow: 0 2px 10px rgba(100, 31, 53, 0.18);
+  border-bottom-right-radius: 6px;
+}
+.vc-brilho { display: inline-block; vertical-align: -2px; margin-left: 2px; }
+
+.vc-sugestoes { gap: 9px; margin-top: 2px; }
+.vc-sugestao {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 16px 9px 13px;
+  border: 1.5px solid #641F35;
+  background: #fff;
+  color: #24151A;
+  font-size: 0.88rem;
+  transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+.vc-sug-icone { flex-shrink: 0; color: #641F35; transition: color 0.2s; }
+.vc-sugestao:hover { background: #641F35; color: #f7f4ef; transform: translateY(-1px); }
+.vc-sugestao:hover .vc-sug-icone { color: #e8c878; }
+
+.vc-form {
+  margin: 8px 12px 0;
+  padding: 6px 6px 6px 18px;
+  border-radius: 999px;
+  box-shadow: 0 2px 10px rgba(36, 21, 26, 0.06);
+  align-items: center;
+}
+.vc-form button {
+  width: 40px; height: 40px;
+  border: 1.5px solid #c9a35a;
+  color: #e8c878;
+  box-shadow: 0 2px 8px rgba(100, 31, 53, 0.25);
+}
+.vc-form button:hover:not(:disabled) { background: #8B3548; }
+.vc-sugestoes { gap: 8px; }
+.vc-sugestao { padding: 8px 13px 8px 11px; gap: 7px; font-size: 0.86rem; }
+.vc-brilho svg { width: 17px; height: 17px; }
