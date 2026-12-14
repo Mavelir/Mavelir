@@ -108,6 +108,7 @@ async function carregarTudo() {
   renderizarCupons();
   renderizarChat();
   if (typeof carregarAvaliacoes === "function") carregarAvaliacoes();
+  if (typeof carregarGastos === "function") carregarGastos();
 }
 
 /* ---------- Navegação ---------- */
@@ -137,6 +138,7 @@ function renderizarResumo() {
     <div class="cartao"><span>Clientes</span><strong>${clientes.length}</strong><small>${promo} aceitam promoções</small></div>`;
 
   $("#tabelaUltimos").innerHTML = linhasPedidos(pedidos.slice(0, 8), false);
+  if (window.cardsGastosResumo) cardsGastosResumo();
 }
 
 /* ---------- Pedidos ---------- */
