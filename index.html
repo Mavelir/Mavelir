@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=10">
-  <link rel="stylesheet" href="css/velir-chat.css?v=10">
+  <link rel="stylesheet" href="css/style.css?v=12">
+  <link rel="stylesheet" href="css/velir-chat.css?v=12">
 </head>
 <body>
 
@@ -39,16 +39,40 @@
         <img src="img/nome.png" alt="MAVÉLIR">
       </a>
 
+      <!-- Dourado dos ícones (usado por url(#ouro)) -->
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="ouro" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#b98a33"/>
+            <stop offset="0.45" stop-color="#f1d483"/>
+            <stop offset="1" stop-color="#b3812c"/>
+          </linearGradient>
+        </defs>
+      </svg>
       <div class="icones">
         <a href="#" class="icone" id="iconeWhats" target="_blank" rel="noopener" aria-label="Atendimento pelo WhatsApp">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-2-2l.8-1-1-2z" stroke-linejoin="round"/></svg>
+          <svg class="icone-svg" viewBox="0 0 32 32" width="28" height="28" fill="none" aria-hidden="true">
+            <path d="M8.6 23.2A11 11 0 1 1 11.6 25.2L5.2 27.2Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+            <path d="M12.3 10.2c.4-.4 1-.4 1.3.1l1.2 1.9c.3.4.2 1-.2 1.3l-.8.6c.6 1.4 1.8 2.6 3.2 3.2l.6-.8c.3-.4.9-.5 1.3-.2l1.9 1.2c.5.3.5.9.1 1.3l-.9.9c-.8.8-2 .9-3 .4-2.4-1.2-4.4-3.2-5.6-5.6-.5-1-.4-2.2.4-3z" stroke="url(#ouro)" stroke-width="1.2" stroke-linejoin="round"/>
+          </svg>
         </a>
         <button class="icone" id="btnConta" aria-label="Minha conta" hidden>
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          <svg class="icone-svg" viewBox="0 0 32 32" width="28" height="28" fill="none" aria-hidden="true">
+            <circle cx="16" cy="10.4" r="5.4" stroke="url(#ouro)" stroke-width="2"/>
+            <path d="M6.5 27A9.5 9.5 0 0 1 24.2 21.8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+            <circle cx="25.8" cy="25.4" r="2.1" fill="url(#ouro)"/>
+          </svg>
           <span class="ponto-logado" id="pontoLogado" hidden></span>
         </button>
         <button class="icone btn-sacola" id="btnSacola" aria-label="Abrir sacola">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 7h12l1 14H5L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+          <svg class="icone-svg" viewBox="0 0 32 32" width="28" height="28" fill="none" aria-hidden="true">
+            <path d="M13.6 12.6V8.4a3.1 3.1 0 0 1 6.2 0v4.2" stroke="url(#ouro)" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M10.6 14.6V8.4a3.1 3.1 0 0 1 6.2 0v6.2" stroke="url(#ouro)" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="10.6" cy="14.6" r="0.95" fill="url(#ouro)"/>
+            <circle cx="16.8" cy="14.6" r="0.95" fill="url(#ouro)"/>
+            <path d="M7.4 12.3h14.7l-.7 14.6H6.6a.5.5 0 0 1-.5-.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M22.1 12.3h1.1l1.5 13.4-3.3 1.2M21.6 25l3.1.7" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+          </svg>
           <span class="contador" id="contador">0</span>
         </button>
       </div>
@@ -428,11 +452,11 @@
   <!-- Aviso rápido -->
   <div class="toast" id="toast"></div>
 
-  <script src="js/produtos.js?v=10"></script>
-  <script src="js/supabase-config.js?v=10"></script>
+  <script src="js/produtos.js?v=12"></script>
+  <script src="js/supabase-config.js?v=12"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="js/app.js?v=10"></script>
-  <script src="js/conta.js?v=10"></script>
-  <script src="js/velir-chat.js?v=10"></script>
+  <script src="js/app.js?v=12"></script>
+  <script src="js/conta.js?v=12"></script>
+  <script src="js/velir-chat.js?v=12"></script>
 </body>
 </html>
