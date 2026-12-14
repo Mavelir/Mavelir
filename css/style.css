@@ -1378,3 +1378,92 @@ body.vendo-produto .modal-info h3 { font-size: 2.5rem; }
 body:not(.vendo-produto) .avaliacoes { display: none; }
 body.vendo-produto #modalProduto { margin-bottom: 24px; }
 @media (max-width: 760px) { .avaliacoes { width: 100%; margin-bottom: 48px; } }
+
+/* ---------- Minha conta: duas colunas (logada) ---------- */
+.modal-conta:not(.larga) .conta-ola { display: none; }
+.conta-menu, .conta-principal, .modal-conta .sair svg { display: none; }
+.modal-conta.larga { width: min(94vw, 920px); padding: 0; overflow: hidden; background: #fbf9f5; border-radius: 16px; }
+.modal-conta.larga .conta-corpo {
+  display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto 1fr auto;
+  padding: 0; text-align: left; min-height: min(640px, 86vh); max-height: 90vh;
+}
+.modal-conta.larga .conta-corpo::before {
+  content: ""; grid-column: 1; grid-row: 1 / -1; background: #f7f2ec; border-right: 1px solid var(--borda);
+}
+.modal-conta.larga .conta-tela[data-tela="minha-conta"] { display: contents; }
+.modal-conta.larga .conta-cabeca { grid-column: 1; grid-row: 1; text-align: center; padding: 44px 24px 26px; }
+.modal-conta.larga .conta-marca { width: 82px; margin-bottom: 18px; }
+.modal-conta.larga .conta-cabeca h3 { font-size: 2.4rem; margin-bottom: 14px; }
+.modal-conta.larga .conta-ola { margin: 0; font-size: 1.35rem; color: var(--texto); }
+.modal-conta.larga .conta-menu {
+  display: flex; flex-direction: column; grid-column: 1; grid-row: 2; align-self: start;
+  border: 0; grid-template-columns: none;
+}
+.modal-conta.larga .conta-menu .aba {
+  text-align: left; padding: 17px 46px; border: 0; border-left: 3px solid transparent; border-bottom: 0;
+  font-size: 1.02rem; letter-spacing: 0; text-transform: none; color: var(--texto); font-weight: 400;
+  transition: background .2s, color .2s;
+}
+.modal-conta.larga .conta-menu .aba:hover { background: rgba(100, 31, 53, .04); }
+.modal-conta.larga .conta-menu .aba.ativo { background: #efe6dc; border-left-color: var(--marsala); color: var(--marsala); font-weight: 500; }
+.modal-conta.larga .sair {
+  grid-column: 1; grid-row: 3; justify-self: stretch; display: flex; align-items: center; gap: 10px;
+  margin: 0 40px 34px; padding-top: 20px; border-top: 1px solid var(--borda); color: var(--vinho); font-size: 0.95rem;
+}
+.modal-conta.larga .sair span { text-decoration: underline; text-underline-offset: 3px; }
+.modal-conta.larga .sair svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.modal-conta.larga .conta-principal {
+  display: grid; align-content: start; gap: 22px; grid-column: 2; grid-row: 1 / -1;
+  padding: 92px 40px 40px; overflow-y: auto; max-height: 90vh;
+}
+.modal-conta.larga .conta-aviso { margin: 0; }
+.modal-conta.larga .fechar { top: 22px; right: 26px; z-index: 2; }
+.modal-conta.larga .conta-numeros { gap: 16px; margin: 0; padding-bottom: 26px; border-bottom: 1px solid var(--borda); }
+.modal-conta.larga .conta-numeros[hidden] { display: none; }
+.modal-conta.larga .conta-numeros button { padding: 22px 8px 20px; border-radius: 12px; gap: 6px; }
+.modal-conta.larga .conta-numeros strong { font-size: 2.3rem; font-weight: 500; }
+.modal-conta.larga .conta-numeros span { font-size: 0.78rem; letter-spacing: 0.06em; color: var(--texto); }
+.modal-conta.larga .aba-conteudo { gap: 22px; padding-top: 0; }
+.modal-conta.larga .filtros-pedidos { gap: 12px; }
+.modal-conta.larga .filtro-pedido { padding: 11px 22px; font-size: 0.95rem; color: var(--texto); }
+.modal-conta.larga .filtro-pedido.ativo { color: var(--creme); }
+.modal-conta.larga .filtro-pedido span:not(:empty) { background: #f5e3dc; min-width: 24px; height: 24px; font-size: 0.78rem; }
+.modal-conta.larga .conta-vazio {
+  background: var(--branco); border: 1px solid var(--borda); border-radius: 14px; padding: 40px 28px 42px; gap: 14px;
+}
+.conta-vazio-icone { width: 56px; height: 56px; border-radius: 50%; background: #f5ebe3; display: grid; place-items: center; color: var(--marsala); }
+.conta-vazio-icone svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.conta-vazio h4 { font-family: var(--fonte-titulo); font-weight: 600; font-size: 1.45rem; color: var(--texto); margin-top: 4px; }
+.conta-vazio p { max-width: 380px; line-height: 1.65; font-size: 0.92rem; color: var(--texto-suave); }
+.conta-vazio .btn { margin-top: 8px; padding: 13px 22px; text-transform: none; letter-spacing: 0; font-size: 0.95rem; border-radius: 10px; }
+#formDados[data-modo="dados"] .dados-endereco, #formDados[data-modo="enderecos"] .dados-pessoais { display: none; }
+.dados-pessoais, .dados-endereco { display: grid; gap: 12px; }
+
+@media (max-width: 760px) {
+  .modal-conta.larga { width: 100vw; border-radius: 0; }
+  .modal-conta.larga .conta-corpo { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr auto; max-height: 100vh; min-height: 100%; overflow-y: auto; }
+  .modal-conta.larga .conta-corpo::before { grid-row: 1 / 3; border-right: 0; border-bottom: 1px solid var(--borda); }
+  .modal-conta.larga .conta-cabeca { padding: 40px 20px 14px; }
+  .modal-conta.larga .conta-marca { width: 56px; margin-bottom: 8px; }
+  .modal-conta.larga .conta-cabeca h3 { font-size: 1.9rem; margin-bottom: 6px; }
+  .modal-conta.larga .conta-menu { grid-row: 2; flex-direction: row; overflow-x: auto; scrollbar-width: none; padding: 0 10px; }
+  .modal-conta.larga .conta-menu .aba { flex: none; padding: 14px 14px; border-left: 0; border-bottom: 3px solid transparent; font-size: 0.9rem; }
+  .modal-conta.larga .conta-menu .aba.ativo { border-bottom-color: var(--marsala); background: transparent; }
+  .modal-conta.larga .conta-principal { grid-column: 1; grid-row: 3; padding: 22px 18px 20px; max-height: none; overflow: visible; }
+  .modal-conta.larga .sair { grid-row: 4; margin: 0 18px 28px; }
+  .modal-conta.larga .conta-numeros { gap: 8px; padding-bottom: 18px; }
+  .modal-conta.larga .conta-numeros strong { font-size: 1.8rem; }
+  .modal-conta.larga .conta-numeros span { font-size: 0.62rem; }
+  .modal-conta.larga .filtro-pedido { padding: 9px 16px; font-size: 0.85rem; }
+}
+.modal-conta.larga .filtros-pedidos { flex-wrap: wrap; overflow: visible; }
+@media (max-width: 1000px) and (min-width: 761px) {
+  .modal-conta.larga .conta-corpo { grid-template-columns: 250px minmax(0, 1fr); }
+  .modal-conta.larga .conta-menu .aba { padding-left: 34px; padding-right: 20px; }
+  .modal-conta.larga .conta-principal { padding: 84px 28px 32px; }
+  .modal-conta.larga .sair { margin: 0 30px 30px; }
+}
+@media (max-width: 760px) {
+  .modal-conta.larga .conta-corpo { grid-template-rows: auto auto auto auto; align-content: start; }
+  .modal-conta.larga .conta-menu { min-height: 50px; }
+}

@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=28">
-  <link rel="stylesheet" href="css/velir-chat.css?v=28">
+  <link rel="stylesheet" href="css/style.css?v=29">
+  <link rel="stylesheet" href="css/velir-chat.css?v=29">
 </head>
 <body>
 
@@ -355,8 +355,11 @@
   <div class="modal modal-conta" id="modalConta" role="dialog" aria-modal="true" aria-labelledby="contaTitulo">
     <button class="fechar" id="fecharConta" aria-label="Fechar">×</button>
     <div class="conta-corpo">
-      <img src="img/monograma.png" alt="" class="conta-marca">
-      <h3 id="contaTitulo">Minha conta</h3>
+      <div class="conta-cabeca">
+        <img src="img/monograma.png" alt="" class="conta-marca">
+        <h3 id="contaTitulo">Minha conta</h3>
+        <p class="conta-ola" id="contaOla"></p>
+      </div>
       <p class="conta-aviso" id="contaAviso" hidden></p>
 
       <!-- Entrar -->
@@ -396,13 +399,15 @@
 
       <!-- Logada -->
       <div class="conta-tela" data-tela="minha-conta">
-        <p class="conta-ola" id="contaOla"></p>
-        <div class="conta-numeros" id="contaNumeros"></div>
-        <div class="abas abas-3" role="tablist">
-          <button class="aba ativo" data-aba="pedidos" role="tab">Pedidos</button>
-          <button class="aba" data-aba="cupons" role="tab">Cupons</button>
+        <nav class="abas conta-menu" role="tablist" aria-label="Minha conta">
+          <button class="aba ativo" data-aba="pedidos" role="tab">Meus pedidos</button>
+          <button class="aba" data-aba="cupons" role="tab">Meus cupons</button>
           <button class="aba" data-aba="dados" role="tab">Meus dados</button>
-        </div>
+          <button class="aba" data-aba="enderecos" role="tab">Endereços</button>
+        </nav>
+        <button class="link-conta sair" id="btnSair" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/></svg><span>Sair da conta</span></button>
+        <div class="conta-principal">
+        <div class="conta-numeros" id="contaNumeros"></div>
         <div class="aba-conteudo" data-conteudo="pedidos">
           <div class="filtros-pedidos" id="filtrosPedidos">
             <button type="button" class="filtro-pedido ativo" data-filtro="andamento">Em andamento <span></span></button>
@@ -414,11 +419,16 @@
         <div class="aba-conteudo" data-conteudo="detalhe" id="detalhePedido" hidden></div>
         <div class="aba-conteudo" data-conteudo="cupons" id="listaCupons" hidden></div>
         <form class="aba-conteudo" data-conteudo="dados" id="formDados" hidden>
+          <div class="dados-pessoais">
+          <p class="rotulo rotulo-form">Meus dados</p>
           <input class="campo" type="text" name="nome" placeholder="Nome completo" required>
           <div class="linha-campos">
             <input class="campo" type="tel" name="telefone" placeholder="WhatsApp com DDD">
             <input class="campo" type="date" name="data_nascimento" aria-label="Data de nascimento" title="Data de nascimento">
           </div>
+          <label class="caixa"><input type="checkbox" name="aceita_promocoes"> Quero receber novidades e promoções</label>
+          </div>
+          <div class="dados-endereco">
           <p class="rotulo rotulo-form">Endereço de entrega</p>
           <div class="linha-campos">
             <input class="campo" type="text" name="cep" placeholder="CEP" inputmode="numeric" maxlength="9">
@@ -431,10 +441,10 @@
             <input class="campo" type="text" name="cidade" placeholder="Cidade">
             <input class="campo campo-uf" type="text" name="estado" placeholder="UF" maxlength="2">
           </div>
-          <label class="caixa"><input type="checkbox" name="aceita_promocoes"> Quero receber novidades e promoções</label>
+          </div>
           <button class="btn btn-escuro btn-largo" type="submit">Salvar dados</button>
         </form>
-        <button class="link-conta sair" id="btnSair" type="button">Sair da conta</button>
+        </div>
       </div>
     </div>
   </div>
@@ -452,14 +462,14 @@
   <!-- Aviso rápido -->
   <div class="toast" id="toast"></div>
 
-  <script src="js/produtos.js?v=28"></script>
-  <script src="js/supabase-config.js?v=28"></script>
-  <script src="js/catalogo.js?v=28"></script>
+  <script src="js/produtos.js?v=29"></script>
+  <script src="js/supabase-config.js?v=29"></script>
+  <script src="js/catalogo.js?v=29"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="js/guia-medidas.js?v=28"></script>
-  <script src="js/app.js?v=28"></script>
-  <script src="js/conta.js?v=28"></script>
-  <script src="js/avaliacoes.js?v=28"></script>
-  <script src="js/velir-chat.js?v=28"></script>
+  <script src="js/guia-medidas.js?v=29"></script>
+  <script src="js/app.js?v=29"></script>
+  <script src="js/conta.js?v=29"></script>
+  <script src="js/avaliacoes.js?v=29"></script>
+  <script src="js/velir-chat.js?v=29"></script>
 </body>
 </html>

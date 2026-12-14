@@ -51,6 +51,9 @@ const Conta = (() => {
     const caixa = $("#contaAviso");
     caixa.textContent = aviso;
     caixa.hidden = !aviso;
+    // Logada, o aviso fica no topo da coluna da direita
+    if (tela === "minha-conta") $(".conta-principal").prepend(caixa);
+    else $(".conta-cabeca").after(caixa);
   }
 
   function abrir(tela, aviso) {
@@ -59,7 +62,7 @@ const Conta = (() => {
     if (!tela) tela = usuario ? "minha-conta" : "entrar";
     mostrarTela(tela, aviso);
     if (tela === "minha-conta") { trocarAba("pedidos"); carregarPedidos(); }
-    if (tela === "dados") { mostrarTela("minha-conta", aviso); trocarAba("dados"); }
+    if (tela === "dados" || tela === "enderecos") { mostrarTela("minha-conta", aviso); trocarAba(tela); }
     $("#modalConta").classList.add("visivel");
     mostrarFundo(true);
   }
@@ -74,8 +77,10 @@ const Conta = (() => {
   function trocarAba(aba) {
     const abaMarcada = aba === "detalhe" ? "pedidos" : aba;
     $$("#modalConta .aba").forEach((b) => b.classList.toggle("ativo", b.dataset.aba === abaMarcada));
-    $$("#modalConta .aba-conteudo").forEach((c) => (c.hidden = c.dataset.conteudo !== aba));
-    if (aba === "dados") preencherDados();
+    const conteudo = aba === "enderecos" ? "dados" : aba; // Meus dados e Endereços usam o mesmo formulário
+    $$("#modalConta .aba-conteudo").forEach((c) => (c.hidden = c.dataset.conteudo !== conteudo));
+    $("#contaNumeros").hidden = !["pedidos", "detalhe"].includes(aba);
+    if (conteudo === "dados") { $("#formDados").dataset.modo = aba; preencherDados(); }
     if (aba === "cupons") renderizarCupons();
   }
 
@@ -226,10 +231,18 @@ const Conta = (() => {
     cancelados: (p) => ["cancelado", "expirado"].includes(situacao(p)),
   };
   const VAZIOS = {
-    andamento: "Nenhum pedido em andamento agora.",
-    historico: "Seus pedidos entregues vão aparecer aqui.",
-    cancelados: "Nenhum pedido cancelado. Que bom! ✦",
+    andamento: ["Nenhum pedido em andamento", "Seu histórico de pedidos em andamento está vazio por enquanto. Que tal conhecer as nossas novidades?"],
+    historico: ["Nenhum pedido entregue ainda", "Seus pedidos entregues vão aparecer aqui. Que tal conhecer as nossas novidades?"],
+    cancelados: ["Nenhum pedido cancelado", "Que bom! Nenhum pedido seu foi cancelado."],
   };
+  const ICONE_SACOLA_VAZIA = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>`;
+  const caixaVazia = ([titulo, texto], botao = true) => `
+    <div class="conta-vazio">
+      <span class="conta-vazio-icone">${ICONE_SACOLA_VAZIA}</span>
+      <h4>${titulo}</h4>
+      <p>${texto}</p>
+      ${botao ? `<button type="button" class="btn btn-contorno-escuro" data-acao-conta="vitrine">Explorar coleção</button>` : ""}
+    </div>`;
 
   function miniatura(i) {
     const p = PRODUTOS.find((x) => x.id === i.produto_id);
@@ -303,15 +316,11 @@ const Conta = (() => {
     });
     const caixa = $("#listaPedidos");
     if (!pedidos.length) {
-      caixa.innerHTML = `
-        <div class="conta-vazio">
-          <p>Você ainda não fez nenhum pedido.</p>
-          <button type="button" class="btn btn-escuro" data-acao-conta="vitrine">Conhecer a coleção</button>
-        </div>`;
+      caixa.innerHTML = caixaVazia(["Você ainda não fez nenhum pedido", "Quando você comprar, seus pedidos aparecem aqui. Que tal conhecer as nossas novidades?"]);
       return;
     }
     const lista = pedidos.filter(GRUPOS[filtroPedidos]);
-    if (!lista.length) { caixa.innerHTML = `<p class="conta-vazio">${VAZIOS[filtroPedidos]}</p>`; return; }
+    if (!lista.length) { caixa.innerHTML = caixaVazia(VAZIOS[filtroPedidos], filtroPedidos !== "cancelados"); return; }
 
     caixa.innerHTML = lista.map((p) => {
       const s = situacao(p);
@@ -571,7 +580,7 @@ const Conta = (() => {
   async function continuarPendente() {
     const acao = acaoPendente;
     if (acao === "pagar") {
-      if (!enderecoCompleto()) return abrir("dados", "Agora preencha seu endereço de entrega para continuar.");
+      if (!enderecoCompleto()) return abrir("enderecos", "Agora preencha seu endereço de entrega para continuar.");
       acaoPendente = null;
       fechar();
       abrirSacola();
