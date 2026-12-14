@@ -1134,3 +1134,50 @@ img { max-width: 100%; display: block; }
 @media (max-width: 760px) {
   .whats-flutuante { width: 42px; height: 42px; }
 }
+
+/* ---------- Apresentação "Venha conhecer a MAVÉLIR" ---------- */
+.apresentacao { max-width: 1040px; padding: 96px 4vw 84px; }
+@media (min-width: 761px) { .titulo-apresentacao { white-space: nowrap; } }
+.titulo-apresentacao {
+  font-family: var(--fonte-titulo);
+  font-weight: 600;
+  font-size: clamp(1.9rem, 4.4vw, 3.1rem);
+  line-height: 1.15;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+  color: var(--marsala);
+  margin-bottom: 26px;
+}
+.titulo-apresentacao img {
+  display: inline-block;
+  height: 1.14em;
+  width: auto;
+  vertical-align: -0.16em;
+}
+.apresentacao p { color: #5c4a4f; max-width: 600px; margin: 0 auto 40px; }
+
+/* Botão com moldura dourada dupla */
+.btn-moldura {
+  display: inline-flex; align-items: center; gap: 12px;
+  padding: 18px 34px;
+  border: 1px solid #c9952f;
+  box-shadow: 0 0 0 4px #f7f4ef, 0 0 0 5.5px #c9a35a, 0 10px 26px rgba(100, 31, 53, 0.22);
+  transition: background 0.25s, box-shadow 0.3s, transform 0.3s;
+}
+.btn-moldura:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 4px #f7f4ef, 0 0 0 5.5px #d9b25e, 0 14px 30px rgba(100, 31, 53, 0.3);
+}
+.btn-seta { transition: transform 0.3s; }
+.btn-moldura:hover .btn-seta { transform: translateX(4px); }
+
+/* Vantagens */
+.vantagens-barra { border-top: 0; }
+.vantagem { gap: 14px; justify-content: center; }
+.vantagem strong { font-size: 0.86rem; color: #24151a; }
+.vantagem span { font-size: 0.78rem; }
+@media (max-width: 760px) {
+  .apresentacao { padding: 64px 6vw 56px; }
+  .vantagem { justify-content: flex-start; }
+  .vantagem svg { width: 26px; height: 26px; }
+}
