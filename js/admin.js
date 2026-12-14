@@ -291,7 +291,8 @@ function abrirDetalhe(id) {
       ${Number(p.desconto) > 0 ? `<div class="item-extra"><span>Cupom ${esc(p.cupom || "")}</span><span>− ${formatar(p.desconto)}</span></div>` : ""}
       ${Number(p.desconto_pix) > 0 ? `<div class="item-extra"><span>Desconto no Pix</span><span>− ${formatar(p.desconto_pix)}</span></div>` : ""}
       ${Number(p.frete) > 0 ? `<div class="item-extra"><span>Frete</span><span>${formatar(p.frete)}</span></div>` : ""}
-      ${p.entrega && p.entrega !== "padrao" ? `<div class="item-extra"><span>Entrega</span><span>${p.entrega === "motoboy" ? "Motoboy na cidade" : "Retirada na loja"}</span></div>` : ""}
+      ${p.envio ? `<div class="item-extra"><span>Envio escolhido</span><span>${esc([p.envio.transportadora, p.envio.servico].filter(Boolean).join(" "))} · via ${esc(p.envio.plataforma)} · até ${Number(p.envio.prazo) || "?"} dias úteis · cotado ${formatar(p.envio.preco)}</span></div>`
+        : p.entrega && p.entrega !== "padrao" ? `<div class="item-extra"><span>Entrega</span><span>${p.entrega === "motoboy" ? "Motoboy na cidade" : "Retirada na loja"}</span></div>` : ""}
       <div class="item-soma"><strong>Total do pedido</strong><strong>${formatar(p.total)}</strong></div>
     </div>
     <div class="detalhe-acoes">

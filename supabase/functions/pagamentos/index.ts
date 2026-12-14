@@ -52,17 +52,39 @@ async function lerConfig(): Promise<any> {
 const normalTexto = (t: unknown) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
 const cepNum = (c: unknown) => Number(String(c ?? "").replace(/\D/g, "").padEnd(8, "0").slice(0, 8)) || 0;
 
-// Mesma regra do site (js/loja-config.js): frete do endereço e da forma de entrega escolhida
-function calcularFrete(cfg: any, endereco: any, subtotal: number, freteGratisCupom: boolean, entrega: string) {
+// Valor mínimo para o frete grátis no endereço (regra da região ou o geral)
+function minimoGratis(cfg: any, endereco: any) {
   const uf = String(endereco?.estado ?? "").toUpperCase();
   const cep = cepNum(endereco?.cep);
-  let minimo = cfg.gratisAcima;
   for (const r of cfg.regras) {
     const ufs = String(r.ufs ?? "").toUpperCase().split(/[^A-Z]+/).filter(Boolean);
     const porUf = ufs.length > 0 && ufs.includes(uf);
     const porCep = r.cepDe && r.cepAte && cep && cep >= cepNum(r.cepDe) && cep <= cepNum(r.cepAte);
-    if (porUf || porCep) { minimo = Number(r.minimo) || 0; break; }
+    if (porUf || porCep) return Number(r.minimo) || 0;
   }
+  return cfg.gratisAcima;
+}
+
+// Frete cotado nas plataformas (Melhor Envio, SuperFrete, Frenet): pergunta de novo à função "fretes",
+// para o preço vir sempre do servidor e nunca do navegador
+const ID_COTADO = /^(me|sf|fr):[\w.-]{1,30}$/;
+async function freteCotado(cep: string, itens: any[], id: string) {
+  const chave = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/fretes`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: chave, Authorization: `Bearer ${chave}` },
+    body: JSON.stringify({ cep, itens: itens.map((i: any) => ({ id: i.id, qtd: i.qtd })) }),
+  });
+  const { opcoes = [] } = r.ok ? await r.json() : {};
+  const escolhida = opcoes.find((o: any) => o.id === id);
+  if (!escolhida) throw new ErroCliente("O valor do frete mudou. Volte à etapa de entrega e escolha o frete de novo.");
+  return { escolhida, maisBarata: opcoes[0]?.id === id };
+}
+
+// Mesma regra do site (js/loja-config.js): frete do endereço e da forma de entrega escolhida
+function calcularFrete(cfg: any, endereco: any, subtotal: number, freteGratisCupom: boolean, entrega: string) {
+  const uf = String(endereco?.estado ?? "").toUpperCase();
+  const minimo = minimoGratis(cfg, endereco);
   const l = cfg.local;
   const local = !!(l && l.ativo && endereco && normalTexto(endereco.cidade) === normalTexto(l.cidade) &&
     uf === String(l.uf ?? "").toUpperCase());
@@ -266,7 +288,18 @@ async function criarPedido(
     cep: perfil.cep, rua: perfil.rua, numero: perfil.numero, complemento: perfil.complemento,
     bairro: perfil.bairro, cidade: perfil.cidade, estado: perfil.estado,
   } : null;
-  const { entrega, frete } = calcularFrete(cfg, endereco, subtotal, frete_gratis, String(opcoes.entrega ?? "padrao"));
+  let entrega: string, frete: number, envio: any = null;
+  const pedida = String(opcoes.entrega ?? "padrao");
+  if (ID_COTADO.test(pedida) && endereco?.cep) {
+    // Frete grátis vale para a opção mais barata; as outras (mais rápidas) a cliente paga
+    const { escolhida, maisBarata } = await freteCotado(endereco.cep, lista, pedida);
+    const gratis = frete_gratis || subtotal >= minimoGratis(cfg, endereco);
+    entrega = escolhida.id;
+    frete = gratis && maisBarata ? 0 : Math.max(0, Number(escolhida.preco) || 0);
+    envio = { ...escolhida, cobrado: frete };
+  } else {
+    ({ entrega, frete } = calcularFrete(cfg, endereco, subtotal, frete_gratis, pedida));
+  }
   // Desconto do Pix: sobre os produtos, depois do cupom (o frete não entra)
   const descontoPix = opcoes.metodo === "pix" && cfg.descontoPix > 0
     ? Math.round((subtotal - desconto) * cfg.descontoPix) / 100 : 0;
@@ -284,6 +317,7 @@ async function criarPedido(
     cupom,
     frete,
     entrega,
+    ...(envio ? { envio } : {}),
     desconto_pix: descontoPix,
     total,
   }).select().single();
@@ -364,7 +398,8 @@ async function pagar(req: Request, corpo: any) {
 
   // Reaproveita o pedido de uma tentativa anterior (ex.: cartão recusado), se for da mesma cliente
   const codigoCupom = normalizarCupom(corpo.cupom);
-  const entregaPedida = ["motoboy", "retirada"].includes(corpo.entrega) ? corpo.entrega : "padrao";
+  const entregaPedida = ["motoboy", "retirada"].includes(corpo.entrega) || ID_COTADO.test(String(corpo.entrega ?? ""))
+    ? String(corpo.entrega) : "padrao";
   let pedido: any = null;
   let linhas: any[] = [];
   if (corpo.codigo) {

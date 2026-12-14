@@ -29,6 +29,8 @@ window.LojaConfig = (() => {
       prazoPreparo: 2,    // dias úteis para postar
       mostrarPrazo: false, transporteMin: 3, transporteMax: 10, // prazo dos Correios (dias úteis)
       regras: [],         // [{ nome, ufs: "BA,SE", cepDe: "", cepAte: "", minimo: 199 }]
+      // Cotação automática nas plataformas (chaves ficam nos Secrets do Supabase)
+      cotacao: { ativo: false, cepOrigem: "", maxOpcoes: 4, melhorenvio: true, superfrete: true, frenet: false, seguro: false, pacote: { peso_g: 400, altura: 4, largura: 20, comprimento: 28 } },
       local: {
         ativo: false, cidade: "Vitória da Conquista", uf: "BA",
         motoboy: { ativo: true, taxa: 10, prazo: "Entrega em até 1 dia útil" },

@@ -344,3 +344,8 @@ button.ck-opcao:hover { border-color: var(--rose); }
 .ck-opcoes-entrega { display: grid; gap: 10px; }
 .ck-entrega { width: 100%; text-align: left; font: inherit; cursor: pointer; }
 .ck-opcao-valor.gratis { color: #3f6b3a; font-weight: 600; }
+
+/* Cotação do frete em andamento */
+.ck-cotando { display: flex; align-items: center; gap: 10px; margin: 0; padding: 18px; border: 1px dashed var(--borda, #e5ddd5); border-radius: 8px; font-size: .86rem; color: var(--texto-suave, #7a6a66); }
+.ck-girando { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ck-girar .8s linear infinite; }
+@keyframes ck-girar { to { transform: rotate(360deg); } }

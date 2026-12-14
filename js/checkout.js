@@ -57,7 +57,41 @@ function enderecoAtual() {
   if (f && (f.cidade.value || f.cep.value)) return { cep: f.cep.value, cidade: f.cidade.value, estado: f.estado.value };
   return perfil || {};
 }
-const opcoesEntrega = () => LojaConfig.opcoesEntrega(enderecoAtual(), subtotal(), !!(cupom && cupom.frete_gratis));
+// Cotação automática (Melhor Envio, SuperFrete, Frenet) pela função "fretes".
+// Sem cotação (desligada, sem chaves ou fora do ar), vale a regra do painel.
+let cotacao = { chave: "", opcoes: [], carregando: false };
+const cotacaoLigada = () => !!(LojaConfig.dados.frete.cotacao && LojaConfig.dados.frete.cotacao.ativo);
+const nomeCotado = (o) => {
+  const t = String(o.transportadora || "").trim(), s = String(o.servico || "").trim();
+  return !t || s.toLowerCase().startsWith(t.toLowerCase()) ? s || t : `${t} ${s}`;
+};
+function cotarFrete() {
+  if (!cotacaoLigada() || !sacola.length) return;
+  const cep = String(enderecoAtual().cep || "").replace(/\D/g, "");
+  if (cep.length !== 8) return;
+  const itens = sacola.map((i) => ({ id: i.id, qtd: i.qtd }));
+  const chave = `${cep}|${JSON.stringify(itens)}`;
+  if (chave === cotacao.chave) return;
+  cotacao = { chave, opcoes: [], carregando: true };
+  renderizarEntregas();
+  sb.functions.invoke("fretes", { body: { cep, itens } })
+    .then(({ data }) => { if (cotacao.chave === chave) cotacao.opcoes = (data && data.opcoes) || []; })
+    .catch(() => { /* fica a regra do painel */ })
+    .finally(() => { if (cotacao.chave === chave) { cotacao.carregando = false; renderizarResumo(); } });
+}
+function opcoesEntrega() {
+  const base = LojaConfig.opcoesEntrega(enderecoAtual(), subtotal(), !!(cupom && cupom.frete_gratis));
+  if (!cotacao.opcoes.length) return base;
+  const end = enderecoAtual();
+  const gratis = !!(cupom && cupom.frete_gratis) || subtotal() >= LojaConfig.minimoFreteGratis(end);
+  const cotadas = cotacao.opcoes.map((o, n) => ({
+    id: o.id,
+    nome: nomeCotado(o),
+    detalhe: `Chega em até ${o.prazo} ${o.prazo === 1 ? "dia útil" : "dias úteis"}${n === 0 ? " · mais barato" : ""}`,
+    valor: gratis && n === 0 ? 0 : o.preco,
+  }));
+  return [...cotadas, ...base.filter((o) => o.id === "motoboy" || o.id === "retirada")];
+}
 const entregaAtual = () => { const ops = opcoesEntrega(); return ops.find((o) => o.id === entregaEscolhida) || ops[0]; };
 const valorFrete = () => Number(entregaAtual().valor) || 0;
 const freteGratis = () => entregaAtual().valor === 0;
@@ -167,6 +201,12 @@ function renderizarResumo() {
 function renderizarEntregas() {
   const caixa = $("#ckOpcoesEntrega");
   if (!caixa) return;
+  cotarFrete();
+  if (cotacao.carregando) {
+    const html = `<p class="ck-cotando"><span class="ck-girando"></span>Calculando o frete para o seu CEP…</p>`;
+    if (caixa.dataset.html !== html) { caixa.innerHTML = html; caixa.dataset.html = html; }
+    return;
+  }
   const ops = opcoesEntrega();
   if (!ops.some((o) => o.id === entregaEscolhida)) entregaEscolhida = ops[0].id;
   const html = ops.map((o) => `
@@ -409,6 +449,7 @@ async function salvarEntrega(e) {
   CAMPOS_ENDERECO.forEach((c) => (dados[c] = f[c].value.trim() || null));
   dados.estado = (dados.estado || "").toUpperCase() || null;
   if ((dados.cep || "").replace(/\D/g, "").length !== 8) return mostrarToast("Confira o CEP");
+  if (cotacao.carregando) return mostrarToast("Aguarde um instante: estamos calculando o frete.");
   carregando(botao, true, "Salvando...");
   const { error } = await sb.from("perfis").update(dados).eq("id", usuario.id);
   carregando(botao, false);

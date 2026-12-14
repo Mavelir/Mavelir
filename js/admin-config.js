@@ -781,7 +781,7 @@
     </div>`;
 
   function renderizarFrete() {
-    const f = cfg.frete, l = f.local;
+    const f = cfg.frete, l = f.local, ct = f.cotacao || {}, pac = ct.pacote || {};
     $("#painelFrete").innerHTML = `
       <form class="perfil-form cfg-form" id="formFrete" autocomplete="off">
         <fieldset>
@@ -794,6 +794,31 @@
             <label>Transporte: de (dias úteis)<input class="campo" name="transporteMin" type="number" min="0" max="60" step="1" value="${num(f.transporteMin, 3)}"></label>
             <label>até (dias úteis)<input class="campo" name="transporteMax" type="number" min="0" max="60" step="1" value="${num(f.transporteMax, 10)}"><small>Tempo dos Correios/transportadora até a cliente.</small></label>
           </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Cotação automática (Melhor Envio, SuperFrete, Frenet)</legend>
+          <label class="cfg-check cfg-chave"><input type="checkbox" name="cotAtivo" ${caixa(ct.ativo)}> Calcular o frete pelo CEP da cliente e deixar ela escolher</label>
+          <p class="cfg-dica">O checkout pergunta o preço às plataformas ligadas abaixo ao mesmo tempo e mostra as opções da <b>mais barata para a mais cara</b> (a mais rápida sempre aparece). O mesmo serviço em duas plataformas aparece uma vez só, pelo menor preço.
+            O frete grátis (valor acima ou cupom) vale para a opção mais barata. Se nenhuma plataforma responder, vale o valor fixo acima.</p>
+          <div class="perfil-campos">
+            <label>CEP de onde você envia<input class="campo" name="cepOrigem" maxlength="9" inputmode="numeric" placeholder="45000-000" value="${esc(ct.cepOrigem || "")}"></label>
+            <label>Quantas opções mostrar<select class="campo" name="maxOpcoes">${[3, 4, 5, 6].map((n) => `<option ${Number(ct.maxOpcoes || 4) === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+          </div>
+          <div class="cfg-plataformas">
+            <label class="cfg-check"><input type="checkbox" name="cotME" ${caixa(ct.melhorenvio !== false)}> <b>Melhor Envio</b> <small>Correios, Jadlog, Loggi, J&amp;T, Azul…</small></label>
+            <label class="cfg-check"><input type="checkbox" name="cotSF" ${caixa(ct.superfrete !== false)}> <b>SuperFrete</b> <small>Correios, Mini Envios, Jadlog, Loggi, J&amp;T</small></label>
+            <label class="cfg-check"><input type="checkbox" name="cotFR" ${caixa(ct.frenet)}> <b>Frenet</b> <small>transportadoras do seu contrato</small></label>
+          </div>
+          <p class="cfg-dica"><b>Embalagem padrão</b> (usada quando o produto não tem peso e medidas em <i>Dados internos para o Bling</i>):</p>
+          <div class="perfil-campos cfg-pacote">
+            <label>Peso (g)<input class="campo" name="pacPeso" type="number" min="1" step="1" value="${num(pac.peso_g, 400)}"></label>
+            <label>Altura (cm)<input class="campo" name="pacAltura" type="number" min="1" step="0.5" value="${num(pac.altura, 4)}"></label>
+            <label>Largura (cm)<input class="campo" name="pacLargura" type="number" min="1" step="0.5" value="${num(pac.largura, 20)}"></label>
+            <label>Comprimento (cm)<input class="campo" name="pacComprimento" type="number" min="1" step="0.5" value="${num(pac.comprimento, 28)}"></label>
+          </div>
+          <label class="cfg-check"><input type="checkbox" name="cotSeguro" ${caixa(ct.seguro)}> Declarar o valor das peças (seguro). Deixa o frete um pouco mais caro.</label>
+          <p class="cfg-alerta">As chaves das plataformas <b>não ficam aqui</b>, pelo mesmo motivo do token do Mercado Pago: ficam nos <i>Secrets</i> do Supabase, com os nomes <code>MELHORENVIO_TOKEN</code>, <code>SUPERFRETE_TOKEN</code> e <code>FRENET_TOKEN</code>. Plataforma sem chave é ignorada.</p>
         </fieldset>
 
         <fieldset>
@@ -829,7 +854,6 @@
           </div>
           <p class="cfg-dica">As opções aparecem no checkout só quando o endereço da cliente é dessa cidade. Desmarque a caixa de cima para pausar tudo de uma vez.</p>
         </fieldset>
-        <p class="cfg-alerta">Depois de salvar, o checkout já mostra os valores novos. Para o <b>valor cobrado</b> seguir as mesmas regras, a função de pagamentos precisa estar atualizada (veja a explicação que mandei no chat).</p>
         <div class="perfil-acoes"><button class="btn btn-escuro" type="submit">Salvar frete</button></div>
       </form>`;
   }
@@ -874,6 +898,19 @@
         transporteMin: Math.round(num(f.transporteMin.value, 3)),
         transporteMax: Math.max(Math.round(num(f.transporteMin.value, 3)), Math.round(num(f.transporteMax.value, 10))),
         regras,
+        cotacao: {
+          ativo: f.cotAtivo.checked,
+          cepOrigem: f.cepOrigem.value.replace(/\D/g, "").replace(/^(\d{5})(\d{3})$/, "$1-$2"),
+          maxOpcoes: Number(f.maxOpcoes.value) || 4,
+          melhorenvio: f.cotME.checked, superfrete: f.cotSF.checked, frenet: f.cotFR.checked,
+          seguro: f.cotSeguro.checked,
+          pacote: {
+            peso_g: Math.max(1, Math.round(num(f.pacPeso.value, 400))),
+            altura: Math.max(1, num(f.pacAltura.value, 4)),
+            largura: Math.max(1, num(f.pacLargura.value, 20)),
+            comprimento: Math.max(1, num(f.pacComprimento.value, 28)),
+          },
+        },
         local: {
           ativo: f.localAtivo.checked,
           cidade: f.cidade.value.trim(),
@@ -883,6 +920,7 @@
         },
       };
       if (cfg.frete.local.ativo && (!cfg.frete.local.cidade || cfg.frete.local.uf.length !== 2)) return toast("Preencha a cidade e a UF da entrega local.");
+      if (cfg.frete.cotacao.ativo && cfg.frete.cotacao.cepOrigem.replace(/\D/g, "").length !== 8) return toast("Preencha o CEP de onde você envia para usar a cotação automática.");
       await salvar(f.querySelector("[type=submit]"), "Frete salvo!");
       $("#listaRegras").innerHTML = cfg.frete.regras.map(linhaRegra).join("");
     });
