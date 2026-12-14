@@ -1088,3 +1088,34 @@ img { max-width: 100%; display: block; }
   .icones { gap: 10px; }
   .icone-svg { width: 30px; height: 30px; }
 }
+
+/* ---------- Botão com brilho dourado correndo na borda ("Ver coleção") ---------- */
+@property --giro {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+.btn-dourado {
+  position: relative;
+  border: 2.5px solid transparent;
+  background:
+    linear-gradient(var(--marsala), var(--marsala)) padding-box,
+    conic-gradient(from var(--giro),
+      #8a6428 0deg, #c99641 50deg, #f6e3a1 85deg, #fffbe8 110deg, #f6e3a1 135deg,
+      #c99641 170deg, #8a6428 230deg, #b8873a 300deg, #8a6428 360deg) border-box;
+  box-shadow: 0 6px 22px rgba(100, 31, 53, 0.28), 0 0 0 1px rgba(201, 150, 65, 0.15);
+  animation: giro-dourado 3.2s linear infinite;
+  transition: box-shadow 0.3s, transform 0.3s;
+}
+.btn-dourado:hover {
+  background:
+    linear-gradient(var(--vinho), var(--vinho)) padding-box,
+    conic-gradient(from var(--giro),
+      #8a6428 0deg, #c99641 50deg, #f6e3a1 85deg, #fffbe8 110deg, #f6e3a1 135deg,
+      #c99641 170deg, #8a6428 230deg, #b8873a 300deg, #8a6428 360deg) border-box;
+  box-shadow: 0 8px 28px rgba(100, 31, 53, 0.35), 0 0 14px rgba(241, 212, 131, 0.35);
+  transform: translateY(-1px);
+  animation-duration: 1.8s;
+}
+@keyframes giro-dourado { to { --giro: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .btn-dourado { animation: none; } }
