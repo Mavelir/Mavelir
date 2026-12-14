@@ -1,9 +1,10 @@
 /* =========================================================
    MAVÉLIR — Avaliações de clientes na página do produto
-   Só quem comprou pode avaliar; aparecem depois da aprovação no painel.
+   Qualquer cliente logada pode avaliar (com estrelas e texto); quem comprou ganha o selo
+   "Compra verificada". Aparecem depois da aprovação no painel.
    ========================================================= */
 (() => {
-  const COLUNAS = "id,produto_id,nome_exibicao,nota,texto,tamanho,cor,altura_cm,biotipo,caimento,midias,criado_em";
+  const COLUNAS = "id,produto_id,nome_exibicao,nota,texto,tamanho,cor,altura_cm,biotipo,caimento,midias,criado_em,compra_verificada";
   const BIOTIPOS = [
     ["Ampulheta", "Ampulheta: busto e quadril parecidos, cintura marcada"],
     ["Pera", "Pera: quadril mais largo que o busto"],
@@ -57,7 +58,7 @@
     caixa.innerHTML = `
       <div class="av-topo">
         <div>
-          <p class="sobretitulo">Quem comprou, conta</p>
+          <p class="sobretitulo">Quem usou, conta</p>
           <h3 class="av-titulo">Avaliações</h3>
         </div>
         <button type="button" class="btn btn-contorno-escuro av-botao" data-av="avaliar">Avaliar este produto</button>
@@ -71,12 +72,12 @@
           </div>
         </div>
         <ul class="av-lista">${lista.map(itemHTML).join("")}</ul>`
-      : `<p class="av-vazio">Este produto ainda não tem avaliações. Comprou? Conte como ficou em você: com tamanho, altura e fotos, sua avaliação ajuda muito quem está em dúvida.</p>`}`;
+      : `<p class="av-vazio">Este produto ainda não tem avaliações. Seja a primeira a contar o que achou: dê suas estrelas e escreva sua opinião. Se usou a peça, tamanho, altura e fotos ajudam muito quem está em dúvida.</p>`}`;
   }
 
   function itemHTML(a) {
     const quem = [
-      a.tamanho && a.tamanho !== "Único" ? `Comprou o <b>${esc(a.tamanho)}</b>` : "",
+      a.tamanho && a.tamanho !== "Único" ? `Usou o <b>${esc(a.tamanho)}</b>` : "",
       a.cor ? esc(a.cor) : "",
       a.altura_cm ? `${alturaTexto(a.altura_cm)}` : "",
       a.biotipo ? `Corpo ${esc(a.biotipo.toLowerCase())}` : "",
@@ -87,7 +88,7 @@
         <div class="av-cabeca">
           ${estrelas(a.nota)}
           <span class="av-nome">${esc(a.nome_exibicao)}</span>
-          <span class="av-selo">✓ Compra verificada</span>
+          ${a.compra_verificada ? `<span class="av-selo">✓ Compra verificada</span>` : ""}
           <span class="av-data">${dataBR(a.criado_em)}</span>
         </div>
         ${quem ? `<p class="av-perfil">${quem}</p>` : ""}
@@ -116,16 +117,12 @@
   async function avaliar() {
     if (!produto) return;
     if (typeof Conta === "undefined" || !Conta.ativo) return aviso("Avaliações indisponíveis no momento.");
-    if (!Conta.logada()) { aviso("Entre na sua conta para avaliar o produto que você comprou."); return Conta.abrir("entrar"); }
+    if (!Conta.logada()) { aviso("Entre na sua conta para avaliar este produto."); return Conta.abrir("entrar"); }
     const sb = Conta.cliente();
-    const [{ data: comprou }, { data: minhas }] = await Promise.all([
-      sb.rpc("comprou_produto", { prod: produto.id }),
-      sb.from("avaliacoes").select("id,status").eq("produto_id", produto.id).eq("cliente_id", Conta.usuarioId()),
-    ]);
+    const { data: minhas } = await sb.from("avaliacoes").select("id,status").eq("produto_id", produto.id).eq("cliente_id", Conta.usuarioId());
     if (minhas && minhas.length) {
       return aviso(minhas[0].status === "pendente" ? "Recebemos sua avaliação! Ela aparece aqui depois de aprovada." : "Você já avaliou este produto. Obrigada!");
     }
-    if (!comprou) return aviso("Só quem comprou este produto pode avaliá-lo. Assim as avaliações são todas reais.");
     abrirFormulario(sb);
   }
 
@@ -149,8 +146,8 @@
           ${[5, 4, 3, 2, 1].map((n) => `<input type="radio" name="nota" id="nota${n}" value="${n}"><label for="nota${n}" title="${n} estrela${n > 1 ? "s" : ""}">★</label>`).join("")}
         </fieldset>
         <div class="av-linha">
-          <label>Tamanho que comprou
-            <select name="tamanho">${p.tamanhos.map((t) => `<option>${esc(t)}</option>`).join("")}</select>
+          <label>Tamanho que usou <small>(opcional)</small>
+            <select name="tamanho"><option value="">—</option>${p.tamanhos.map((t) => `<option>${esc(t)}</option>`).join("")}</select>
           </label>
           ${(p.cores || []).length ? `<label>Cor
             <select name="cor"><option value="">—</option>${p.cores.map((c, i) => `<option>${esc(c.nome || `Cor ${i + 1}`)}</option>`).join("")}</select>
@@ -166,7 +163,7 @@
           <legend>Como ficou o tamanho?</legend>
           ${Object.entries(CAIMENTO).map(([v, n]) => `<label><input type="radio" name="caimento" value="${v}"> ${n}</label>`).join("")}
         </fieldset>
-        <label>Conte como ficou
+        <label>Sua opinião
           <textarea name="texto" rows="4" maxlength="1500" placeholder="Tecido, caimento, para que ocasião usou, se recomenda…"></textarea>
         </label>
         <label>Nome que aparece

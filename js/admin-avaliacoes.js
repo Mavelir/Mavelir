@@ -28,6 +28,7 @@ function renderizarAvaliacoes() {
         <span class="estrelas-admin">${"★".repeat(a.nota)}${"☆".repeat(5 - a.nota)}</span>
         <strong>${esc(a.nome_exibicao)}</strong>
         <span>sobre <b>${esc(nomeProduto(a.produto_id))}</b></span>
+        ${a.compra_verificada ? `<span class="selo-compra">✓ Comprou</span>` : `<span class="selo-sem-compra">Sem compra</span>`}
         <small>${new Date(a.criado_em).toLocaleString("pt-BR")}</small>
       </div>
       <p class="avaliacao-admin-perfil">${[

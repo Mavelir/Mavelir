@@ -389,3 +389,6 @@ fieldset.interno select.campo, fieldset.interno input.campo { width: 100%; max-w
 .detalhe a.btn-whats:hover { color: #fff; }
 .item-soma strong { font-weight: 600; }
 .detalhe-titulo h3 { font-weight: 600; }
+.selo-compra, .selo-sem-compra { font-size: 0.68rem; padding: 2px 9px; border-radius: 999px; }
+.selo-compra { background: #edf5ee; color: #3f7a4a; }
+.selo-sem-compra { background: #f3ede6; color: var(--texto-suave); }
