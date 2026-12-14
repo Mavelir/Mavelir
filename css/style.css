@@ -1467,3 +1467,44 @@ body.vendo-produto #modalProduto { margin-bottom: 24px; }
   .modal-conta.larga .conta-corpo { grid-template-rows: auto auto auto auto; align-content: start; }
   .modal-conta.larga .conta-menu { min-height: 50px; }
 }
+
+/* ---------- Destaques (escolhidos no painel) ---------- */
+.destaques { padding: 70px 5% 20px; max-width: 1400px; margin: 0 auto; }
+.destaques[hidden] { display: none; }
+.destaques .cabecalho-secao { text-align: center; margin-bottom: 28px; }
+.destaques .cabecalho-secao .sobretitulo { margin-bottom: 6px; }
+.destaques .produto { cursor: pointer; }
+.faixa[hidden] { display: none; }
+
+/* ---------- Páginas (trocas, guia, perguntas) ---------- */
+.janela-pagina { position: fixed; inset: 0; z-index: 400; background: rgba(36, 21, 26, .55); display: grid; place-items: center; padding: 16px; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.janela-pagina.visivel { opacity: 1; pointer-events: auto; }
+.janela-pagina-caixa { position: relative; width: min(680px, 100%); max-height: 88vh; overflow-y: auto; background: var(--creme); border-radius: 16px; box-shadow: var(--sombra); transform: translateY(14px); transition: transform .3s; }
+.janela-pagina.visivel .janela-pagina-caixa { transform: none; }
+.janela-pagina-corpo { padding: 44px 44px 40px; }
+.janela-pagina-marca { width: 56px; display: block; margin: 0 auto 12px; }
+.janela-pagina h2 { font-family: var(--fonte-titulo); font-weight: 500; font-size: 2.2rem; color: var(--marsala); text-align: center; margin-bottom: 22px; }
+.janela-pagina-texto { display: grid; gap: 12px; font-size: 0.95rem; line-height: 1.7; color: var(--texto); }
+.janela-pagina-texto h3 { font-family: var(--fonte-titulo); font-weight: 600; font-size: 1.35rem; color: var(--marsala); margin-top: 10px; }
+.janela-pagina-texto ul { padding-left: 20px; display: grid; gap: 6px; }
+.faq-item { border: 1px solid var(--borda); border-radius: 10px; background: var(--branco); padding: 0 18px; }
+.faq-item summary { cursor: pointer; padding: 16px 0; font-weight: 500; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: "+"; color: var(--marsala); font-size: 1.2rem; line-height: 1; transition: transform .2s; }
+.faq-item[open] summary::after { transform: rotate(45deg); }
+.faq-item > p, .faq-item > ul { padding-bottom: 16px; color: var(--texto-suave); }
+.rodape-col a[data-pagina] { color: inherit; }
+@media (max-width: 600px) { .janela-pagina-corpo { padding: 40px 22px 28px; } .janela-pagina h2 { font-size: 1.8rem; } }
+
+/* ---------- Modo manutenção ("Em breve") ---------- */
+body.em-manutencao { overflow: hidden; }
+.tela-em-breve { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 24px; text-align: center;
+  background: radial-gradient(circle at 50% 30%, #fbf6f0, #efe2d5 70%, #e6d3c2); }
+.em-breve-caixa { max-width: 560px; display: grid; justify-items: center; gap: 14px; animation: emBreve 1s ease both; }
+@keyframes emBreve { from { opacity: 0; transform: translateY(16px); } }
+.em-breve-marca { width: 90px; }
+.em-breve-sobre { letter-spacing: 0.4em; font-size: 0.78rem; color: #a85d43; }
+.tela-em-breve h1 { font-family: var(--fonte-titulo); font-weight: 500; font-size: clamp(2.6rem, 8vw, 4.6rem); color: var(--marsala); line-height: 1; }
+.em-breve-texto { font-size: 1rem; color: var(--texto-suave); line-height: 1.7; }
+.em-breve-data { font-family: var(--fonte-titulo); font-size: 1.6rem; color: #8a5c17; }
+.em-breve-links { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }

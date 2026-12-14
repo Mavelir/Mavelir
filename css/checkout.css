@@ -339,3 +339,8 @@ button.ck-opcao:hover { border-color: var(--rose); }
   .ck-opcao > :last-child { grid-column: 2; justify-content: flex-start; }
   .ck-bandeiras { justify-content: flex-start; max-width: none; }
 }
+
+/* Formas de entrega e desconto do Pix */
+.ck-opcoes-entrega { display: grid; gap: 10px; }
+.ck-entrega { width: 100%; text-align: left; font: inherit; cursor: pointer; }
+.ck-opcao-valor.gratis { color: #3f6b3a; font-weight: 600; }

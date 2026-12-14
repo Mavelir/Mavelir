@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=21">
-  <link rel="stylesheet" href="css/admin.css?v=21">
+  <link rel="stylesheet" href="css/style.css?v=22">
+  <link rel="stylesheet" href="css/admin.css?v=22">
 </head>
 <body class="painel">
 
@@ -37,6 +37,9 @@
         <button class="lateral-item" data-secao="produtos">Produtos</button>
         <button class="lateral-item" data-secao="avaliacoes">Avaliações <span class="contador-lateral" id="contAvaliacoes" hidden></span></button>
         <button class="lateral-item" data-secao="cupons">Cupons</button>
+        <button class="lateral-item" data-secao="vitrine">Vitrine</button>
+        <button class="lateral-item" data-secao="frete">Frete</button>
+        <button class="lateral-item" data-secao="config">Configurações</button>
         <button class="lateral-item" data-secao="chat">Vélir Chat</button>
       </nav>
       <div class="lateral-rodape">
@@ -357,10 +360,39 @@
           <div class="form-cupom-caixas">
             <label class="caixa"><input type="checkbox" name="visivel" checked> Aparece para as clientes</label>
             <label class="caixa"><input type="checkbox" name="uma_vez_por_cliente" checked> Uma vez por cliente</label>
+            <label class="caixa"><input type="checkbox" name="frete_gratis"> Dá frete grátis</label>
           </div>
           <button class="btn btn-escuro" type="submit">Criar cupom</button>
         </form>
+        <div class="barra-cupons">
+          <input class="campo busca-cupom" id="buscaCupom" type="search" placeholder="Buscar pelo código ou descrição">
+          <div class="filtro-avaliacoes" id="filtroCupons">
+            <button class="chip ativo" data-filtro-cupom="todos">Todos</button>
+            <button class="chip" data-filtro-cupom="ativos">Ativos</button>
+            <button class="chip" data-filtro-cupom="secretos">Secretos</button>
+            <button class="chip" data-filtro-cupom="pausados">Pausados</button>
+            <button class="chip" data-filtro-cupom="expirados">Expirados</button>
+          </div>
+        </div>
         <div class="tabela-caixa"><table class="tabela" id="tabelaCupons"></table></div>
+      </section>
+
+      <section class="secao" data-secao="vitrine" hidden>
+        <h1>Vitrine</h1>
+        <p class="dica">Banner, barra de avisos, menu do topo, destaques e os textos das páginas. Tudo muda no site sem mexer em código.</p>
+        <div id="painelVitrine"></div>
+      </section>
+
+      <section class="secao" data-secao="frete" hidden>
+        <h1>Frete</h1>
+        <p class="dica">Regras de frete grátis, prazo de postagem e entrega por motoboy ou retirada na cidade.</p>
+        <div id="painelFrete"></div>
+      </section>
+
+      <section class="secao" data-secao="config" hidden>
+        <h1>Configurações</h1>
+        <p class="dica">Parcelas, desconto no Pix, contatos da loja e a tela "Em breve".</p>
+        <div id="painelConfig"></div>
       </section>
 
       <!-- Vélir Chat -->
@@ -444,13 +476,15 @@
     </div>
   </div>
 
-  <script src="js/produtos.js?v=21"></script>
-  <script src="js/supabase-config.js?v=21"></script>
+  <script src="js/produtos.js?v=22"></script>
+  <script src="js/supabase-config.js?v=22"></script>
+  <script src="js/loja-config.js?v=22"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="js/guia-medidas.js?v=21"></script>
-  <script src="js/admin.js?v=21"></script>
-  <script src="js/admin-avaliacoes.js?v=21"></script>
-  <script src="js/etiquetas.js?v=21"></script>
-  <script src="js/admin-perfil.js?v=21"></script>
+  <script src="js/guia-medidas.js?v=22"></script>
+  <script src="js/admin.js?v=22"></script>
+  <script src="js/admin-avaliacoes.js?v=22"></script>
+  <script src="js/etiquetas.js?v=22"></script>
+  <script src="js/admin-perfil.js?v=22"></script>
+  <script src="js/admin-config.js?v=22"></script>
 </body>
 </html>

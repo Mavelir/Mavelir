@@ -284,9 +284,11 @@ function abrirDetalhe(id) {
           <span class="item-total">${formatar(i.preco_unitario * i.quantidade)}</span>
         </div>`;
       }).join("")}
-      ${Number(p.desconto) > 0 || Number(p.frete) > 0 ? `<div class="item-extra"><span>Subtotal</span><span>${formatar(subtotal)}</span></div>` : ""}
+      ${Number(p.desconto) > 0 || Number(p.frete) > 0 || Number(p.desconto_pix) > 0 ? `<div class="item-extra"><span>Subtotal</span><span>${formatar(subtotal)}</span></div>` : ""}
       ${Number(p.desconto) > 0 ? `<div class="item-extra"><span>Cupom ${esc(p.cupom || "")}</span><span>− ${formatar(p.desconto)}</span></div>` : ""}
+      ${Number(p.desconto_pix) > 0 ? `<div class="item-extra"><span>Desconto no Pix</span><span>− ${formatar(p.desconto_pix)}</span></div>` : ""}
       ${Number(p.frete) > 0 ? `<div class="item-extra"><span>Frete</span><span>${formatar(p.frete)}</span></div>` : ""}
+      ${p.entrega && p.entrega !== "padrao" ? `<div class="item-extra"><span>Entrega</span><span>${p.entrega === "motoboy" ? "Motoboy na cidade" : "Retirada na loja"}</span></div>` : ""}
       <div class="item-soma"><strong>Total do pedido</strong><strong>${formatar(p.total)}</strong></div>
     </div>
     <div class="detalhe-acoes">
@@ -1335,9 +1337,20 @@ function renderizarCupons() {
     $("#tabelaCupons").innerHTML = `<tbody><tr><td class="vazio-tabela">Nenhum cupom criado ainda.</td></tr></tbody>`;
     return;
   }
+  // Busca e filtro (Ativos, Secretos, Pausados, Expirados)
+  const termo = ($("#buscaCupom")?.value || "").trim().toUpperCase();
+  const lista = cupons.filter((c) => {
+    const vencido = c.validade && c.validade < hoje;
+    const ok = { todos: true, ativos: c.ativo && !vencido, secretos: !c.visivel, pausados: !c.ativo, expirados: vencido }[filtroCupom];
+    return ok && (!termo || c.codigo.includes(termo) || (c.descricao || "").toUpperCase().includes(termo));
+  });
+  if (!lista.length) {
+    $("#tabelaCupons").innerHTML = `<tbody><tr><td class="vazio-tabela">Nenhum cupom encontrado com esse filtro.</td></tr></tbody>`;
+    return;
+  }
   $("#tabelaCupons").innerHTML = `
     <thead><tr><th>Código</th><th>Desconto</th><th>Regras</th><th class="num">Usos</th><th>Situação</th><th></th></tr></thead>
-    <tbody>${cupons.map((c) => {
+    <tbody>${lista.map((c) => {
       const usos = pedidos.filter((p) => p.cupom === c.codigo && PAGOS.includes(p.status));
       const economia = usos.reduce((s, p) => s + Number(p.desconto), 0);
       const vencido = c.validade && c.validade < hoje;
@@ -1350,11 +1363,13 @@ function renderizarCupons() {
           c.validade ? `até ${data(c.validade + "T12:00")}` : "sem prazo",
           c.uma_vez_por_cliente ? "1x por cliente" : "uso livre",
           c.limite_usos ? `limite ${c.limite_usos}` : "",
+          c.frete_gratis ? "frete grátis" : "",
         ].filter(Boolean).join(" · ")}</small></td>
         <td class="num">${usos.length}${economia ? `<small>${formatar(economia)} em descontos</small>` : ""}</td>
         <td>${c.ativo && !vencido ? `<span class="selo-sim">${situacao}</span>` : situacao}</td>
         <td><div class="acoes-tabela">
           <button type="button" data-cupom-ativo="${esc(c.codigo)}">${c.ativo ? "Pausar" : "Reativar"}</button>
+          <button type="button" data-cupom-duplicar="${esc(c.codigo)}">Duplicar</button>
           ${usos.length ? "" : `<button type="button" data-cupom-apagar="${esc(c.codigo)}">Apagar</button>`}
         </div></td>
       </tr>`;
@@ -1375,6 +1390,7 @@ $("#formCupom").addEventListener("submit", async (e) => {
     limite_usos: num(f.limite_usos.value),
     visivel: f.visivel.checked,
     uma_vez_por_cliente: f.uma_vez_por_cliente.checked,
+    frete_gratis: f.frete_gratis.checked,
   };
   if (dados.tipo === "percentual" && dados.valor > 90) return toast("A porcentagem pode ser no máximo 90%.");
   const { data: novo, error } = await sb.from("cupons").insert(dados).select().single();
@@ -1387,8 +1403,39 @@ $("#formCupom").addEventListener("submit", async (e) => {
   toast(`Cupom ${novo.codigo} criado!`);
 });
 
+// Busca e filtros da lista de cupons
+let filtroCupom = "todos";
+$("#buscaCupom").addEventListener("input", () => renderizarCupons());
+$("#filtroCupons").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-filtro-cupom]");
+  if (!b) return;
+  filtroCupom = b.dataset.filtroCupom;
+  $$("#filtroCupons .chip").forEach((x) => x.classList.toggle("ativo", x === b));
+  renderizarCupons();
+});
+
 $("#tabelaCupons").addEventListener("click", async (e) => {
   const ativar = e.target.closest("[data-cupom-ativo]");
+  const duplicar = e.target.closest("[data-cupom-duplicar]");
+  if (duplicar) {
+    // Copia as regras para o formulário; só falta escolher um código novo
+    const c = cupons.find((x) => x.codigo === duplicar.dataset.cupomDuplicar);
+    const f = $("#formCupom");
+    f.codigo.value = "";
+    f.descricao.value = c.descricao || "";
+    f.tipo.value = c.tipo;
+    f.valor.value = Number(c.valor);
+    f.minimo.value = Number(c.minimo) || "";
+    f.validade.value = c.validade || "";
+    f.limite_usos.value = c.limite_usos || "";
+    f.visivel.checked = !!c.visivel;
+    f.uma_vez_por_cliente.checked = !!c.uma_vez_por_cliente;
+    f.frete_gratis.checked = !!c.frete_gratis;
+    f.scrollIntoView({ behavior: "smooth", block: "center" });
+    f.codigo.focus();
+    toast(`Regras de ${c.codigo} copiadas: escolha o código novo e clique em Criar cupom`);
+    return;
+  }
   const apagar = e.target.closest("[data-cupom-apagar]");
   if (ativar) {
     const c = cupons.find((x) => x.codigo === ativar.dataset.cupomAtivo);

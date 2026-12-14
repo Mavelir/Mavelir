@@ -27,6 +27,48 @@ const FRETE_FIXO = Number(Deno.env.get("FRETE_FIXO") ?? 0);
 const MAX_PARCELAS = Number(Deno.env.get("MAX_PARCELAS") ?? 3);
 const PIX_MINUTOS = Number(Deno.env.get("PIX_MINUTOS") ?? 30);
 
+// Configurações do painel (tabela loja_config). Os valores acima ficam só de reserva.
+let configCache: { dados: any; quando: number } | null = null;
+async function lerConfig(): Promise<any> {
+  if (configCache && Date.now() - configCache.quando < 60_000) return configCache.dados;
+  const { data } = await admin.from("loja_config").select("dados").eq("id", 1).maybeSingle();
+  const d = data?.dados ?? {};
+  const f = d.frete ?? {};
+  const dados = {
+    gratisAcima: Number(f.gratisAcima ?? FRETE_GRATIS_ACIMA),
+    fixo: Number(f.fixo ?? FRETE_FIXO),
+    regras: Array.isArray(f.regras) ? f.regras : [],
+    local: f.local ?? null,
+    maxParcelas: Math.min(12, Math.max(1, Math.floor(Number(d.pagamento?.parcelasSemJuros ?? MAX_PARCELAS)) || 1)),
+    descontoPix: Math.min(50, Math.max(0, Number(d.pagamento?.descontoPix ?? 0) || 0)),
+  };
+  configCache = { dados, quando: Date.now() };
+  return dados;
+}
+
+const normalTexto = (t: unknown) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+const cepNum = (c: unknown) => Number(String(c ?? "").replace(/\D/g, "").padEnd(8, "0").slice(0, 8)) || 0;
+
+// Mesma regra do site (js/loja-config.js): frete do endereço e da forma de entrega escolhida
+function calcularFrete(cfg: any, endereco: any, subtotal: number, freteGratisCupom: boolean, entrega: string) {
+  const uf = String(endereco?.estado ?? "").toUpperCase();
+  const cep = cepNum(endereco?.cep);
+  let minimo = cfg.gratisAcima;
+  for (const r of cfg.regras) {
+    const ufs = String(r.ufs ?? "").toUpperCase().split(/[^A-Z]+/).filter(Boolean);
+    const porUf = ufs.length > 0 && ufs.includes(uf);
+    const porCep = r.cepDe && r.cepAte && cep && cep >= cepNum(r.cepDe) && cep <= cepNum(r.cepAte);
+    if (porUf || porCep) { minimo = Number(r.minimo) || 0; break; }
+  }
+  const l = cfg.local;
+  const local = !!(l && l.ativo && endereco && normalTexto(endereco.cidade) === normalTexto(l.cidade) &&
+    uf === String(l.uf ?? "").toUpperCase());
+  if (local && entrega === "motoboy" && l.motoboy?.ativo) return { entrega, frete: Math.max(0, Number(l.motoboy.taxa) || 0) };
+  if (local && entrega === "retirada" && l.retirada?.ativo) return { entrega, frete: Math.max(0, Number(l.retirada.taxa) || 0) };
+  const gratis = freteGratisCupom || subtotal >= minimo;
+  return { entrega: "padrao", frete: gratis ? 0 : Math.max(0, cfg.fixo) };
+}
+
 // Chave de servidor: usa o formato novo (sb_secret_...) e, se não houver, o antigo (service_role)
 function chaveServidor(): string {
   try {
@@ -132,7 +174,7 @@ const normalizarCupom = (c: unknown) => String(c ?? "").trim().toUpperCase().sli
 
 // Confere o cupom e devolve o desconto (sempre calculado aqui no servidor)
 async function calcularCupom(codigo: string | null, subtotal: number, clienteId: string) {
-  if (!codigo) return { cupom: null, desconto: 0, descricao: null };
+  if (!codigo) return { cupom: null, desconto: 0, descricao: null, frete_gratis: false };
   const { data: c } = await admin.from("cupons").select("*").eq("codigo", codigo).maybeSingle();
   const hoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10); // data de Brasília
   if (!c || !c.ativo) throw new ErroCliente("Cupom inválido.");
@@ -153,7 +195,7 @@ async function calcularCupom(codigo: string | null, subtotal: number, clienteId:
   let desconto = c.tipo === "percentual" ? subtotal * Number(c.valor) / 100 : Number(c.valor);
   // O pedido nunca fica abaixo de R$ 1,00
   desconto = Math.max(0, Math.min(desconto, subtotal - 1));
-  return { cupom: codigo, desconto: Math.round(desconto * 100) / 100, descricao: c.descricao };
+  return { cupom: codigo, desconto: Math.round(desconto * 100) / 100, descricao: c.descricao, frete_gratis: !!c.frete_gratis };
 }
 
 // Pedidos do site que ficaram para trás (Pix vencido ou tentativa abandonada) viram cancelados
@@ -169,6 +211,7 @@ async function criarPedido(
   usuario: any, perfil: any, itens: any, canal: "site" | "whatsapp",
   produtosAdiantados?: ReturnType<typeof buscarProdutos>,
   codigoCupom: string | null = null,
+  opcoes: { entrega?: string; metodo?: string } = {},
 ) {
   const lista = Array.isArray(itens) ? itens : [];
   if (!lista.length || lista.length > 30) throw new ErroCliente("Sacola vazia ou inválida.");
@@ -212,14 +255,19 @@ async function criarPedido(
   }
 
   const subtotal = linhas.reduce((s, l) => s + l.preco_unitario * l.quantidade, 0);
-  const { cupom, desconto } = await calcularCupom(codigoCupom, subtotal, usuario.id);
-  const frete = subtotal >= FRETE_GRATIS_ACIMA ? 0 : FRETE_FIXO;
-  const total = Math.round((subtotal - desconto + frete) * 100) / 100;
-
+  const [{ cupom, desconto, frete_gratis }, cfg] = await Promise.all([
+    calcularCupom(codigoCupom, subtotal, usuario.id),
+    lerConfig(),
+  ]);
   const endereco = perfil.cep ? {
     cep: perfil.cep, rua: perfil.rua, numero: perfil.numero, complemento: perfil.complemento,
     bairro: perfil.bairro, cidade: perfil.cidade, estado: perfil.estado,
   } : null;
+  const { entrega, frete } = calcularFrete(cfg, endereco, subtotal, frete_gratis, String(opcoes.entrega ?? "padrao"));
+  // Desconto do Pix: sobre os produtos, depois do cupom (o frete não entra)
+  const descontoPix = opcoes.metodo === "pix" && cfg.descontoPix > 0
+    ? Math.round((subtotal - desconto) * cfg.descontoPix) / 100 : 0;
+  const total = Math.round((subtotal - desconto - descontoPix + frete) * 100) / 100;
 
   const { data: pedido, error: erroPedido } = await admin.from("pedidos").insert({
     cliente_id: usuario.id,
@@ -232,6 +280,8 @@ async function criarPedido(
     desconto,
     cupom,
     frete,
+    entrega,
+    desconto_pix: descontoPix,
     total,
   }).select().single();
   if (erroPedido) throw erroPedido;
@@ -311,20 +361,24 @@ async function pagar(req: Request, corpo: any) {
 
   // Reaproveita o pedido de uma tentativa anterior (ex.: cartão recusado), se for da mesma cliente
   const codigoCupom = normalizarCupom(corpo.cupom);
+  const entregaPedida = ["motoboy", "retirada"].includes(corpo.entrega) ? corpo.entrega : "padrao";
   let pedido: any = null;
   let linhas: any[] = [];
   if (corpo.codigo) {
     const { data } = await admin.from("pedidos").select("*, itens_pedido(*)")
       .eq("codigo", String(corpo.codigo)).eq("cliente_id", usuario.id).maybeSingle();
-    // Só reaproveita se ainda espera pagamento e o cupom é o mesmo
-    if (data?.status === "aguardando_pagamento" && (data.cupom ?? null) === codigoCupom) {
+    // Só reaproveita se ainda espera pagamento e nada mudou (cupom, entrega, desconto do Pix)
+    const cfg = await lerConfig();
+    const querPix = metodo === "pix" && cfg.descontoPix > 0;
+    if (data?.status === "aguardando_pagamento" && (data.cupom ?? null) === codigoCupom &&
+      (data.entrega ?? "padrao") === entregaPedida && (Number(data.desconto_pix) > 0) === querPix) {
       pedido = data;
       linhas = data.itens_pedido;
     }
   }
   if (!pedido) {
     await limparPendentes(usuario.id);
-    ({ pedido, linhas } = await criarPedido(usuario, perfil, corpo.itens, "site", produtosAdiantados, codigoCupom));
+    ({ pedido, linhas } = await criarPedido(usuario, perfil, corpo.itens, "site", produtosAdiantados, codigoCupom, { entrega: entregaPedida, metodo }));
   }
 
   const nomes = String(perfil.nome ?? "").trim().split(/\s+/);
@@ -375,7 +429,7 @@ async function pagar(req: Request, corpo: any) {
     };
   } else {
     if (!corpo.token || !corpo.payment_method_id) throw new ErroCliente("Dados do cartão incompletos.");
-    const parcelas = Math.min(MAX_PARCELAS, Math.max(1, Math.floor(Number(corpo.installments) || 1)));
+    const parcelas = Math.min((await lerConfig()).maxParcelas, Math.max(1, Math.floor(Number(corpo.installments) || 1)));
     cobranca = {
       ...base,
       token: String(corpo.token),

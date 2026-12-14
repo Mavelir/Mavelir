@@ -1,0 +1,174 @@
+/* =========================================================
+   MAVÉLIR — Configurações da loja (editadas no painel)
+   Vitrine, frete, pagamento, contato e modo manutenção.
+   Usado pelo site, pelo checkout e pelo painel.
+   A conta do frete aqui só MOSTRA os valores: quem cobra de verdade
+   é a função de pagamentos, que usa as mesmas regras.
+   ========================================================= */
+window.LojaConfig = (() => {
+  const PADRAO = {
+    avisos: ["Frete grátis acima de R$ 299", "Parcele em até 3x sem juros", "Troca fácil em até 30 dias"],
+    banners: [{ ativo: true, colecao: "AURORA", sub: "Nova coleção", botao: "Ver coleção", link: "novidades", imagem: "", inicio: "", fim: "" }],
+    menu: [
+      { rotulo: "Lançamentos", destino: "novidades", visivel: true },
+      { rotulo: "Roupas", destino: "roupas", visivel: true },
+      { rotulo: "Acessórios", destino: "acessorios", visivel: true },
+      { rotulo: "Promoções", destino: "promocoes", visivel: true },
+      { rotulo: "Nossa história", destino: "#sobre", visivel: true },
+    ],
+    destaques: { titulo: "Destaques da semana", ids: [] },
+    frete: {
+      gratisAcima: 299,
+      fixo: 0,            // 0 = frete a combinar
+      prazoPreparo: 2,    // dias úteis para postar
+      regras: [],         // [{ nome, ufs: "BA,SE", cepDe: "", cepAte: "", minimo: 199 }]
+      local: {
+        ativo: false, cidade: "Vitória da Conquista", uf: "BA",
+        motoboy: { ativo: true, taxa: 10, prazo: "Entrega em até 1 dia útil" },
+        retirada: { ativo: true, taxa: 0, endereco: "" },
+      },
+    },
+    pagamento: { parcelasSemJuros: 3, parcelaMinima: 50, descontoPix: 0 },
+    contato: { whatsapp: "", instagram: "", email: "" },
+    manutencao: { ativo: false, titulo: "Em breve", texto: "Nova coleção chegando. Fique de olho!", data: "" },
+  };
+
+  // Junta o que veio do banco com o padrão (campo a campo, sem perder nada)
+  function juntar(base, extra) {
+    if (Array.isArray(base)) return Array.isArray(extra) ? extra : base;
+    if (base && typeof base === "object") {
+      const r = { ...base };
+      if (extra && typeof extra === "object" && !Array.isArray(extra)) {
+        for (const k of Object.keys(extra)) r[k] = k in base ? juntar(base[k], extra[k]) : extra[k];
+      }
+      return r;
+    }
+    return extra === undefined || extra === null || extra === "" ? base : extra;
+  }
+
+  const copia = (o) => JSON.parse(JSON.stringify(o));
+  let dados = copia(PADRAO);
+  if (typeof CONFIG !== "undefined") {
+    dados.contato = { whatsapp: CONFIG.whatsapp, instagram: CONFIG.instagram, email: CONFIG.email };
+    dados.frete.gratisAcima = CONFIG.freteGratisAcima;
+    dados.pagamento.parcelasSemJuros = CONFIG.parcelasSemJuros;
+    dados.pagamento.parcelaMinima = CONFIG.parcelaMinima;
+  }
+
+  function aplicarNoConfig() {
+    if (typeof CONFIG === "undefined") return;
+    const c = dados.contato || {};
+    if (c.whatsapp) CONFIG.whatsapp = String(c.whatsapp).replace(/\D/g, "");
+    if (c.instagram) CONFIG.instagram = c.instagram;
+    if (c.email) CONFIG.email = c.email;
+    CONFIG.freteGratisAcima = Number(dados.frete.gratisAcima) || 0;
+    CONFIG.parcelasSemJuros = Math.max(1, Number(dados.pagamento.parcelasSemJuros) || 1);
+    CONFIG.parcelaMinima = Math.max(1, Number(dados.pagamento.parcelaMinima) || 1);
+  }
+
+  const pronto = (async () => {
+    if (!window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) return dados;
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/loja_config?select=dados&id=eq.1`, {
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+      });
+      if (r.ok) {
+        const [linha] = await r.json();
+        if (linha && linha.dados) dados = juntar(copia(PADRAO), linha.dados);
+      }
+    } catch (e) { console.warn("Configurações da loja indisponíveis; usando o padrão", e); }
+    aplicarNoConfig();
+    return dados;
+  })();
+
+  /* ---------- Frete (mesma regra da função de pagamentos) ---------- */
+  const normal = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
+  const cepNum = (c) => Number(String(c || "").replace(/\D/g, "").padEnd(8, "0").slice(0, 8)) || 0;
+
+  // Valor mínimo para o frete grátis no endereço (regra da região ou o geral)
+  function minimoFreteGratis(endereco, cfg = dados) {
+    const uf = String(endereco?.estado || "").toUpperCase();
+    const cep = cepNum(endereco?.cep);
+    for (const r of cfg.frete.regras || []) {
+      const ufs = String(r.ufs || "").toUpperCase().split(/[^A-Z]+/).filter(Boolean);
+      const porUf = ufs.length && ufs.includes(uf);
+      const porCep = r.cepDe && r.cepAte && cep && cep >= cepNum(r.cepDe) && cep <= cepNum(r.cepAte);
+      if (porUf || porCep) return Number(r.minimo) || 0;
+    }
+    return Number(cfg.frete.gratisAcima) || 0;
+  }
+
+  const ehLocal = (endereco, cfg = dados) => {
+    const l = cfg.frete.local;
+    return !!(l && l.ativo && endereco && normal(endereco.cidade) === normal(l.cidade) &&
+      String(endereco.estado || "").toUpperCase() === String(l.uf || "").toUpperCase());
+  };
+
+  /* Opções de entrega para o endereço.
+     valor: número (0 = grátis) ou null (a combinar) */
+  function opcoesEntrega(endereco, subtotal, freteGratisCupom = false, cfg = dados) {
+    const f = cfg.frete;
+    const prazo = Number(f.prazoPreparo) || 0;
+    const gratis = freteGratisCupom || subtotal >= minimoFreteGratis(endereco, cfg);
+    const fixo = Number(f.fixo) || 0;
+    const opcoes = [{
+      id: "padrao",
+      nome: "Entrega MAVÉLIR",
+      detalhe: prazo ? `Enviamos em até ${prazo} ${prazo === 1 ? "dia útil" : "dias úteis"} após a confirmação do pagamento` : "Enviamos logo após a confirmação do pagamento",
+      valor: gratis ? 0 : fixo > 0 ? fixo : null,
+    }];
+    if (ehLocal(endereco, cfg)) {
+      const l = f.local;
+      if (l.motoboy && l.motoboy.ativo) {
+        opcoes.push({ id: "motoboy", nome: `Motoboy em ${l.cidade}`, detalhe: l.motoboy.prazo || "Entrega rápida na cidade", valor: Math.max(0, Number(l.motoboy.taxa) || 0) });
+      }
+      if (l.retirada && l.retirada.ativo) {
+        opcoes.push({ id: "retirada", nome: "Retirar na loja", detalhe: l.retirada.endereco || `Combinamos a retirada em ${l.cidade}`, valor: Math.max(0, Number(l.retirada.taxa) || 0) });
+      }
+    }
+    return opcoes;
+  }
+
+  /* ---------- Textos das páginas (formato simples) ----------
+     ## Título · - item de lista · **negrito** · linha em branco = novo parágrafo */
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const negrito = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  function textoParaHTML(texto) {
+    const linhas = String(texto || "").replace(/\r/g, "").split("\n");
+    let html = "", lista = false, par = [];
+    const fecharPar = () => { if (par.length) { html += `<p>${par.map(negrito).join("<br>")}</p>`; par = []; } };
+    const fecharLista = () => { if (lista) { html += "</ul>"; lista = false; } };
+    for (const l of linhas) {
+      const t = l.trim();
+      if (!t) { fecharPar(); fecharLista(); continue; }
+      if (t.startsWith("## ")) { fecharPar(); fecharLista(); html += `<h3>${negrito(t.slice(3))}</h3>`; continue; }
+      if (/^[-•]\s+/.test(t)) { fecharPar(); if (!lista) { html += "<ul>"; lista = true; } html += `<li>${negrito(t.replace(/^[-•]\s+/, ""))}</li>`; continue; }
+      fecharLista(); par.push(t);
+    }
+    fecharPar(); fecharLista();
+    return html;
+  }
+  // Perguntas frequentes: cada "## pergunta" vira um item que abre e fecha
+  function faqParaHTML(texto) {
+    const blocos = String(texto || "").replace(/\r/g, "").split(/\n(?=##\s)/);
+    return blocos.map((b) => {
+      const m = b.match(/^##\s+(.+)\n?([\s\S]*)$/);
+      if (!m) return textoParaHTML(b);
+      return `<details class="faq-item"><summary>${negrito(m[1].trim())}</summary>${textoParaHTML(m[2])}</details>`;
+    }).join("");
+  }
+
+  // Banner que está valendo agora (respeita início e fim)
+  function bannerAtual(cfg = dados) {
+    const agora = Date.now();
+    return (cfg.banners || []).find((b) => b.ativo !== false &&
+      (!b.inicio || new Date(b.inicio).getTime() <= agora) &&
+      (!b.fim || new Date(b.fim).getTime() > agora)) || null;
+  }
+
+  return {
+    PADRAO, pronto, juntar, copia,
+    get dados() { return dados; },
+    minimoFreteGratis, opcoesEntrega, ehLocal, textoParaHTML, faqParaHTML, bannerAtual, esc,
+  };
+})();

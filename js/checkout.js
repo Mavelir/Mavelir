@@ -47,10 +47,24 @@ function carregarSacola() {
 const salvarSacola = () => localStorage.setItem("mavelir-sacola", JSON.stringify(sacola));
 const produto = (id) => PRODUTOS.find((p) => p.id === id);
 const subtotal = () => sacola.reduce((s, i) => s + produto(i.id).preco * i.qtd, 0);
-const freteGratis = () => subtotal() >= CONFIG.freteGratisAcima;
-let cupom = null; // { cupom: "CODIGO", desconto: 10 } — conferido pelo servidor
+let cupom = null; // { cupom: "CODIGO", desconto: 10, frete_gratis: false } — conferido pelo servidor
 const descontoAtual = () => (cupom ? cupom.desconto : 0);
-const totalAPagar = () => Math.round((subtotal() - descontoAtual()) * 100) / 100;
+
+// Entrega: as opções e valores vêm das configurações do painel (o servidor confere tudo de novo)
+let entregaEscolhida = "padrao";
+function enderecoAtual() {
+  const f = $("#ckFormEntrega");
+  if (f && (f.cidade.value || f.cep.value)) return { cep: f.cep.value, cidade: f.cidade.value, estado: f.estado.value };
+  return perfil || {};
+}
+const opcoesEntrega = () => LojaConfig.opcoesEntrega(enderecoAtual(), subtotal(), !!(cupom && cupom.frete_gratis));
+const entregaAtual = () => { const ops = opcoesEntrega(); return ops.find((o) => o.id === entregaEscolhida) || ops[0]; };
+const valorFrete = () => Number(entregaAtual().valor) || 0;
+const freteGratis = () => entregaAtual().valor === 0;
+const textoFrete = (e = entregaAtual()) => (e.valor === 0 ? "Grátis" : e.valor == null ? "A combinar" : formatar(e.valor));
+const porcentoPix = () => Math.max(0, Math.min(50, Number(LojaConfig.dados.pagamento.descontoPix) || 0));
+const descontoPix = () => (metodo === "pix" ? Math.round((subtotal() - descontoAtual()) * porcentoPix()) / 100 : 0);
+const totalAPagar = () => Math.round((subtotal() - descontoAtual() - descontoPix() + valorFrete()) * 100) / 100;
 const qtdItens = () => sacola.reduce((s, i) => s + i.qtd, 0);
 
 function parcelas(valor) {
@@ -99,8 +113,9 @@ function renderizarItens() {
       </div>`;
   }).join("");
 
-  const falta = CONFIG.freteGratisAcima - subtotal();
-  $("#ckBarraFrete").style.width = `${Math.min(100, (subtotal() / CONFIG.freteGratisAcima) * 100)}%`;
+  const minimo = LojaConfig.minimoFreteGratis(enderecoAtual());
+  const falta = minimo - subtotal();
+  $("#ckBarraFrete").style.width = `${minimo > 0 ? Math.min(100, (subtotal() / minimo) * 100) : 100}%`;
   $("#ckInfoFrete").textContent = falta > 0
     ? `Faltam ${formatar(falta)} para você ganhar frete grátis`
     : "Parabéns! Você ganhou frete grátis ✦";
@@ -121,12 +136,12 @@ function renderizarResumo() {
       </div>`;
   }).join("");
 
-  const textoFrete = freteGratis() ? "Grátis" : "A combinar";
   $("#ckSubtotal").textContent = formatar(sub);
-  $("#ckFrete").textContent = textoFrete;
+  $("#ckFrete").textContent = textoFrete();
   $("#ckFrete").classList.toggle("gratis", freteGratis());
-  $("#ckValorFrete").textContent = textoFrete;
-  $("#ckValorFrete").classList.toggle("gratis", freteGratis());
+  renderizarEntregas();
+  $("#ckLinhaPix").hidden = !descontoPix();
+  $("#ckDescontoPix").textContent = `− ${formatar(descontoPix())}`;
   const total = totalAPagar();
   $("#ckLinhaDesconto").hidden = !cupom;
   if (cupom) {
@@ -146,6 +161,21 @@ function renderizarResumo() {
     `${qtdItens()} ${qtdItens() === 1 ? "peça" : "peças"} · ${formatar(total)}`;
   const botaoPix = $("#ckGerarPix");
   if (botaoPix && !botaoPix.dataset.texto) botaoPix.textContent = `Gerar código Pix · ${formatar(total)}`;
+}
+
+/* ---------- Formas de entrega (padrão, motoboy, retirada) ---------- */
+function renderizarEntregas() {
+  const caixa = $("#ckOpcoesEntrega");
+  if (!caixa) return;
+  const ops = opcoesEntrega();
+  if (!ops.some((o) => o.id === entregaEscolhida)) entregaEscolhida = ops[0].id;
+  const html = ops.map((o) => `
+    <button type="button" class="ck-opcao ck-entrega ${o.id === entregaEscolhida ? "selecionada" : ""}" data-entrega="${o.id}" role="radio" aria-checked="${o.id === entregaEscolhida}">
+      <span class="ck-radio"></span>
+      <div><strong>${esc(o.nome)}</strong><small>${esc(o.detalhe)}</small></div>
+      <span class="ck-opcao-valor ${o.valor === 0 ? "gratis" : ""}">${textoFrete(o)}</span>
+    </button>`).join("");
+  if (caixa.dataset.html !== html) { caixa.innerHTML = html; caixa.dataset.html = html; }
 }
 
 /* ---------- Cupom de desconto ---------- */
@@ -170,7 +200,7 @@ async function aplicarCupom(codigo, { silencioso = false } = {}) {
   try {
     const r = await chamarPagamentos({ acao: "cupom", cupom: codigo, itens: itensDaSacola() });
     const mudou = !cupom || cupom.cupom !== r.cupom || cupom.desconto !== r.desconto;
-    cupom = { cupom: r.cupom, desconto: r.desconto };
+    cupom = { cupom: r.cupom, desconto: r.desconto, frete_gratis: !!r.frete_gratis };
     localStorage.setItem("mavelir-cupom", r.cupom);
     if (mudou) aoMudarValor();
     avisoCupom(silencioso ? "" : `Cupom aplicado! Você economizou ${formatar(r.desconto)} ✦`, true);
@@ -352,6 +382,7 @@ function preencherEntrega() {
 function mostrarCidade() {
   const f = $("#ckFormEntrega");
   $("#ckCidade").textContent = f.cidade.value && f.estado.value ? `${f.cidade.value} / ${f.estado.value.toUpperCase()}` : "";
+  renderizarResumo(); // a cidade pode liberar motoboy ou retirada
 }
 
 async function buscarCep() {
@@ -386,7 +417,7 @@ async function salvarEntrega(e) {
   $("#ckResumoEntrega").innerHTML =
     `<strong>${esc(dados.rua)}, ${esc(dados.numero)}${dados.complemento ? ` — ${esc(dados.complemento)}` : ""}</strong><br>` +
     `${esc(dados.bairro)} · ${esc(dados.cidade)}/${esc(dados.estado)} · CEP ${esc(dados.cep)}<br>` +
-    `Entrega MAVÉLIR · ${freteGratis() ? "Frete grátis" : "Frete a combinar"}`;
+    `${esc(entregaAtual().nome)} · ${freteGratis() ? "Frete grátis" : entregaAtual().valor == null ? "Frete a combinar" : `Frete ${formatar(valorFrete())}`}`;
   concluir("entrega", "pagamento");
 }
 
@@ -421,6 +452,7 @@ function escolherMetodo(m) {
   avisoPagamento("");
   aquecido = false;
   aquecerPagamentos(); // garante a função acordada logo antes de pagar
+  if (porcentoPix()) { aoMudarValor(); renderizarResumo(); } // o desconto do Pix muda o total
   $("#ckAreaPix").hidden = m !== "pix";
   $("#ckAreaCartao").hidden = m !== "cartao";
   if (m === "cartao") montarCartao();
@@ -493,6 +525,7 @@ async function pagarComCartao(dados) {
     const r = await chamarPagamentos({
       acao: "pagar",
       metodo: "cartao",
+      entrega: entregaAtual().id,
       codigo: codigoPedido,
       itens: itensDaSacola(),
       cupom: cupom?.cupom,
@@ -538,7 +571,7 @@ async function gerarPix(e) {
   const botao = $("#ckGerarPix");
   carregando(botao, true, "Gerando seu código Pix…");
   try {
-    const r = await chamarPagamentos({ acao: "pagar", metodo: "pix", codigo: codigoPedido, itens: itensDaSacola(), cupom: cupom?.cupom, cpf });
+    const r = await chamarPagamentos({ acao: "pagar", metodo: "pix", entrega: entregaAtual().id, codigo: codigoPedido, itens: itensDaSacola(), cupom: cupom?.cupom, cpf });
     codigoPedido = r.codigo;
     if (r.status === "approved") return pedidoConfirmado(r.codigo, "pix");
     if (!r.pix) throw new Error("Não foi possível gerar o Pix. Tente novamente.");
@@ -691,6 +724,7 @@ function mostrarToast(texto) {
 
 /* ---------- Início ---------- */
 async function iniciar() {
+  if (window.aplicarVitrine) { try { await window.aplicarVitrine(); } catch (e) { console.warn(e); } }
   if (window.catalogoPronto) await window.catalogoPronto;
   carregarSacola();
   const cupomNaUrl = new URLSearchParams(location.search).get("cupom");
@@ -732,6 +766,15 @@ async function iniciar() {
   $("#ckFormEntrega").cidade.addEventListener("input", mostrarCidade);
   $$("input[type=tel]").forEach((c) => c.addEventListener("input", () => (c.value = mascaraTelefone(c.value))));
   $$(".ck-pag").forEach((b) => b.addEventListener("click", () => escolherMetodo(b.dataset.metodo)));
+  $("#ckOpcoesEntrega").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-entrega]");
+    if (!b || b.dataset.entrega === entregaEscolhida) return;
+    entregaEscolhida = b.dataset.entrega;
+    aoMudarValor();
+    renderizarItens();
+    renderizarResumo();
+  });
+  if (porcentoPix()) $("#ckTextoPix").textContent = `Aprovação na hora · ${porcentoPix()}% de desconto`;
   $("#ckFormPix").addEventListener("submit", gerarPix);
   $("#ckFormPix").cpf.addEventListener("input", (e) => (e.target.value = mascaraCpf(e.target.value)));
   $("#ckPixCopiar").addEventListener("click", copiarPix);

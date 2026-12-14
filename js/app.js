@@ -458,6 +458,8 @@ function mostrarToast(texto) {
 /* ---------- Eventos ---------- */
 async function iniciar() {
   $("#gradeProdutos").innerHTML = `<p class="vazio">Carregando produtos…</p>`;
+  // Configurações do painel (avisos, banner, menu, contato…) antes de ligar os botões
+  if (window.aplicarVitrine) { try { await window.aplicarVitrine(); } catch (e) { console.warn(e); } }
 
   // Busca
   $("#busca").addEventListener("input", (e) => {
@@ -615,6 +617,7 @@ async function iniciar() {
   // Produtos vêm do banco (cadastrados no painel admin)
   await window.catalogoPronto;
   renderizarVitrine();
+  if (window.aplicarDestaques) aplicarDestaques();
   renderizarSacola();
   abrirProdutoDoEndereco();
 }
