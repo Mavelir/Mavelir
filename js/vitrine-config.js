@@ -334,6 +334,40 @@
     alvos.forEach((el) => obs.observe(el));
   }
 
+  /* ---------- Categorias (aba Categorias do painel) ---------- */
+  function aplicarCategorias(cfg) {
+    const lista = LojaConfig.categorias(cfg);
+    // Nomes usados nos títulos, na busca e na janela do produto (app.js)
+    if (typeof NOMES_CATEGORIA === "object") lista.forEach((c) => { NOMES_CATEGORIA[c.v] = c.n; });
+    if (typeof TITULOS_FILTRO === "object") lista.forEach((c) => { TITULOS_FILTRO[c.v] = c.n; });
+
+    // Menu "Categorias": uma coluna por grupo
+    const painel = q("#painelCategorias");
+    if (painel) {
+      const coluna = (g, titulo, verTudo) => {
+        const cats = lista.filter((c) => c.g === g);
+        if (!cats.length) return "";
+        return `<div class="painel-coluna"><h5>${esc(titulo)}</h5>${cats.map((c) => `<a href="#loja" data-filtro-link="${esc(c.v)}">${esc(c.n)}</a>`).join("")}<a href="#loja" data-filtro-link="${g}" class="ver-tudo">${esc(verTudo)}</a></div>`;
+      };
+      const destaque = painel.querySelector(".painel-destaque");
+      painel.querySelectorAll(".painel-coluna:not(.painel-destaque)").forEach((c) => c.remove());
+      painel.insertAdjacentHTML("afterbegin", coluna("roupas", "Roupas", "Ver todas as roupas") + coluna("acessorios", "Acessórios", "Ver todos os acessórios"));
+      if (destaque) painel.appendChild(destaque);
+    }
+
+    // Círculos "Compre por categoria": Lançamentos + categorias marcadas + Promoções
+    const grade = q("#gradeCategorias");
+    if (grade) {
+      const antigos = Object.fromEntries([...grade.querySelectorAll(".cat-circulo")].map((b) => [b.dataset.categoria, b.getAttribute("style") || ""]));
+      const circulo = (v, nome, estilo) => `<button class="cat-circulo" data-categoria="${esc(v)}" style="${esc(estilo)}"><span class="cat-imagem"></span><span class="cat-nome">${esc(nome)}</span></button>`;
+      grade.innerHTML = [
+        circulo("novidades", "Lançamentos", antigos.novidades || "--tom:#641f35"),
+        ...lista.filter((c) => c.circulo !== false).map((c) => circulo(c.v, c.n, `--tom:${/^#[0-9a-f]{3,8}$/i.test(c.cor || "") ? c.cor : "#8b3548"}`)),
+        circulo("promocoes", "Promoções", antigos.promocoes || "--tom:#8b3548"),
+      ].join("");
+    }
+  }
+
   function aplicarMenu(cfg) {
     const menu = q("#menu");
     if (!menu) return;
@@ -513,6 +547,7 @@
     aplicarAvisos(cfg);
     aplicarBanner(cfg);
     try { aplicarSecoes(cfg); } catch (e) { console.warn("Seções da página inicial", e); }
+    aplicarCategorias(cfg);
     aplicarMenu(cfg);
     aplicarTextosDeEnvio(cfg);
     await carregarPaginas();

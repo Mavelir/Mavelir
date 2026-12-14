@@ -982,3 +982,44 @@ fieldset { min-width: 0; }
 .ff-tags button:hover, .ff-tags button:focus-visible { background: var(--marsala); color: #fff; }
 .ff-produtos button { font: inherit; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; text-decoration: underline dotted rgba(100, 31, 53, .35); text-underline-offset: 3px; }
 .ff-produtos button:hover, .ff-produtos button:focus-visible { color: var(--marsala); text-decoration-color: var(--marsala); }
+
+/* ---------- Categorias ---------- */
+#painelCategoriasAdmin { display: grid; gap: 18px; max-width: 1100px; }
+.ct-nova { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 16px 18px; }
+.ct-nova > b { width: 100%; font-family: var(--fonte-titulo); font-size: 1.25rem; font-weight: 500; color: var(--marsala); }
+.ct-campo { display: grid; gap: 4px; font-size: .66rem; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-suave); font-weight: 600; }
+.ct-campo .campo { text-transform: none; letter-spacing: 0; font-weight: 400; padding: 9px 10px; font-size: .86rem; min-width: 0; }
+.ct-largo { flex: 1 1 220px; }
+.ct-curto .campo { width: 76px; }
+.ct-grupo { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 14px 18px 8px; }
+.ct-grupo h3 { font-family: var(--fonte-titulo); font-weight: 500; font-size: 1.4rem; color: var(--marsala); margin: 0 0 6px; }
+.ct-grupo h3 small { font-family: var(--fonte-texto); font-size: .74rem; color: var(--texto-suave); margin-left: 6px; }
+.ct-lista { list-style: none; margin: 0; padding: 0; }
+.ct-linha { display: grid; grid-template-columns: 34px minmax(180px, 1.6fr) 130px 170px 80px auto auto; align-items: center; gap: 10px 14px; padding: 12px 0; border-top: 1px solid var(--creme-escuro); }
+.ct-linha:first-child { border-top: 0; }
+.ct-cor { width: 30px; height: 30px; padding: 0; border: 1px solid var(--borda); border-radius: 50%; background: none; cursor: pointer; overflow: hidden; }
+.ct-cor::-webkit-color-swatch-wrapper { padding: 0; } .ct-cor::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.ct-nome { display: grid; gap: 3px; min-width: 0; }
+.ct-nome .campo { padding: 9px 10px; font-size: .9rem; font-weight: 500; }
+.ct-nome small { font-size: .72rem; color: var(--texto-suave); }
+.ct-nome code { font-size: .7rem; background: var(--creme); padding: 0 4px; border-radius: 3px; }
+.ct-circulo { font-size: .76rem; }
+.ct-acoes { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
+.ct-icone { width: 30px; height: 30px; border: 1px solid var(--borda); border-radius: 6px; background: #fff; cursor: pointer; color: var(--texto); }
+.ct-icone:disabled { opacity: .35; cursor: default; }
+.ct-excluir { margin-left: 6px; background: none; border: 0; color: var(--terracota); text-decoration: underline; font: inherit; font-size: .78rem; cursor: pointer; }
+.ct-mover-produtos { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; background: #fbf1e3; border-radius: 8px; padding: 10px 12px; font-size: .82rem; }
+.ct-mover-produtos[hidden] { display: none; }
+.ct-mover-produtos p { width: 100%; margin: 0; }
+.ct-mover-produtos .campo { flex: 1 1 200px; padding: 8px 10px; font-size: .84rem; }
+.ct-rodape { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; position: sticky; bottom: 0; background: var(--creme); padding: 10px 0; }
+.ct-atalho { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; grid-column: 1 / -1; background: #f6efe8; border-radius: 8px; padding: 10px; }
+.ct-atalho[hidden] { display: none; }
+.ct-atalho .campo { flex: 1 1 160px; padding: 8px 10px; font-size: .86rem; }
+@media (max-width: 980px) {
+  .ct-linha { grid-template-columns: 34px minmax(0, 1fr) auto; }
+  .ct-linha > .ct-campo, .ct-linha > .ct-circulo { grid-column: 2 / -1; }
+  .ct-linha > .ct-campo { grid-template-columns: 110px minmax(0, 1fr); align-items: center; }
+  .ct-linha > .ct-curto .campo { width: 100%; }
+  .ct-acoes { grid-column: 2 / -1; justify-content: flex-start; }
+}

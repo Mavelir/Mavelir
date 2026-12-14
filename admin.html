@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=24">
-  <link rel="stylesheet" href="css/admin.css?v=39">
+  <link rel="stylesheet" href="css/admin.css?v=40">
 </head>
 <body class="painel">
 
@@ -36,6 +36,7 @@
         <button class="lateral-item" data-secao="pedidos">Pedidos</button>
         <button class="lateral-item" data-secao="clientes">Clientes</button>
         <button class="lateral-item" data-secao="produtos">Produtos</button>
+        <button class="lateral-item" data-secao="categorias">Categorias</button>
         <button class="lateral-item" data-secao="avaliacoes">Avaliações <span class="contador-lateral" id="contAvaliacoes" hidden></span></button>
         <button class="lateral-item" data-secao="cupons">Cupons</button>
         <button class="lateral-item" data-secao="vitrine">Vitrine</button>
@@ -166,6 +167,14 @@
       </section>
 
       <!-- Produtos -->
+      <!-- Categorias -->
+      <section class="secao" data-secao="categorias" hidden>
+        <h1>Categorias</h1>
+        <p class="dica">As categorias organizam os produtos no site: aparecem no menu <b>Categorias</b>, nos círculos da página inicial e nos filtros da loja.
+          Ao cadastrar um produto, você escolhe uma delas (ou cria uma nova ali mesmo).</p>
+        <div id="painelCategoriasAdmin"><p class="cfg-dica">Carregando…</p></div>
+      </section>
+
       <section class="secao" data-secao="produtos" hidden>
         <h1>Produtos</h1>
         <p class="dica">Tudo o que você muda aqui aparece no site na hora (a cliente vê ao abrir ou recarregar a página).
@@ -704,14 +713,15 @@
 
   <script src="js/produtos.js?v=24"></script>
   <script src="js/supabase-config.js?v=24"></script>
-  <script src="js/loja-config.js?v=38"></script>
+  <script src="js/loja-config.js?v=40"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="js/guia-medidas.js?v=24"></script>
-  <script src="js/admin.js?v=36"></script>
+  <script src="js/admin.js?v=40"></script>
   <script src="js/admin-avaliacoes.js?v=24"></script>
   <script src="js/etiquetas.js?v=24"></script>
   <script src="js/admin-perfil.js?v=24"></script>
-  <script src="js/admin-config.js?v=38"></script>
+  <script src="js/admin-config.js?v=40"></script>
+  <script src="js/admin-categorias.js?v=40"></script>
   <script src="js/admin-gastos.js?v=39"></script>
   <script src="js/admin-marketing.js?v=28"></script>
   <script src="js/admin-metricas.js?v=31"></script>

@@ -477,16 +477,12 @@ $("#exportarClientes").addEventListener("click", () => {
 });
 
 /* ---------- Produtos (cadastro completo; o site lê daqui) ---------- */
-const CATEGORIAS = [
-  { v: "vestidos", n: "Vestidos", g: "roupas" },
-  { v: "blusas", n: "Blusas", g: "roupas" },
-  { v: "calcas-saias", n: "Calças & Saias", g: "roupas" },
-  { v: "conjuntos", n: "Conjuntos", g: "roupas" },
-  { v: "bolsas", n: "Bolsas", g: "acessorios" },
-  { v: "bijuterias", n: "Joias & Bijus", g: "acessorios" },
-  { v: "complementos", n: "Óculos, Lenços & Cintos", g: "acessorios" },
-];
+// Categorias: vêm da aba Categorias (loja_config). Começa com a lista original e troca quando a configuração chega.
+let CATEGORIAS = LojaConfig.categorias(LojaConfig.PADRAO);
 const nomeCategoria = (v) => (CATEGORIAS.find((c) => c.v === v) || {}).n || v;
+// Categoria parecida (para NCM, material e etiqueta): as criadas no painel apontam para uma das originais
+const baseCategoria = (v) => (CATEGORIAS.find((c) => c.v === v) || {}).base || v;
+const prefixoSku = (v) => (CATEGORIAS.find((c) => c.v === v) || {}).prefixo || PREFIXO_SKU[baseCategoria(v)] || "PRD";
 
 /* --- Dados internos (Bling): SKU, peso, embalagem, NCM ---
    Ficam na tabela produtos_internos, que só o admin consegue ler. */
@@ -504,6 +500,7 @@ const fmtNcm = (c) => (c && c.length === 8 ? `${c.slice(0, 4)}.${c.slice(4, 6)}.
 // Tipo de peça dentro da categoria (pelo nome do produto)
 function tipoPeca(categoria, nome) {
   const t = (nome || "").toLowerCase();
+  categoria = baseCategoria(categoria);
   if (categoria === "vestidos") return "vestido";
   if (categoria === "calcas-saias") return /saia/.test(t) ? "saia" : /short|bermuda/.test(t) ? "short" : "calca";
   if (categoria === "conjuntos") return /alfaiataria|tailleur|terninho|blazer/.test(t) ? "tailleur" : "conjunto";
@@ -630,6 +627,7 @@ const NCM = {
 };
 
 function grupoMaterial(categoria) {
+  categoria = baseCategoria(categoria);
   if (categoria === "bolsas") return "bolsas";
   if (categoria === "bijuterias") return "bijuterias";
   if (categoria === "complementos") return null;
@@ -673,7 +671,7 @@ function atualizarNcm({ forcar = false } = {}) {
 function skuSugerido() {
   const f = $("#formProduto");
   const id = Number(f.id.value);
-  const pre = PREFIXO_SKU[$("#campoCategoria").value] || "PRD";
+  const pre = prefixoSku($("#campoCategoria").value);
   return id ? `${pre}-${String(id).padStart(4, "0")}` : "";
 }
 function atualizarSkuVariacoes() {
@@ -737,7 +735,7 @@ function validarInternos() {
 
 async function salvarInternos(produto) {
   const dados = coletarInternos(produto.id);
-  if (!dados.sku) dados.sku = `${PREFIXO_SKU[produto.categoria] || "PRD"}-${String(produto.id).padStart(4, "0")}`;
+  if (!dados.sku) dados.sku = `${prefixoSku(produto.categoria)}-${String(produto.id).padStart(4, "0")}`;
   const { data, error } = await sb.from("produtos_internos").upsert(dados, { onConflict: "produto_id" }).select().single();
   if (error) {
     console.error(error);
@@ -757,21 +755,28 @@ $("#formProduto").nome.addEventListener("change", () => atualizarNcm());
 $("#intSku").addEventListener("input", atualizarSkuVariacoes);
 $("#listaTamanhos").addEventListener("input", atualizarSkuVariacoes);
 $("#gerarSku").addEventListener("click", () => {
-  $("#intSku").value = skuSugerido() || `${PREFIXO_SKU[$("#campoCategoria").value] || "PRD"}-${Date.now().toString().slice(-5)}`;
+  $("#intSku").value = skuSugerido() || `${prefixoSku($("#campoCategoria").value)}-${Date.now().toString().slice(-5)}`;
   atualizarSkuVariacoes();
 });
 let produtos = [];
 let fotosForm = [];        // URLs das fotos do produto em edição, na ordem
 let fotosRemovidas = [];   // apagadas do armazenamento depois de salvar
 
-// Preenche os seletores de categoria
-(() => {
-  const opcoes = (sel) => ["roupas", "acessorios"].map((g) =>
+// Preenche os seletores de categoria (de novo sempre que a lista muda na aba Categorias)
+function preencherCategorias() {
+  const opcoes = () => ["roupas", "acessorios"].map((g) =>
     `<optgroup label="${g === "roupas" ? "Roupas" : "Acessórios"}">${CATEGORIAS.filter((c) => c.g === g)
       .map((c) => `<option value="${c.v}">${esc(c.n)}</option>`).join("")}</optgroup>`).join("");
-  $("#campoCategoria").innerHTML = opcoes();
-  $("#filtroCategoria").innerHTML += opcoes();
-})();
+  const campo = $("#campoCategoria"), filtro = $("#filtroCategoria");
+  const atual = campo.value, atualFiltro = filtro.value;
+  campo.innerHTML = opcoes() + `<option value="__nova">＋ Nova categoria…</option>`;
+  if (atual && CATEGORIAS.some((c) => c.v === atual)) campo.value = atual;
+  campo.dataset.anterior = campo.value;
+  filtro.innerHTML = `<option value="">Todas as categorias</option>` + opcoes();
+  filtro.value = atualFiltro;
+}
+preencherCategorias();
+LojaConfig.pronto.then(() => { CATEGORIAS = LojaConfig.categorias(); preencherCategorias(); if (typeof renderizarProdutos === "function" && produtos.length) renderizarProdutos(); });
 
 async function carregarProdutos() {
   const { data, error } = await sb.from("produtos").select("*").order("ordem").order("id", { ascending: false });
@@ -1215,7 +1220,8 @@ function abrirFormProduto(p = null) {
   f.nome.value = p ? p.nome : "";
   f.preco.value = p ? p.preco : "";
   f.preco_antigo.value = p && p.preco_antigo ? p.preco_antigo : "";
-  f.categoria.value = p ? p.categoria : "vestidos";
+  f.categoria.value = p && CATEGORIAS.some((c) => c.v === p.categoria) ? p.categoria : (CATEGORIAS[0] || {}).v || "";
+  f.categoria.dataset.anterior = f.categoria.value;
   f.ordem.value = p ? p.ordem : 100;
   f.descricao.value = p ? p.descricao || "" : "";
   f.medidas.value = p ? p.medidas || "" : "";
@@ -1266,6 +1272,7 @@ $("#formProduto").addEventListener("submit", async (e) => {
   const preco = Number(f.preco.value);
   const antigo = Number(f.preco_antigo.value);
   if (!(preco > 0)) return toast("Informe o preço.");
+  if (f.categoria.value === "__nova" || !f.categoria.value) return toast("Escolha a categoria do produto.");
   const cat = CATEGORIAS.find((c) => c.v === f.categoria.value) || CATEGORIAS[0];
 
   const erroInterno = validarInternos();

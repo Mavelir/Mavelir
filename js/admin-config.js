@@ -7,18 +7,12 @@
    ========================================================= */
 (() => {
   const $$ = (s) => [...document.querySelectorAll(s)]; // lista de verdade (map, indexOf)
-  const DESTINOS = [
+  // Destinos de links (menu, banner, seções). As categorias vêm da aba Categorias.
+  const DESTINOS_FIXOS = [
     ["novidades", "Lançamentos (novidades)"],
     ["todos", "Todos os produtos"],
-    ["roupas", "Roupas"],
-    ["vestidos", "Vestidos"],
-    ["blusas", "Blusas"],
-    ["calcas-saias", "Calças e saias"],
-    ["conjuntos", "Conjuntos"],
-    ["acessorios", "Acessórios"],
-    ["bolsas", "Bolsas"],
-    ["bijuterias", "Bijuterias"],
-    ["complementos", "Complementos"],
+    ["roupas", "Roupas (todas)"],
+    ["acessorios", "Acessórios (todos)"],
     ["promocoes", "Promoções"],
     ["#sobre", "Nossa história (na página inicial)"],
     ["pagina:trocas", "Página: Trocas e devoluções"],
@@ -26,6 +20,10 @@
     ["pagina:faq", "Página: Perguntas frequentes"],
     ["__link", "Outro link (endereço da internet)…"],
   ];
+  const destinos = () => {
+    const cats = LojaConfig.categorias(cfg || LojaConfig.dados).map((c) => [c.v, `Categoria: ${c.n}`]);
+    return [...DESTINOS_FIXOS.slice(0, 4), ...cats, ...DESTINOS_FIXOS.slice(4)];
+  };
   const PAGINAS = [
     ["nossa-historia", "Nossa história"],
     ["trocas", "Trocas e devoluções"],
@@ -44,11 +42,11 @@
   const caixa = (marcado) => (marcado ? "checked" : "");
 
   function opcoesDestino(valor) {
-    const conhecido = DESTINOS.some(([v]) => v === valor);
-    return DESTINOS.map(([v, r]) => `<option value="${v}" ${(conhecido ? v === valor : v === "__link") ? "selected" : ""}>${r}</option>`).join("");
+    const conhecido = destinos().some(([v]) => v === valor);
+    return destinos().map(([v, r]) => `<option value="${v}" ${(conhecido ? v === valor : v === "__link") ? "selected" : ""}>${r}</option>`).join("");
   }
   const campoLink = (valor) => {
-    const conhecido = DESTINOS.some(([v]) => v === valor);
+    const conhecido = destinos().some(([v]) => v === valor);
     return `<input class="campo campo-link" data-k="link-livre" placeholder="https://…" value="${conhecido ? "" : esc(valor || "")}" ${conhecido ? "hidden" : ""}>`;
   };
   const lerDestino = (linha) => {
@@ -198,11 +196,11 @@
     tiktok: { nome: "TikTok (vídeos)", padrao: { titulo: "MAVÉLIR no TikTok", usuario: "", modo: "carrossel", posts: [] } },
   };
   const ANIMACOES = [["nenhuma", "Sem animação"], ["surgir", "Surgir de baixo"], ["esmaecer", "Aparecer suave"], ["esquerda", "Entrar pela esquerda"], ["direita", "Entrar pela direita"], ["zoom", "Zoom suave"]];
-  const FILTROS = DESTINOS.filter(([v]) => !v.startsWith("#") && !v.startsWith("pagina:") && v !== "__link");
+  const filtros = () => destinos().filter(([v]) => !v.startsWith("#") && !v.startsWith("pagina:") && v !== "__link");
   const fixaDe = (id) => LojaConfig.SECOES_FIXAS.find((f) => f.id === id);
   const nomeSecao = (s) => (fixaDe(s.id) ? fixaDe(s.id).nome : (NOVOS[s.tipo] || { nome: s.tipo }).nome);
   const detalheSecao = (s) => {
-    if (s.tipo === "colecao") return `${(FILTROS.find(([v]) => v === s.filtro) || ["", ""])[1]} · ${s.limite || 4} produtos`;
+    if (s.tipo === "colecao") return `${(filtros().find(([v]) => v === s.filtro) || ["", ""])[1]} · ${s.limite || 4} produtos`;
     if (s.tipo === "texto" || s.tipo === "imagem" || s.tipo === "banners3") return s.titulo || "";
     if (s.id === "destaques") return `${(cfg.destaques.ids || []).length} produtos escolhidos`;
     if (s.tipo === "instagram" || s.tipo === "tiktok") {
@@ -263,7 +261,7 @@
       <div class="perfil-campos">
         <label>Título<input class="campo" data-pk="titulo" maxlength="60" value="${esc(s.titulo || "")}"></label>
         <label>Texto pequeno acima <em>(opcional)</em><input class="campo" data-pk="sobretitulo" maxlength="40" value="${esc(s.sobretitulo || "")}"></label>
-        <label>Quais produtos<select class="campo" data-pk="filtro">${opcoes(FILTROS, s.filtro || "novidades")}</select></label>
+        <label>Quais produtos<select class="campo" data-pk="filtro">${opcoes(filtros(), s.filtro || "novidades")}</select></label>
         <label>Quantos mostrar<select class="campo" data-pk="limite">${opcoes([["2", "2"], ["3", "3"], ["4", "4"], ["6", "6"], ["8", "8"], ["12", "12"]], String(s.limite || 4))}</select></label>
         <label>Texto do botão<input class="campo" data-pk="botao" maxlength="30" value="${esc(s.botao || "")}"></label>
       </div>`;

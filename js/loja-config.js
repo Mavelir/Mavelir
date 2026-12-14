@@ -17,6 +17,17 @@ window.LojaConfig = (() => {
       { rotulo: "Nossa história", destino: "#sobre", visivel: true },
     ],
     destaques: { titulo: "Destaques da semana", ids: [] },
+    // Categorias de produto (aba Categorias do painel).
+    // v = código gravado no produto · g = roupas/acessorios · base = categoria parecida (para NCM e material do Bling)
+    categorias: [
+      { v: "vestidos", n: "Vestidos", g: "roupas", base: "vestidos", prefixo: "VES", cor: "#8b3548" },
+      { v: "blusas", n: "Blusas", g: "roupas", base: "blusas", prefixo: "BLU", cor: "#c58b72" },
+      { v: "calcas-saias", n: "Calças & Saias", g: "roupas", base: "calcas-saias", prefixo: "CAL", cor: "#a85d43" },
+      { v: "conjuntos", n: "Conjuntos", g: "roupas", base: "conjuntos", prefixo: "CON", cor: "#24151a" },
+      { v: "bolsas", n: "Bolsas", g: "acessorios", base: "bolsas", prefixo: "BOL", cor: "#a85d43" },
+      { v: "bijuterias", n: "Joias & Bijus", g: "acessorios", base: "bijuterias", prefixo: "BIJ", cor: "#d7b99f" },
+      { v: "complementos", n: "Óculos, Lenços & Cintos", g: "acessorios", base: "complementos", prefixo: "ACE", cor: "#8b3548", circulo: false },
+    ],
     // Página inicial: banner (fixo ou carrossel) e ordem das seções.
     // secoes vazio = ordem original do site.
     inicio: {
@@ -225,10 +236,17 @@ window.LojaConfig = (() => {
     return lista.map((s) => ({ ...s, tipo: s.tipo || s.id }));
   }
 
+  // Categorias de produto: a lista salva no painel (ou a original, se nunca foi mexida)
+  function categorias(cfg = dados) {
+    const lista = Array.isArray(cfg.categorias) ? cfg.categorias.filter((c) => c && c.v && c.n) : [];
+    return lista.length ? lista : copia(PADRAO.categorias);
+  }
+  const nomeCategoria = (v, cfg = dados) => (categorias(cfg).find((c) => c.v === v) || {}).n || v || "";
+
   return {
     PADRAO, pronto, juntar, copia,
     get dados() { return dados; },
     minimoFreteGratis, opcoesEntrega, ehLocal, textoParaHTML, faqParaHTML, bannerAtual, bannersAtuais, esc,
-    SECOES_FIXAS, secoesInicio, prazoEntrega, jurosTexto,
+    SECOES_FIXAS, secoesInicio, prazoEntrega, jurosTexto, categorias, nomeCategoria,
   };
 })();
