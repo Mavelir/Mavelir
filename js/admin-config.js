@@ -31,6 +31,8 @@
     ["trocas", "Trocas e devoluções"],
     ["guia-medidas", "Guia de medidas"],
     ["faq", "Perguntas frequentes"],
+    ["privacidade", "Privacidade"],
+    ["termos", "Termos de uso"],
   ];
 
   let cfg = null;          // configuração em edição
@@ -954,6 +956,8 @@
           <div class="perfil-campos">
             <label>WhatsApp com DDD<input class="campo" name="whatsapp" maxlength="20" inputmode="tel" value="${esc(c.whatsapp || "")}" placeholder="77 99999-9999"><small>Só números; o 55 do Brasil entra sozinho.</small></label>
             <label>Instagram<input class="campo" name="instagram" maxlength="120" value="${esc(c.instagram || "")}" placeholder="@mavelir ou link"></label>
+            <label>TikTok <small>(opcional)</small><input class="campo" name="tiktok" maxlength="120" value="${esc(c.tiktok || "")}" placeholder="@mavelir ou link"></label>
+            <label>Pinterest <small>(opcional)</small><input class="campo" name="pinterest" maxlength="120" value="${esc(c.pinterest || "")}" placeholder="mavelir ou link"></label>
             <label class="largo">E-mail de atendimento<input class="campo" name="email" type="email" maxlength="120" value="${esc(c.email || "")}"></label>
           </div>
         </fieldset>
@@ -990,7 +994,7 @@
         parcelasMax: Math.min(12, Math.max(1, Math.round(num(f.parcelasMax.value, 12)))),
       };
       if (cfg.pagamento.parcelasMax < cfg.pagamento.parcelasSemJuros) cfg.pagamento.parcelasMax = cfg.pagamento.parcelasSemJuros;
-      cfg.contato = { whatsapp: whats, instagram: insta, email: f.email.value.trim() };
+      cfg.contato = { whatsapp: whats, instagram: insta, email: f.email.value.trim(), tiktok: f.tiktok.value.trim(), pinterest: f.pinterest.value.trim() };
       cfg.manutencao = { ativo: f.manutencao.checked, titulo: f.mTitulo.value.trim(), texto: f.mTexto.value.trim(), data: f.mData.value };
       if (cfg.manutencao.ativo && !confirm("Ligar o modo manutenção? As clientes vão ver só a tela \"Em breve\" até você desligar.")) return;
       await salvar(f.querySelector("[type=submit]"), cfg.manutencao.ativo ? "Salvo. A loja está em modo \"Em breve\"." : "Configurações salvas!");

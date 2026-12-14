@@ -547,16 +547,6 @@ img { max-width: 100%; display: block; }
 .lista-sobre li::before { content: "✦"; position: absolute; left: 0; color: var(--terracota); }
 .lista-sobre strong { font-weight: 600; }
 
-/* ---------- Newsletter ---------- */
-.newsletter { text-align: center; padding: 90px 5vw; }
-.newsletter h2 {
-  font-family: var(--fonte-titulo);
-  font-weight: 500;
-  font-size: clamp(1.8rem, 3.5vw, 2.4rem);
-  margin-bottom: 8px;
-  color: var(--marsala);
-}
-.newsletter > p { color: var(--texto-suave); margin-bottom: 28px; }
 .form-news { display: flex; justify-content: center; gap: 10px; max-width: 520px; margin: 0 auto; }
 .form-news input, .campo {
   flex: 1;
@@ -571,34 +561,7 @@ img { max-width: 100%; display: block; }
 .form-news input:focus, .campo:focus { outline: 1px solid var(--marsala); }
 .msg-news { margin-top: 14px; color: var(--vinho); font-size: 0.85rem; min-height: 1.2em; }
 
-/* ---------- Rodapé ---------- */
-.rodape {
-  background: var(--noturno);
-  color: var(--areia);
-  padding: 64px 5vw 24px;
-  display: grid;
-  grid-template-columns: 1.6fr 1fr 1fr 1fr;
-  gap: 40px;
-  font-size: 0.85rem;
-}
-.logo-rodape { width: 150px; opacity: 0.95; }
-.rodape h4 {
-  color: var(--creme);
-  font-weight: 500;
-  font-size: 0.74rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  margin-bottom: 14px;
-}
-.rodape-col p { margin-bottom: 8px; }
-.rodape a:hover { color: var(--creme); }
-.copyright {
-  grid-column: 1 / -1;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  padding-top: 20px;
-  font-size: 0.74rem;
-  text-align: center;
-}
+/* ---------- Rodapé: ver o bloco "Rodapé novo" no fim do arquivo ---------- */
 
 /* ---------- WhatsApp flutuante ---------- */
 .whats-flutuante {
@@ -822,8 +785,6 @@ img { max-width: 100%; display: block; }
   .sobre-imagem { min-height: 260px; }
   .sobre-texto { padding: 48px 6vw; }
   .form-news { flex-direction: column; }
-  .rodape { grid-template-columns: 1fr 1fr; gap: 28px; }
-  .rodape-col:first-child { grid-column: 1 / -1; }
   .modal { grid-template-columns: 1fr; width: 100vw; max-height: 100vh; height: 100%; border-radius: 0; }
   .modal-imagem { aspect-ratio: 1 / 1; position: static; }
   .modal-info { padding: 26px 22px 32px; }
@@ -1493,7 +1454,6 @@ body.vendo-produto #modalProduto { margin-bottom: 24px; }
 .faq-item summary::after { content: "+"; color: var(--marsala); font-size: 1.2rem; line-height: 1; transition: transform .2s; }
 .faq-item[open] summary::after { transform: rotate(45deg); }
 .faq-item > p, .faq-item > ul { padding-bottom: 16px; color: var(--texto-suave); }
-.rodape-col a[data-pagina] { color: inherit; }
 @media (max-width: 600px) { .janela-pagina-corpo { padding: 40px 22px 28px; } .janela-pagina h2 { font-size: 1.8rem; } }
 
 /* ---------- Modo manutenção ("Em breve") ---------- */
@@ -1633,4 +1593,71 @@ body.em-manutencao { overflow: hidden; }
   .bloco-social-tiktok .bloco-social-item { flex-basis: 44%; }
   .social-janela-fechar { top: -48px; right: 0; }
   .bloco-social-topo .titulo-secao { font-size: 1.3rem; }
+}
+
+/* =========================================================
+   Rodapé novo: faixa vinho acetinada em onda + creme
+   ========================================================= */
+.rodape { position: relative; background: #f5ebe3; color: #5a3a40; overflow: hidden; font-size: 0.86rem; }
+.rodape-onda {
+  position: relative; isolation: isolate;
+  padding: clamp(64px, 8vw, 110px) 6vw clamp(120px, 15vw, 210px);
+  text-align: center;
+  background:
+    radial-gradient(60% 90% at 8% 10%, rgba(150, 42, 66, .55), transparent 60%),
+    radial-gradient(45% 70% at 85% 0%, rgba(132, 36, 58, .5), transparent 65%),
+    radial-gradient(70% 60% at 50% 55%, rgba(40, 8, 16, .55), transparent 70%),
+    linear-gradient(160deg, #5c1628 0%, #3a0b17 45%, #5a1426 75%, #2b0710 100%);
+}
+/* brilho do cetim */
+.rodape-onda::before, .rodape-onda::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; }
+.rodape-onda::before { width: 70vw; height: 46vw; left: -18vw; top: -26vw; border: 1px solid rgba(255, 190, 200, .12); box-shadow: inset 30px 40px 80px rgba(255, 170, 185, .10), 0 0 90px rgba(150, 40, 65, .35); transform: rotate(-12deg); }
+.rodape-onda::after { width: 60vw; height: 38vw; right: -20vw; top: -14vw; box-shadow: inset -40px 30px 90px rgba(255, 160, 175, .09); transform: rotate(14deg); }
+.rodape-marca { position: relative; z-index: 1; display: grid; justify-items: center; gap: 18px; }
+.rodape-logo { width: clamp(170px, 22vw, 280px); height: auto; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .25)); }
+.rodape-lema { font-family: var(--fonte-titulo); font-size: clamp(.8rem, 1.3vw, 1.05rem); letter-spacing: .42em; text-transform: uppercase; color: #f1dccf; padding-left: .42em; }
+.rodape-filete { position: relative; width: 116px; height: 1px; background: linear-gradient(90deg, transparent, #e7c3a6, transparent); }
+.rodape-filete::after { content: ""; position: absolute; left: 50%; top: -1.5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #f3d9c3; }
+.rodape-curva { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: clamp(90px, 15vw, 230px); display: block; }
+
+.rodape-creme { position: relative; padding: 0 5vw 26px; background: linear-gradient(180deg, #f7efe8, #f3e6dc); }
+.rodape-news { text-align: center; max-width: 780px; margin: 0 auto; padding: 6px 0 10px; }
+.rodape-news h2 { font-family: var(--fonte-titulo); font-weight: 600; font-size: clamp(1.05rem, 1.9vw, 1.45rem); letter-spacing: .3em; text-transform: uppercase; color: var(--marsala); padding-left: .3em; }
+.rodape-news > p { margin: 6px 0 22px; color: #6b4b50; font-size: .92rem; letter-spacing: .02em; }
+.rodape-news .form-news { flex-direction: row; max-width: 760px; gap: 0; border: 1px solid rgba(100, 31, 53, .55); border-radius: 999px; background: rgba(255, 255, 255, .45); padding: 0; overflow: hidden; }
+.rodape-news .form-news input { border: 0; background: transparent; border-radius: 0; padding: 16px 26px; font-size: .9rem; }
+.rodape-news .form-news input:focus { outline: none; }
+.rodape-news .form-news:focus-within { box-shadow: 0 0 0 3px rgba(100, 31, 53, .15); }
+.rodape-news .form-news .btn { border-radius: 999px; padding: 16px 40px; letter-spacing: .16em; white-space: nowrap; }
+.rodape-news .msg-news { margin-top: 10px; }
+
+.rodape-colunas { max-width: 1240px; margin: 44px auto 0; display: grid; grid-template-columns: 1.15fr repeat(4, 1fr); }
+.rodape-col { padding: 4px clamp(18px, 3vw, 46px); }
+.rodape-col + .rodape-col { border-left: 1px solid rgba(100, 31, 53, .35); }
+.rodape-col-marca { display: grid; place-items: center; padding-left: 0; }
+.logo-rodape { width: clamp(120px, 12vw, 170px); height: auto; }
+.rodape h4 { font-family: var(--fonte-titulo); font-weight: 600; font-size: .95rem; letter-spacing: .24em; text-transform: uppercase; color: var(--marsala); margin-bottom: 14px; }
+.rodape-col p { margin-bottom: 6px; }
+.rodape-col a { color: #5a3a40; transition: color .2s; }
+.rodape-col a:hover { color: var(--marsala); text-decoration: underline; text-underline-offset: 3px; }
+.rodape-email { font-size: .78rem; color: #8a6a6f; overflow-wrap: anywhere; }
+.copyright { max-width: 1240px; margin: 42px auto 0; display: flex; align-items: center; gap: 22px; font-size: .82rem; letter-spacing: .04em; color: #5a3a40; text-align: center; }
+.copyright::before, .copyright::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(100, 31, 53, .45)); }
+.copyright::after { transform: scaleX(-1); }
+
+@media (max-width: 900px) {
+  .rodape-colunas { grid-template-columns: 1fr 1fr; gap: 26px 0; margin-top: 34px; }
+  .rodape-col-marca { grid-column: 1 / -1; }
+  .rodape-col + .rodape-col { border-left: 0; }
+  .rodape-col:nth-child(odd):not(.rodape-col-marca) { border-left: 1px solid rgba(100, 31, 53, .3); }
+  .rodape-col { padding: 0 20px; }
+}
+@media (max-width: 560px) {
+  .rodape-onda { padding: 54px 6vw 100px; }
+  .rodape-lema { letter-spacing: .3em; padding-left: .3em; }
+  .rodape-news h2 { letter-spacing: .18em; padding-left: .18em; }
+  .rodape-news .form-news { flex-direction: column; border-radius: 24px; background: transparent; border: 0; gap: 10px; overflow: visible; }
+  .rodape-news .form-news input { border: 1px solid rgba(100, 31, 53, .45); border-radius: 999px; background: rgba(255, 255, 255, .6); text-align: center; }
+  .rodape-news .form-news .btn { width: 100%; }
+  .copyright { gap: 12px; font-size: .74rem; }
 }

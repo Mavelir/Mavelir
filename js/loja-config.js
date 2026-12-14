@@ -40,7 +40,7 @@ window.LojaConfig = (() => {
     pagamento: { parcelasSemJuros: 3, parcelaMinima: 50, descontoPix: 0, mostrarJuros: false, parcelasMax: 12 },
     // Pixels de anúncio (IDs são públicos)
     marketing: { meta: { ativo: false, id: "" }, tiktok: { ativo: false, id: "" } },
-    contato: { whatsapp: "", instagram: "", email: "" },
+    contato: { whatsapp: "", instagram: "", email: "", tiktok: "", pinterest: "" },
     manutencao: { ativo: false, titulo: "Em breve", texto: "Nova coleção chegando. Fique de olho!", data: "" },
   };
 
@@ -214,11 +214,10 @@ window.LojaConfig = (() => {
     { id: "destaques", nome: "Destaques", seletor: "#destaques" },
     { id: "loja", nome: "Vitrine de produtos", seletor: "#loja", fixa: true },
     { id: "sobre", nome: "Nossa história", seletor: "#sobre" },
-    { id: "newsletter", nome: "Newsletter", seletor: ".newsletter" },
   ];
   // Lista completa na ordem salva (acrescenta no fim as que ainda não estavam salvas)
   function secoesInicio(cfg = dados) {
-    const salvas = ((cfg.inicio && cfg.inicio.secoes) || []).filter((s) => s && (s.tipo || s.id));
+    const salvas = ((cfg.inicio && cfg.inicio.secoes) || []).filter((s) => s && (s.tipo || s.id) && s.id !== "newsletter"); // newsletter agora fica no rodapé
     const lista = salvas.length ? salvas.map((s) => ({ ...s })) : [];
     for (const f of SECOES_FIXAS) {
       if (!lista.some((s) => s.id === f.id)) lista.push({ id: f.id, tipo: f.id, visivel: true, animacao: "nenhuma" });

@@ -365,14 +365,20 @@
     });
   }
 
-  // Rodapé: "Ajuda" vira links para as páginas
-  function aplicarRodape() {
-    const col = [...document.querySelectorAll(".rodape-col")].find((c) => /Ajuda/.test(c.querySelector("h4")?.textContent || ""));
-    if (!col) return;
-    col.innerHTML = `<h4>Ajuda</h4>
-      <p><a href="#pagina-trocas" data-pagina="trocas">Trocas e devoluções</a></p>
-      <p><a href="#pagina-guia-medidas" data-pagina="guia-medidas">Guia de medidas</a></p>
-      <p><a href="#pagina-faq" data-pagina="faq">Perguntas frequentes</a></p>`;
+  // Rodapé: redes que estão preenchidas no painel e páginas que já têm texto
+  function aplicarRodape(cfg) {
+    const c = cfg.contato || {};
+    const link = (v, base) => (!v ? "" : /^https?:\/\//i.test(v) ? v : base + String(v).replace(/^@/, ""));
+    [["#linkTiktok", link(c.tiktok, "https://www.tiktok.com/@")], ["#linkPinterest", link(c.pinterest, "https://pinterest.com/")]].forEach(([sel, url]) => {
+      const a = q(sel);
+      if (!a) return;
+      a.parentElement.hidden = !url;
+      if (url) a.href = url;
+    });
+    document.querySelectorAll("[data-se-pagina]").forEach((p) => {
+      const pg = paginas && paginas[p.dataset.sePagina];
+      p.hidden = !(pg && String(pg.conteudo || "").trim());
+    });
   }
 
   /* ---------- Janela das páginas ---------- */
@@ -508,9 +514,9 @@
     aplicarBanner(cfg);
     try { aplicarSecoes(cfg); } catch (e) { console.warn("Seções da página inicial", e); }
     aplicarMenu(cfg);
-    aplicarRodape();
     aplicarTextosDeEnvio(cfg);
     await carregarPaginas();
+    aplicarRodape(cfg);
     aplicarSobre();
     const m = location.hash.match(/^#pagina-([a-z0-9-]+)$/);
     if (m) abrirPagina(m[1]);

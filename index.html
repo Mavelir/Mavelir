@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=36">
-  <link rel="stylesheet" href="css/velir-chat.css?v=36">
+  <link rel="stylesheet" href="css/style.css?v=37">
+  <link rel="stylesheet" href="css/velir-chat.css?v=37">
 </head>
 <body>
 
@@ -246,42 +246,81 @@
         </ul>
       </div>
     </section>
-
-    <!-- Newsletter -->
-    <section class="newsletter">
-      <h2>Receba novidades em primeira mão</h2>
-      <p>Lançamentos, promoções exclusivas e dicas de estilo.</p>
-      <form class="form-news" id="formNews">
-        <input type="email" placeholder="Seu e-mail" required aria-label="Seu e-mail">
-        <button type="submit" class="btn btn-escuro">Quero receber</button>
-      </form>
-      <p class="msg-news" id="msgNews"></p>
-    </section>
   </main>
 
   <!-- Rodapé -->
   <footer class="rodape" id="contato">
-    <div class="rodape-col">
-      <img src="img/logo-claro.png" alt="MAVÉLIR" class="logo-rodape">
+    <div class="rodape-onda">
+      <div class="rodape-marca">
+        <img src="img/logo-claro.png" alt="MAVÉLIR" class="rodape-logo" width="645" height="453" loading="lazy">
+        <p class="rodape-lema">Elegância que floresce</p>
+        <span class="rodape-filete" aria-hidden="true"></span>
+      </div>
+      <svg class="rodape-curva" viewBox="0 0 1440 260" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="rdOuro" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#e8c7a8" stop-opacity="0"/>
+            <stop offset=".25" stop-color="#d9a77f"/>
+            <stop offset=".6" stop-color="#b97a55"/>
+            <stop offset="1" stop-color="#e8c7a8" stop-opacity=".2"/>
+          </linearGradient>
+          <linearGradient id="rdCreme" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="#f1ddd0"/>
+            <stop offset=".45" stop-color="#f6ebe2"/>
+            <stop offset="1" stop-color="#f7efe8"/>
+          </linearGradient>
+        </defs>
+        <path d="M0 150 C 240 60, 420 90, 640 175 C 860 255, 1120 215, 1440 95 L1440 260 L0 260 Z" fill="url(#rdCreme)"/>
+        <path d="M0 150 C 240 60, 420 90, 640 175 C 860 255, 1120 215, 1440 95" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>
+        <path d="M0 118 C 200 70, 380 96, 600 168" fill="none" stroke="url(#rdOuro)" stroke-width="1.6"/>
+        <path d="M1000 250 C 1180 215, 1300 120, 1440 70" fill="none" stroke="url(#rdOuro)" stroke-width="1.6"/>
+      </svg>
     </div>
-    <div class="rodape-col">
-      <h4>Atendimento</h4>
-      <p><a href="#" id="linkWhats" target="_blank" rel="noopener">WhatsApp</a></p>
-      <p><a href="#" id="linkInsta" target="_blank" rel="noopener">Instagram</a></p>
-      <p id="textoEmail"></p>
+
+    <div class="rodape-creme">
+      <section class="rodape-news" aria-labelledby="rodapeNewsTitulo">
+        <h2 id="rodapeNewsTitulo">Faça parte do nosso universo</h2>
+        <p>Receba novidades, lançamentos e inspirações.</p>
+        <form class="form-news" id="formNews">
+          <input type="email" placeholder="Seu e-mail" required aria-label="Seu e-mail">
+          <button type="submit" class="btn btn-escuro">Quero receber</button>
+        </form>
+        <p class="msg-news" id="msgNews" role="status"></p>
+      </section>
+
+      <div class="rodape-colunas">
+        <div class="rodape-col rodape-col-marca">
+          <img src="img/logo.png" alt="MAVÉLIR" class="logo-rodape" width="645" height="453" loading="lazy">
+        </div>
+        <nav class="rodape-col" aria-label="Explore">
+          <h4>Explore</h4>
+          <p><a href="#loja" data-filtro-link="novidades">Novidades</a></p>
+          <p><a href="#loja" data-filtro-link="roupas">Roupas</a></p>
+          <p><a href="#loja" data-filtro-link="bolsas">Bolsas</a></p>
+          <p><a href="#loja" data-filtro-link="acessorios">Acessórios</a></p>
+        </nav>
+        <nav class="rodape-col" aria-label="Atendimento">
+          <h4>Atendimento</h4>
+          <p><a href="#" id="linkWhats" target="_blank" rel="noopener">Fale conosco</a></p>
+          <p><a href="#pagina-trocas" data-pagina="trocas">Trocas e devoluções</a></p>
+          <p><a href="#pagina-faq" data-pagina="faq">Perguntas frequentes</a></p>
+          <p class="rodape-email" id="textoEmail"></p>
+        </nav>
+        <nav class="rodape-col" aria-label="Informações">
+          <h4>Informações</h4>
+          <p><a href="#pagina-guia-medidas" data-pagina="guia-medidas">Guia de medidas</a></p>
+          <p data-se-pagina="privacidade" hidden><a href="#pagina-privacidade" data-pagina="privacidade">Privacidade</a></p>
+          <p data-se-pagina="termos" hidden><a href="#pagina-termos" data-pagina="termos">Termos de uso</a></p>
+        </nav>
+        <nav class="rodape-col" aria-label="Redes sociais">
+          <h4>Redes sociais</h4>
+          <p><a href="#" id="linkInsta" target="_blank" rel="noopener">Instagram</a></p>
+          <p hidden><a href="#" id="linkTiktok" target="_blank" rel="noopener">TikTok</a></p>
+          <p hidden><a href="#" id="linkPinterest" target="_blank" rel="noopener">Pinterest</a></p>
+        </nav>
+      </div>
+      <p class="copyright"><span>© <span id="ano"></span> MAVÉLIR. Todos os direitos reservados.</span></p>
     </div>
-    <div class="rodape-col">
-      <h4>Ajuda</h4>
-      <p>Trocas e devoluções</p>
-      <p>Guia de medidas</p>
-      <p>Formas de pagamento</p>
-    </div>
-    <div class="rodape-col">
-      <h4>Pagamento</h4>
-      <p>Pix · Cartão de crédito</p>
-      <p>Até 3x sem juros</p>
-    </div>
-    <p class="copyright">© <span id="ano"></span> MAVÉLIR. Todos os direitos reservados.</p>
   </footer>
 
   <!-- Botão flutuante do WhatsApp -->
@@ -470,17 +509,17 @@
   <!-- Aviso rápido -->
   <div class="toast" id="toast"></div>
 
-  <script src="js/produtos.js?v=36"></script>
-  <script src="js/supabase-config.js?v=36"></script>
-  <script src="js/catalogo.js?v=36"></script>
-  <script src="js/loja-config.js?v=36"></script>
-  <script src="js/marketing.js?v=36"></script>
-  <script src="js/vitrine-config.js?v=36"></script>
+  <script src="js/produtos.js?v=37"></script>
+  <script src="js/supabase-config.js?v=37"></script>
+  <script src="js/catalogo.js?v=37"></script>
+  <script src="js/loja-config.js?v=37"></script>
+  <script src="js/marketing.js?v=37"></script>
+  <script src="js/vitrine-config.js?v=37"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="js/guia-medidas.js?v=36"></script>
-  <script src="js/app.js?v=36"></script>
-  <script src="js/conta.js?v=36"></script>
-  <script src="js/avaliacoes.js?v=36"></script>
-  <script src="js/velir-chat.js?v=36"></script>
+  <script src="js/guia-medidas.js?v=37"></script>
+  <script src="js/app.js?v=37"></script>
+  <script src="js/conta.js?v=37"></script>
+  <script src="js/avaliacoes.js?v=37"></script>
+  <script src="js/velir-chat.js?v=37"></script>
 </body>
 </html>
