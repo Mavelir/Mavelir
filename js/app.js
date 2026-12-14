@@ -143,6 +143,7 @@ function renderizarVitrine() {
 }
 
 function aplicarFiltro(filtro, { limparBusca = true } = {}) {
+  sairDoProduto({ restaurar: false });
   filtroAtual = filtro;
   if (limparBusca && termoBusca) {
     termoBusca = "";
@@ -158,7 +159,7 @@ function mostrarFundo(sim) {
   document.body.style.overflow = sim ? "hidden" : "";
 }
 
-function abrirProduto(id) {
+function abrirProduto(id, historico = true) {
   const p = PRODUTOS.find((x) => x.id === id);
   if (!p) return;
   produtoAberto = p;
@@ -206,27 +207,43 @@ function abrirProduto(id) {
   }).join("");
   $("#modalWhats").href = linkWhats(`Olá! Tenho uma dúvida sobre o produto "${p.nome}".`);
 
+  // O produto abre como uma página própria (endereço #produto-ID, o "voltar" do navegador funciona)
   fecharSacola();
+  if (!document.body.classList.contains("vendo-produto")) rolagemVitrine = window.scrollY;
+  document.body.classList.add("vendo-produto");
   $("#modalProduto").classList.add("visivel");
-  $("#modalProduto").scrollTop = 0;
-  mostrarFundo(true);
+  document.title = `${p.nome} — MAVÉLIR`;
+  if (historico) history.pushState({ produto: id }, "", `#produto-${id}`);
+  window.scrollTo({ top: 0, behavior: "instant" });
 }
 
-function fecharProduto() {
+let rolagemVitrine = 0;
+let tituloOriginal = document.title;
+// Sai da página do produto e volta para a loja
+function sairDoProduto({ restaurar = true } = {}) {
+  if (!document.body.classList.contains("vendo-produto")) return;
+  document.body.classList.remove("vendo-produto");
   $("#modalProduto").classList.remove("visivel");
+  document.title = tituloOriginal;
   produtoAberto = null;
-  if (!$("#sacola").classList.contains("visivel")) mostrarFundo(false);
+  if (location.hash.startsWith("#produto-")) history.replaceState(null, "", location.pathname + location.search);
+  if (restaurar) window.scrollTo({ top: rolagemVitrine, behavior: "instant" });
 }
+function voltarParaVitrine() {
+  if (history.state && history.state.produto) history.back(); // o "popstate" cuida do resto
+  else { sairDoProduto({ restaurar: false }); $("#loja").scrollIntoView({ behavior: "instant" }); }
+}
+// Mantido por compatibilidade: o produto não é mais uma janela, então não há o que fechar
+function fecharProduto() {}
 
 function abrirSacola() {
-  $("#modalProduto").classList.remove("visivel");
   $("#sacola").classList.add("visivel");
   mostrarFundo(true);
 }
 
 function fecharSacola() {
   $("#sacola").classList.remove("visivel");
-  if (!$("#modalProduto").classList.contains("visivel")) mostrarFundo(false);
+  mostrarFundo(false);
 }
 
 /* ---------- Sacola ---------- */
@@ -593,6 +610,41 @@ async function iniciar() {
   await window.catalogoPronto;
   renderizarVitrine();
   renderizarSacola();
+  abrirProdutoDoEndereco();
 }
+
+/* ---------- Página do produto ---------- */
+function abrirProdutoDoEndereco() {
+  const m = location.hash.match(/^#produto-(\d+)$/);
+  if (m && PRODUTOS.some((p) => p.id === Number(m[1]))) {
+    history.replaceState({ produto: Number(m[1]) }, "", location.hash);
+    abrirProduto(Number(m[1]), false);
+    return true;
+  }
+  return false;
+}
+(() => {
+  // A página do produto fica no lugar do conteúdo da loja (entre o topo e o rodapé)
+  const pagina = $("#modalProduto");
+  $("main").after(pagina);
+  pagina.removeAttribute("aria-modal");
+  pagina.setAttribute("role", "region");
+  $("#fecharModal").hidden = true;
+  const voltar = document.createElement("button");
+  voltar.type = "button";
+  voltar.className = "voltar-vitrine";
+  voltar.innerHTML = "‹ Voltar para a vitrine";
+  voltar.addEventListener("click", voltarParaVitrine);
+  $(".modal-info").prepend(voltar);
+
+  // Botão "voltar" do navegador e links do menu (#loja, #sobre…)
+  window.addEventListener("popstate", () => {
+    if (abrirProdutoDoEndereco()) return;
+    if (!document.body.classList.contains("vendo-produto")) return;
+    const alvo = location.hash && location.hash.length > 1 ? document.querySelector(location.hash) : null;
+    sairDoProduto({ restaurar: !alvo });
+    if (alvo) alvo.scrollIntoView({ behavior: "instant" });
+  });
+})();
 
 document.addEventListener("DOMContentLoaded", iniciar);
