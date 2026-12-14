@@ -1,0 +1,224 @@
+/* =========================================================
+   MAVÉLIR — Vélir Chat
+   ========================================================= */
+
+/* Botão que abre o chat (fica acima do botão do WhatsApp) */
+.vc-botao {
+  position: fixed;
+  right: 22px; bottom: 90px;
+  height: 52px;
+  padding: 0 20px 0 16px;
+  display: flex; align-items: center; gap: 9px;
+  background: var(--marsala, #641F35);
+  color: #f7f4ef;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 10px 28px rgba(36, 21, 26, 0.28);
+  font: 500 0.92rem/1 var(--fonte-texto, inherit);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  z-index: 61;
+  transition: transform 0.2s, background 0.2s, opacity 0.2s;
+}
+.vc-botao:hover { transform: translateY(-2px); background: #8B3548; }
+.vc-botao svg { flex-shrink: 0; }
+.vc-botao.vc-aberto { opacity: 0; pointer-events: none; transform: scale(0.9); }
+
+/* Janela */
+.vc-janela {
+  position: fixed;
+  right: 22px; bottom: 22px;
+  width: 380px;
+  height: min(620px, calc(100vh - 44px));
+  display: flex; flex-direction: column;
+  background: #f7f4ef;
+  border: 1px solid rgba(100, 31, 53, 0.12);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(36, 21, 26, 0.3);
+  overflow: hidden;
+  z-index: 80;
+  opacity: 0;
+  transform: translateY(14px) scale(0.98);
+  transform-origin: bottom right;
+  transition: opacity 0.22s, transform 0.22s;
+}
+.vc-janela.visivel { opacity: 1; transform: none; }
+.vc-janela[hidden] { display: none; }
+
+.vc-topo {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 12px 14px 16px;
+  background: linear-gradient(135deg, #641F35, #8B3548);
+  color: #f7f4ef;
+}
+.vc-avatar {
+  width: 38px; height: 38px; flex-shrink: 0;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: #D7B99F;
+  color: #641F35;
+  font: 500 1.25rem/1 var(--fonte-titulo, Georgia, serif);
+}
+.vc-titulo { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.vc-titulo strong { font: 500 1.15rem/1.1 var(--fonte-titulo, Georgia, serif); letter-spacing: 0.02em; }
+.vc-titulo span { font-size: 0.74rem; opacity: 0.8; }
+.vc-icone {
+  width: 34px; height: 34px;
+  display: grid; place-items: center;
+  border: 0; border-radius: 50%;
+  background: transparent; color: inherit;
+  cursor: pointer;
+}
+.vc-icone:hover { background: rgba(247, 244, 239, 0.15); }
+
+/* Mensagens */
+.vc-mensagens {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 14px 8px;
+  display: flex; flex-direction: column; gap: 10px;
+  overscroll-behavior: contain;
+}
+.vc-msg {
+  max-width: 86%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.vc-msg p { margin: 0; }
+.vc-msg p + p, .vc-msg p + ul, .vc-msg ul + p { margin-top: 7px; }
+.vc-msg ul { margin: 6px 0 0; padding-left: 18px; }
+.vc-msg li + li { margin-top: 3px; }
+.vc-msg strong { font-weight: 600; color: #641F35; }
+.vc-velir {
+  align-self: flex-start;
+  background: #fff;
+  color: #24151A;
+  border: 1px solid rgba(100, 31, 53, 0.08);
+  border-bottom-left-radius: 5px;
+}
+.vc-cliente {
+  align-self: flex-end;
+  background: #641F35;
+  color: #f7f4ef;
+  border-bottom-right-radius: 5px;
+}
+.vc-erro { background: #fbf1ee; border-color: rgba(168, 93, 67, 0.25); }
+
+/* "Digitando…" */
+.vc-digitando { display: inline-flex; gap: 4px; padding: 4px 0; }
+.vc-digitando i {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #C58B72;
+  animation: vc-pulo 1.1s infinite ease-in-out;
+}
+.vc-digitando i:nth-child(2) { animation-delay: 0.15s; }
+.vc-digitando i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes vc-pulo { 0%, 60%, 100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-5px); opacity: 1; } }
+
+/* Sugestões iniciais */
+.vc-sugestoes { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 4px; }
+.vc-sugestao {
+  padding: 8px 12px;
+  border: 1px solid rgba(100, 31, 53, 0.3);
+  border-radius: 999px;
+  background: transparent;
+  color: #641F35;
+  font: inherit; font-size: 0.82rem;
+  cursor: pointer;
+  text-align: left;
+}
+.vc-sugestao:hover { background: #641F35; color: #f7f4ef; }
+
+/* Cartão de produto dentro da resposta */
+.vc-produto {
+  display: flex; gap: 10px; align-items: center;
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px;
+  border: 1px solid rgba(100, 31, 53, 0.12);
+  border-radius: 12px;
+  background: #f7f4ef;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.vc-produto:hover { border-color: #8B3548; transform: translateY(-1px); }
+.vc-produto-img {
+  width: 54px; height: 68px; flex-shrink: 0;
+  border-radius: 8px; overflow: hidden;
+  background: #efe7dd;
+}
+.vc-produto-img img, .vc-produto-img .marcador { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vc-produto-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.vc-produto-nome { font-weight: 500; font-size: 0.88rem; color: #24151A; }
+.vc-produto-preco { font-size: 0.85rem; color: #641F35; font-variant-numeric: lining-nums; }
+.vc-produto-preco .preco-antigo { margin-right: 6px; font-size: 0.78rem; }
+.vc-produto-ver { font-size: 0.75rem; color: #A85D43; letter-spacing: 0.03em; }
+
+/* Botões de ação (WhatsApp, entrar, sacola) */
+.vc-acao {
+  display: inline-flex; align-items: center; justify-content: center;
+  margin-top: 8px;
+  padding: 9px 14px;
+  border: 0; border-radius: 999px;
+  background: #641F35; color: #f7f4ef;
+  font: inherit; font-size: 0.84rem; font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.vc-acao:hover { background: #8B3548; }
+
+/* Caixa de escrever */
+.vc-form {
+  display: flex; align-items: flex-end; gap: 8px;
+  margin: 6px 12px 0;
+  padding: 6px 6px 6px 14px;
+  background: #fff;
+  border: 1px solid rgba(100, 31, 53, 0.18);
+  border-radius: 22px;
+}
+.vc-form:focus-within { border-color: #8B3548; }
+.vc-form textarea {
+  flex: 1;
+  border: 0; outline: 0; resize: none;
+  background: transparent;
+  font: inherit; font-size: 0.92rem; line-height: 1.45;
+  padding: 7px 0;
+  max-height: 120px;
+  color: #24151A;
+}
+.vc-form button {
+  width: 38px; height: 38px; flex-shrink: 0;
+  display: grid; place-items: center;
+  border: 0; border-radius: 50%;
+  background: #641F35; color: #f7f4ef;
+  cursor: pointer;
+}
+.vc-form button:disabled { opacity: 0.45; cursor: default; }
+.vc-aviso {
+  margin: 0;
+  padding: 7px 16px 10px;
+  font-size: 0.68rem;
+  color: rgba(36, 21, 26, 0.55);
+  text-align: center;
+}
+
+/* Celular: o chat ocupa a tela toda */
+@media (max-width: 760px) {
+  .vc-botao { right: 16px; bottom: 76px; height: 50px; width: 50px; padding: 0; justify-content: center; }
+  .vc-botao-texto { display: none; }
+  .vc-janela {
+    inset: 0;
+    width: 100%; height: 100%;
+    height: 100dvh;
+    border-radius: 0; border: 0;
+  }
+  .vc-form textarea { font-size: 16px; } /* evita o zoom automático no iPhone */
+  body.vc-chat-aberto { overflow: hidden; }
+  body.vc-chat-aberto .whats-flutuante { display: none; }
+}

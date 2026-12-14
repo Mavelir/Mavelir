@@ -642,5 +642,7 @@ const Conta = (() => {
     ativo: true,
     registrarWhatsapp,
     logada: () => !!usuario,
+    abrir: (tela) => abrir(tela),
+    token: async () => (await sb.auth.getSession()).data.session?.access_token || null,
   };
 })();
