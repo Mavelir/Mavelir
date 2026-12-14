@@ -244,3 +244,11 @@
   body.vc-chat-aberto { overflow: hidden; }
   body.vc-chat-aberto .whats-flutuante { display: none; }
 }
+
+/* Botão menor (combina com o WhatsApp de 44px) */
+.vc-botao { height: 44px; padding: 4px; bottom: 76px; }
+.vc-botao .vc-logo { width: 36px; height: 36px; }
+@media (max-width: 760px) {
+  .vc-botao { width: 42px; height: 42px; padding: 0; bottom: 68px; }
+  .vc-botao .vc-logo { width: 34px; height: 34px; }
+}
