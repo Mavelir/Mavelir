@@ -101,28 +101,34 @@
     const s = $("#painelVitrine");
     s.innerHTML = `
       <form class="perfil-form cfg-form" id="formVitrine" autocomplete="off">
-        <fieldset>
+        <fieldset class="pi-fieldset">
+          <legend>Página inicial</legend>
+          <p class="cfg-dica">Arraste pelo <b>⠿</b> para mudar a ordem, use o <b>olho</b> para mostrar ou esconder e clique no nome para editar a seção e a animação. Depois clique em <b>Salvar vitrine</b>.</p>
+          <div class="pi-editor" id="editorInicio"></div>
+        </fieldset>
+
+        <fieldset id="fsAvisos">
           <legend>Barra de avisos (topo do site)</legend>
           <p class="cfg-dica">As frases que passam na faixa escura do topo. No celular aparece só a primeira.</p>
           <div class="cfg-lista" id="listaAvisos">${cfg.avisos.map(linhaAviso).join("")}</div>
           <button type="button" class="cfg-mais" data-add="aviso">+ Adicionar aviso</button>
         </fieldset>
 
-        <fieldset>
+        <fieldset id="fsBanners">
           <legend>Banner principal</legend>
           <p class="cfg-dica">Aparece o primeiro banner ativo que estiver dentro das datas. Deixe as datas em branco para valer sempre. Use várias linhas para programar campanhas (ex.: Black Friday de 24 a 30/11).</p>
           <div class="cfg-banners" id="listaBanners">${cfg.banners.map(cartaoBanner).join("")}</div>
           <button type="button" class="cfg-mais" data-add="banner">+ Adicionar banner</button>
         </fieldset>
 
-        <fieldset>
+        <fieldset id="fsMenu">
           <legend>Menu do topo</legend>
           <p class="cfg-dica">Mude os nomes, a ordem (setas) e esconda o que não quiser mostrar. O destino é a categoria ou página que abre.</p>
           <div class="cfg-lista" id="listaMenu">${cfg.menu.map(linhaMenu).join("")}</div>
           <button type="button" class="cfg-mais" data-add="menu">+ Adicionar item</button>
         </fieldset>
 
-        <fieldset>
+        <fieldset id="fsDestaques">
           <legend>Destaques da página inicial</legend>
           <p class="cfg-dica">Escolha até 8 produtos para aparecer numa seção logo acima da vitrine. Sem nenhum escolhido, a seção some.</p>
           <div class="perfil-campos"><label class="largo">Título da seção<input class="campo" id="tituloDestaques" maxlength="60" value="${esc(cfg.destaques.titulo || "")}"></label></div>
@@ -150,6 +156,291 @@
       </form>`;
     mostrarPagina();
     renderizarDestaques();
+    secoesEdit = LojaConfig.secoesInicio(cfg);
+    desenharInicio();
+  }
+
+  /* =========================================================
+     PÁGINA INICIAL — ordem, mostrar/esconder, novas seções
+     ========================================================= */
+  let secoesEdit = [];
+  let secaoAberta = null;
+  let arrastando = null;
+  const SVG = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const ICONE = {
+    cabecalho: SVG(`<rect x="3" y="4" width="18" height="16" rx="2" stroke-dasharray="2 2"/><path d="M3 4h18v5H3z" fill="currentColor"/>`),
+    rodape: SVG(`<rect x="3" y="4" width="18" height="16" rx="2" stroke-dasharray="2 2"/><path d="M3 15h18v5H3z" fill="currentColor"/>`),
+    banner: SVG(`<rect x="3" y="4" width="18" height="13" rx="2"/><path d="m3 14 5-4 4 3 3-2 6 4"/><circle cx="15.5" cy="8.5" r="1.3"/><path d="M8 20.5h.01M12 20.5h.01M16 20.5h.01"/>`),
+    imagem: SVG(`<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-4 4 3 3-2 6 4"/><circle cx="15.5" cy="9" r="1.4"/>`),
+    banners3: SVG(`<rect x="2.5" y="6" width="5.5" height="12" rx="1"/><rect x="9.25" y="6" width="5.5" height="12" rx="1"/><rect x="16" y="6" width="5.5" height="12" rx="1"/>`),
+    texto: SVG(`<path d="M4 6h16M4 10h16M4 14h10"/><rect x="4" y="17" width="9" height="3.5" rx="1.75"/>`),
+    colecao: SVG(`<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><path d="M4 15h7M4 18.5h5M13 15h7M13 18.5h5"/>`),
+    apresentacao: SVG(`<path d="M6 6h12M8 10h8"/><rect x="7" y="14" width="10" height="4" rx="2"/>`),
+    vantagens: SVG(`<path d="M3 12h4M10 12h4M17 12h4"/><circle cx="5" cy="8" r="1.5"/><circle cx="12" cy="8" r="1.5"/><circle cx="19" cy="8" r="1.5"/>`),
+    categorias: SVG(`<circle cx="6" cy="9" r="3"/><circle cx="12" cy="9" r="3"/><circle cx="18" cy="9" r="3"/><path d="M4 16h4M10 16h4M16 16h4"/>`),
+    destaques: SVG(`<path d="m12 3 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>`),
+    loja: SVG(`<path d="M4 8h16l-1.5 12h-13z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>`),
+    sobre: SVG(`<path d="M5 4h10l4 4v12H5z"/><path d="M9 11h6M9 15h6"/>`),
+    newsletter: SVG(`<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>`),
+  };
+  const OLHO = SVG(`<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>`);
+  const OLHO_FECHADO = SVG(`<path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.6 6.6C3.7 8.4 2 12 2 12s3.5 6.5 10 6.5c1.6 0 3-.4 4.3-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>`);
+  const NOVOS = {
+    texto: { nome: "Texto e botão", padrao: { titulo: "Um título para chamar atenção", texto: "", botao: "Ver coleção", link: "novidades", fundo: "claro" } },
+    imagem: { nome: "Imagem com chamada", padrao: { titulo: "Nova coleção", sub: "", botao: "Conferir", link: "novidades", imagem: "" } },
+    banners3: { nome: "3 Banners", padrao: { titulo: "", itens: [{ imagem: "", titulo: "Vestidos", link: "vestidos" }, { imagem: "", titulo: "Conjuntos", link: "conjuntos" }, { imagem: "", titulo: "Acessórios", link: "acessorios" }] } },
+    colecao: { nome: "Coleção de produtos", padrao: { titulo: "Lançamentos", sobretitulo: "", filtro: "novidades", limite: 4, botao: "Ver todos" } },
+  };
+  const ANIMACOES = [["nenhuma", "Sem animação"], ["surgir", "Surgir de baixo"], ["esmaecer", "Aparecer suave"], ["esquerda", "Entrar pela esquerda"], ["direita", "Entrar pela direita"], ["zoom", "Zoom suave"]];
+  const FILTROS = DESTINOS.filter(([v]) => !v.startsWith("#") && !v.startsWith("pagina:") && v !== "__link");
+  const fixaDe = (id) => LojaConfig.SECOES_FIXAS.find((f) => f.id === id);
+  const nomeSecao = (s) => (fixaDe(s.id) ? fixaDe(s.id).nome : (NOVOS[s.tipo] || { nome: s.tipo }).nome);
+  const detalheSecao = (s) => {
+    if (s.tipo === "colecao") return `${(FILTROS.find(([v]) => v === s.filtro) || ["", ""])[1]} · ${s.limite || 4} produtos`;
+    if (s.tipo === "texto" || s.tipo === "imagem" || s.tipo === "banners3") return s.titulo || "";
+    if (s.id === "destaques") return `${(cfg.destaques.ids || []).length} produtos escolhidos`;
+    return "";
+  };
+  const opcoes = (lista, valor) => lista.map(([v, r]) => `<option value="${v}" ${String(valor) === v ? "selected" : ""}>${r}</option>`).join("");
+  const destinoCampo = (valor) => `<span class="cfg-destino"><select class="campo" data-k="destino">${opcoesDestino(valor || "novidades")}</select>${campoLink(valor || "novidades")}</span>`;
+  const fotoCampo = (url, caminho) => `
+    <div class="pi-foto">
+      ${url ? `<img src="${esc(url)}" alt="">` : `<span>Sem foto</span>`}
+      <label class="cfg-enviar">${url ? "Trocar" : "Enviar"} foto<input type="file" accept="image/*" data-pi-foto="${caminho}" hidden></label>
+    </div>`;
+
+  function configSecao(s, i) {
+    const comum = `
+      <div class="pi-config-topo">
+        <label>Animação ao aparecer<select class="campo" data-pk="animacao">${opcoes(ANIMACOES, s.animacao || "nenhuma")}</select></label>
+        <span class="cfg-espaco"></span>
+        <button type="button" class="cfg-icone" data-pi-mover="-1" title="Subir" ${i === 0 ? "disabled" : ""}>↑</button>
+        <button type="button" class="cfg-icone" data-pi-mover="1" title="Descer" ${i === secoesEdit.length - 1 ? "disabled" : ""}>↓</button>
+      </div>`;
+    let campos = "";
+    if (s.tipo === "texto") campos = `
+      <div class="perfil-campos">
+        <label>Texto pequeno acima <em>(opcional)</em><input class="campo" data-pk="sobretitulo" maxlength="40" value="${esc(s.sobretitulo || "")}"></label>
+        <label>Título<input class="campo" data-pk="titulo" maxlength="80" value="${esc(s.titulo || "")}"></label>
+        <label class="largo">Texto<textarea class="campo" data-pk="texto" rows="3" maxlength="800">${esc(s.texto || "")}</textarea></label>
+        <label>Texto do botão <em>(vazio = sem botão)</em><input class="campo" data-pk="botao" maxlength="30" value="${esc(s.botao || "")}"></label>
+        <label>O botão leva para${destinoCampo(s.link)}</label>
+        <label>Fundo<select class="campo" data-pk="fundo">${opcoes([["claro", "Claro"], ["escuro", "Escuro (vinho)"]], s.fundo || "claro")}</select></label>
+      </div>`;
+    if (s.tipo === "imagem") campos = `
+      <div class="pi-com-foto">${fotoCampo(s.imagem, "imagem")}
+        <div class="perfil-campos">
+          <label>Título<input class="campo" data-pk="titulo" maxlength="60" value="${esc(s.titulo || "")}"></label>
+          <label>Frase pequena<input class="campo" data-pk="sub" maxlength="60" value="${esc(s.sub || "")}"></label>
+          <label>Texto do botão<input class="campo" data-pk="botao" maxlength="30" value="${esc(s.botao || "")}"></label>
+          <label>Ao clicar, leva para${destinoCampo(s.link)}</label>
+        </div>
+      </div>`;
+    if (s.tipo === "banners3") campos = `
+      <div class="perfil-campos"><label class="largo">Título da seção <em>(opcional)</em><input class="campo" data-pk="titulo" maxlength="60" value="${esc(s.titulo || "")}"></label></div>
+      <div class="pi-itens">${(s.itens || []).map((it, n) => `
+        <div class="pi-item" data-item="${n}">
+          ${fotoCampo(it.imagem, `itens.${n}.imagem`)}
+          <label>Nome<input class="campo" data-pk="itens.${n}.titulo" maxlength="30" value="${esc(it.titulo || "")}"></label>
+          <label>Leva para${destinoCampo(it.link)}</label>
+        </div>`).join("")}</div>`;
+    if (s.tipo === "colecao") campos = `
+      <div class="perfil-campos">
+        <label>Título<input class="campo" data-pk="titulo" maxlength="60" value="${esc(s.titulo || "")}"></label>
+        <label>Texto pequeno acima <em>(opcional)</em><input class="campo" data-pk="sobretitulo" maxlength="40" value="${esc(s.sobretitulo || "")}"></label>
+        <label>Quais produtos<select class="campo" data-pk="filtro">${opcoes(FILTROS, s.filtro || "novidades")}</select></label>
+        <label>Quantos mostrar<select class="campo" data-pk="limite">${opcoes([["2", "2"], ["3", "3"], ["4", "4"], ["6", "6"], ["8", "8"], ["12", "12"]], String(s.limite || 4))}</select></label>
+        <label>Texto do botão<input class="campo" data-pk="botao" maxlength="30" value="${esc(s.botao || "")}"></label>
+      </div>`;
+    const dicas = {
+      destaques: `Os produtos são escolhidos em <a href="#fsDestaques" data-pi-ir="fsDestaques">Destaques da página inicial</a>, mais abaixo.`,
+      sobre: `O texto é editado em <b>Páginas institucionais → Nossa história</b>, no fim desta tela.`,
+      loja: `É a vitrine com todos os produtos e filtros. Fica sempre visível, porque o menu e os banners levam até ela.`,
+      apresentacao: `Texto "Venha conhecer a MAVÉLIR" com o botão para Nossa história.`,
+      vantagens: `Faixa com frete grátis, parcelas, troca fácil e atendimento.`,
+      categorias: `Círculos com as categorias (Vestidos, Blusas…).`,
+      newsletter: `Caixa para a cliente deixar o e-mail.`,
+    };
+    return `<div class="pi-config" data-sec-config="${esc(s.id)}">${comum}${campos}${dicas[s.id] ? `<p class="cfg-dica">${dicas[s.id]}</p>` : ""}
+      ${fixaDe(s.id) ? "" : `<div class="pi-config-rodape"><button type="button" class="ff-link cfg-apagar-secao" data-pi-remover>Remover esta seção</button></div>`}</div>`;
+  }
+
+  function desenharInicio() {
+    const caixa = $("#editorInicio");
+    if (!caixa) return;
+    const b = cfg.inicio.banner;
+    const ativos = LojaConfig.bannersAtuais(cfg).length;
+    caixa.innerHTML = `
+      <div class="pi-bloco">
+        <div class="pi-linha pi-fixa"><span class="pi-icone">${ICONE.cabecalho}</span><button type="button" class="pi-nome" data-pi-ir="fsMenu">Cabeçalho<small>avisos e menu do topo</small></button></div>
+      </div>
+      <div class="pi-bloco" id="piLista">
+        <div class="pi-linha pi-fixa ${secaoAberta === "banner" ? "aberta" : ""}" data-sec="banner">
+          <span class="pi-icone">${ICONE.banner}</span>
+          <button type="button" class="pi-nome" data-pi-abrir>Banner principal<small>${b.modo === "carrossel" ? `Carrossel · ${ativos} ${ativos === 1 ? "banner ativo" : "banners ativos"}` : "Banner fixo"}</small></button>
+        </div>
+        ${secaoAberta === "banner" ? `
+        <div class="pi-config">
+          <div class="perfil-campos">
+            <label>Como mostrar<select class="campo" data-pb="modo">${opcoes([["fixo", "Um banner fixo"], ["carrossel", "Carrossel (passa sozinho)"]], b.modo)}</select></label>
+            <label>Animação da troca<select class="campo" data-pb="transicao" ${b.modo === "carrossel" ? "" : "disabled"}>${opcoes([["deslizar", "Deslizar para o lado"], ["esmaecer", "Esmaecer (fade)"], ["zoom", "Zoom suave"], ["subir", "Subir"]], b.transicao)}</select></label>
+            <label>Trocar a cada<select class="campo" data-pb="intervalo" ${b.modo === "carrossel" ? "" : "disabled"}>${opcoes([["4", "4 segundos"], ["6", "6 segundos"], ["8", "8 segundos"], ["10", "10 segundos"]], String(b.intervalo || 6))}</select></label>
+            <label class="cfg-check pi-check"><input type="checkbox" data-pb="setas" ${b.setas !== false ? "checked" : ""} ${b.modo === "carrossel" ? "" : "disabled"}> Mostrar setas</label>
+          </div>
+          <p class="cfg-dica">${b.modo === "carrossel" && ativos < 2 ? "<b>Atenção:</b> o carrossel precisa de 2 ou mais banners ativos. " : ""}As fotos, textos e datas de cada banner ficam em <a href="#fsBanners" data-pi-ir="fsBanners">Banner principal</a>, mais abaixo. O carrossel passa pelos banners ativos, na ordem da lista.</p>
+        </div>` : ""}
+        ${secoesEdit.map((s, i) => {
+          const fixa = fixaDe(s.id);
+          const travada = fixa && fixa.fixa;
+          return `
+          <div class="pi-linha ${s.visivel === false ? "oculta" : ""} ${secaoAberta === s.id ? "aberta" : ""}" data-sec="${esc(s.id)}" draggable="true">
+            <span class="pi-icone">${ICONE[s.tipo] || ICONE.texto}</span>
+            <button type="button" class="pi-nome" data-pi-abrir>${esc(nomeSecao(s))}${detalheSecao(s) ? `<small>${esc(detalheSecao(s))}</small>` : ""}</button>
+            <button type="button" class="pi-olho" data-pi-olho ${travada ? "disabled title=\"Sempre visível\"" : `title="${s.visivel === false ? "Mostrar no site" : "Esconder do site"}"`}>${s.visivel === false ? OLHO_FECHADO : OLHO}</button>
+            <span class="pi-arrastar" title="Arraste para mudar a ordem" aria-hidden="true">⠿</span>
+          </div>
+          ${secaoAberta === s.id ? configSecao(s, i) : ""}`;
+        }).join("")}
+        <div class="pi-linha pi-adicionar">
+          <span class="pi-icone">${SVG(`<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="2 2"/><path d="M12 8v8M8 12h8"/>`)}</span>
+          <button type="button" class="pi-nome" data-pi-menu>Adicionar seção</button>
+        </div>
+        <div class="pi-menu-novo" id="piMenuNovo" hidden>${Object.entries(NOVOS).map(([t, n]) => `<button type="button" data-pi-novo="${t}"><span>${ICONE[t]}</span>${n.nome}</button>`).join("")}</div>
+      </div>
+      <div class="pi-bloco">
+        <div class="pi-linha pi-fixa pi-apagada"><span class="pi-icone">${ICONE.rodape}</span><span class="pi-nome">Rodapé<small>contato, redes e ajuda</small></span></div>
+      </div>
+      <p class="pi-ver"><a href="index.html?previa=1" target="_blank" rel="noopener">Ver a página inicial ↗</a> <small>mostra o que já foi salvo</small></p>`;
+  }
+
+  // Aplica o valor de um campo na seção (aceita caminhos como "itens.0.titulo")
+  function definir(obj, caminho, valor) {
+    const partes = caminho.split(".");
+    let o = obj;
+    while (partes.length > 1) { const p = partes.shift(); o = o[p] = o[p] ?? {}; }
+    o[partes[0]] = valor;
+  }
+  function lerSecaoAberta() {
+    const box = $("[data-sec-config]");
+    if (!box) return;
+    const s = secoesEdit.find((x) => x.id === box.dataset.secConfig);
+    if (!s) return;
+    box.querySelectorAll("[data-pk]").forEach((el) => definir(s, el.dataset.pk, el.dataset.pk === "limite" ? Number(el.value) : el.value));
+    const dest = box.querySelector(".pi-com-foto [data-k=destino], .perfil-campos [data-k=destino]");
+    if (dest && !box.querySelector(".pi-itens")) s.link = lerDestino(dest.closest(".cfg-destino"));
+    box.querySelectorAll(".pi-item").forEach((it) => { s.itens[Number(it.dataset.item)].link = lerDestino(it); });
+  }
+
+  function ligarInicio() {
+    const s = $("#painelVitrine");
+    s.addEventListener("click", (e) => {
+      if (!e.target.closest("#editorInicio")) return;
+      const t = (sel) => e.target.closest(sel);
+      let b;
+      if ((b = t("[data-pi-ir]"))) { e.preventDefault(); $(`#${b.dataset.piIr}`).scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+      if ((b = t("[data-pi-abrir]"))) {
+        lerSecaoAberta();
+        const id = b.closest("[data-sec]").dataset.sec;
+        secaoAberta = secaoAberta === id ? null : id;
+        return desenharInicio();
+      }
+      if ((b = t("[data-pi-olho]"))) {
+        const sec = secoesEdit.find((x) => x.id === b.closest("[data-sec]").dataset.sec);
+        lerSecaoAberta();
+        sec.visivel = sec.visivel === false;
+        return desenharInicio();
+      }
+      if ((b = t("[data-pi-mover]"))) {
+        lerSecaoAberta();
+        const i = secoesEdit.findIndex((x) => x.id === secaoAberta), j = i + Number(b.dataset.piMover);
+        if (i < 0 || j < 0 || j >= secoesEdit.length) return;
+        [secoesEdit[i], secoesEdit[j]] = [secoesEdit[j], secoesEdit[i]];
+        return desenharInicio();
+      }
+      if (t("[data-pi-menu]")) { $("#piMenuNovo").hidden = !$("#piMenuNovo").hidden; return; }
+      if ((b = t("[data-pi-novo]"))) {
+        lerSecaoAberta();
+        const tipo = b.dataset.piNovo;
+        const nova = { id: `s${Date.now().toString(36)}`, tipo, visivel: true, animacao: "surgir", ...LojaConfig.copia(NOVOS[tipo].padrao) };
+        secoesEdit.push(nova);
+        secaoAberta = nova.id;
+        desenharInicio();
+        $(`[data-sec="${nova.id}"]`).scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      if (t("[data-pi-remover]")) {
+        const sec = secoesEdit.find((x) => x.id === secaoAberta);
+        if (!sec || !confirm(`Remover a seção "${nomeSecao(sec)}"${sec.titulo ? ` (${sec.titulo})` : ""}? Ela sai do site quando você salvar.`)) return;
+        secoesEdit = secoesEdit.filter((x) => x !== sec);
+        secaoAberta = null;
+        return desenharInicio();
+      }
+    });
+    s.addEventListener("change", async (e) => {
+      if (!e.target.closest("#editorInicio")) return;
+      const pb = e.target.dataset.pb;
+      if (pb) {
+        const b = cfg.inicio.banner;
+        b[pb] = pb === "setas" ? e.target.checked : pb === "intervalo" ? Number(e.target.value) : e.target.value;
+        if (pb === "modo") desenharInicio();
+        return;
+      }
+      if (e.target.matches("[data-pi-foto]")) {
+        const arq = e.target.files[0];
+        if (!arq || !arq.type.startsWith("image/")) return toast("Escolha uma imagem.");
+        lerSecaoAberta();
+        const sec = secoesEdit.find((x) => x.id === secaoAberta);
+        toast("Enviando a foto…");
+        try {
+          definir(sec, e.target.dataset.piFoto, await subirImagem(arq, "inicio"));
+          desenharInicio();
+          toast("Foto enviada. Clique em Salvar vitrine para publicar.");
+        } catch (err) { console.error(err); toast("Não foi possível enviar a foto."); }
+        return;
+      }
+      lerSecaoAberta();
+      if (e.target.dataset.pk === "filtro" || e.target.dataset.pk === "limite") {
+        const sec = secoesEdit.find((x) => x.id === secaoAberta);
+        const small = $(`[data-sec="${secaoAberta}"] .pi-nome small`);
+        if (small && sec) small.textContent = detalheSecao(sec);
+      }
+    });
+    s.addEventListener("input", (e) => { if (e.target.closest("[data-sec-config]")) lerSecaoAberta(); });
+    // Arrastar e soltar
+    s.addEventListener("dragstart", (e) => {
+      const l = e.target.closest && e.target.closest("#piLista [data-sec][draggable]");
+      if (!l) return;
+      lerSecaoAberta();
+      arrastando = l.dataset.sec;
+      l.classList.add("arrastando");
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", arrastando);
+    });
+    s.addEventListener("dragover", (e) => {
+      const l = e.target.closest && e.target.closest("#piLista [data-sec][draggable]");
+      if (!arrastando || !l) return;
+      e.preventDefault();
+      const r = l.getBoundingClientRect();
+      $$("#piLista .pi-linha").forEach((x) => x.classList.remove("solta-antes", "solta-depois"));
+      l.classList.add(e.clientY < r.top + r.height / 2 ? "solta-antes" : "solta-depois");
+    });
+    s.addEventListener("drop", (e) => {
+      const l = e.target.closest && e.target.closest("#piLista [data-sec][draggable]");
+      if (!arrastando || !l) return;
+      e.preventDefault();
+      const antes = l.classList.contains("solta-antes");
+      const de = secoesEdit.findIndex((x) => x.id === arrastando);
+      const [item] = secoesEdit.splice(de, 1);
+      let para = secoesEdit.findIndex((x) => x.id === l.dataset.sec);
+      if (para < 0) para = secoesEdit.length; else if (!antes) para += 1;
+      secoesEdit.splice(para, 0, item);
+      arrastando = null;
+      desenharInicio();
+    });
+    s.addEventListener("dragend", () => {
+      arrastando = null;
+      $$("#piLista .pi-linha").forEach((x) => x.classList.remove("arrastando", "solta-antes", "solta-depois"));
+    });
   }
 
   const linhaAviso = (t) => `
@@ -228,6 +519,8 @@
       fim: paraISO(l.querySelector("[data-k=fim]").value),
     }));
     cfg.destaques.titulo = $("#tituloDestaques").value.trim();
+    lerSecaoAberta();
+    cfg.inicio.secoes = secoesEdit.map((s) => LojaConfig.copia(s));
   }
 
   /* ----- Destaques ----- */
@@ -272,28 +565,33 @@
   }
 
   /* ----- Foto do banner (reduzida e enviada para o armazenamento) ----- */
+  // Reduz a imagem e envia para o armazenamento público; devolve o endereço
+  async function subirImagem(arquivo, pasta = "banners") {
+    const img = await new Promise((ok, erro) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = erro;
+      i.src = URL.createObjectURL(arquivo);
+    });
+    const max = 1800, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k);
+    c.height = Math.round(img.naturalHeight * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    // PNG com transparência continua PNG (a foto recortada fica sobre o fundo do banner)
+    const png = arquivo.type === "image/png";
+    const blob = await new Promise((ok) => c.toBlob(ok, png ? "image/png" : "image/jpeg", 0.88));
+    const caminho = `${pasta}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${png ? "png" : "jpg"}`;
+    const { error } = await sb.storage.from("produtos").upload(caminho, blob, { contentType: png ? "image/png" : "image/jpeg", cacheControl: "31536000" });
+    if (error) throw error;
+    return sb.storage.from("produtos").getPublicUrl(caminho).data.publicUrl;
+  }
+
   async function enviarFotoBanner(arquivo, linha) {
     if (!arquivo || !arquivo.type.startsWith("image/")) return toast("Escolha uma imagem.");
     toast("Enviando a foto…");
     try {
-      const img = await new Promise((ok, erro) => {
-        const i = new Image();
-        i.onload = () => ok(i);
-        i.onerror = erro;
-        i.src = URL.createObjectURL(arquivo);
-      });
-      const max = 1800, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.naturalWidth * k);
-      c.height = Math.round(img.naturalHeight * k);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      // PNG com transparência continua PNG (a foto recortada fica sobre o fundo do banner)
-      const png = arquivo.type === "image/png";
-      const blob = await new Promise((ok) => c.toBlob(ok, png ? "image/png" : "image/jpeg", 0.88));
-      const caminho = `banners/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${png ? "png" : "jpg"}`;
-      const { error } = await sb.storage.from("produtos").upload(caminho, blob, { contentType: png ? "image/png" : "image/jpeg", cacheControl: "31536000" });
-      if (error) throw error;
-      const url = sb.storage.from("produtos").getPublicUrl(caminho).data.publicUrl;
+      const url = await subirImagem(arquivo, "banners");
       linha.querySelector("[data-k=imagem]").value = url;
       lerVitrine();
       $("#listaBanners").innerHTML = cfg.banners.map(cartaoBanner).join("");
@@ -609,6 +907,7 @@
   $$(".lateral-item[data-secao=vitrine], .lateral-item[data-secao=frete], .lateral-item[data-secao=config]").forEach((b) =>
     b.addEventListener("click", () => abrir(b.dataset.secao)));
   ligarVitrine();
+  ligarInicio();
   ligarFrete();
   ligarConfig();
   window.abrirConfigLoja = abrir;

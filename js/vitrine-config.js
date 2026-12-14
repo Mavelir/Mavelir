@@ -12,13 +12,15 @@
     "vestidos", "blusas", "calcas-saias", "conjuntos", "bolsas", "bijuterias", "complementos"];
 
   // Link do menu/banner conforme o destino escolhido no painel
-  function linkHTML(destino, rotulo, classe = "") {
+  function atributosLink(destino) {
     const d = String(destino || "");
-    const cls = classe ? ` class="${classe}"` : "";
-    if (DESTINOS_FILTRO.includes(d)) return `<a href="#loja" data-filtro-link="${d}"${cls}>${esc(rotulo)}</a>`;
-    if (d.startsWith("pagina:")) return `<a href="#pagina-${esc(d.slice(7))}" data-pagina="${esc(d.slice(7))}"${cls}>${esc(rotulo)}</a>`;
-    if (/^https?:\/\//i.test(d)) return `<a href="${esc(d)}" target="_blank" rel="noopener"${cls}>${esc(rotulo)}</a>`;
-    return `<a href="${esc(d.startsWith("#") ? d : "#" + d)}"${cls}>${esc(rotulo)}</a>`;
+    if (DESTINOS_FILTRO.includes(d)) return `href="#loja" data-filtro-link="${d}"`;
+    if (d.startsWith("pagina:")) return `href="#pagina-${esc(d.slice(7))}" data-pagina="${esc(d.slice(7))}"`;
+    if (/^https?:\/\//i.test(d)) return `href="${esc(d)}" target="_blank" rel="noopener"`;
+    return `href="${esc(d.startsWith("#") ? d : "#" + d)}"`;
+  }
+  function linkHTML(destino, rotulo, classe = "") {
+    return `<a ${atributosLink(destino)}${classe ? ` class="${classe}"` : ""}>${esc(rotulo)}</a>`;
   }
 
   function aplicarAvisos(cfg) {
@@ -32,7 +34,10 @@
   function aplicarBanner(cfg) {
     const banner = q("#inicio");
     if (!banner) return;
-    const b = LojaConfig.bannerAtual(cfg);
+    const ativos = LojaConfig.bannersAtuais(cfg);
+    const opc = (cfg.inicio && cfg.inicio.banner) || {};
+    if (opc.modo === "carrossel" && ativos.length > 1) return montarCarrossel(banner, ativos, opc);
+    const b = ativos[0];
     if (!b) return;
     const nome = String(b.colecao || "").trim().toUpperCase();
     const h1 = banner.querySelector(".banner-colecao");
@@ -55,6 +60,158 @@
       novo.innerHTML = linkHTML(b.link || "novidades", b.botao || "Ver coleção", botao.className);
       botao.replaceWith(novo.firstChild);
     }
+  }
+
+  /* ---------- Banner em carrossel ---------- */
+  function slideHTML(b, i) {
+    const nome = String(b.colecao || "").trim().toUpperCase();
+    const meio = Math.floor(nome.length / 2);
+    const tag = i === 0 ? "h1" : "p";
+    const letras = nome ? `<${tag} class="banner-colecao" aria-label="Coleção ${esc(nome)}">${esc(nome.slice(0, meio))}<span class="banner-estrela" aria-hidden="true">✦</span>${esc(nome.slice(meio))}</${tag}>` : "";
+    const foto = b.imagem
+      ? `<img src="${esc(b.imagem)}" alt="${esc(b.sub || "Nova coleção MAVÉLIR")}" class="banner-foto" ${i ? 'loading="lazy"' : ""}>`
+      : `<div class="banner-foto banner-provisorio" aria-hidden="true"><span class="silhueta s1"></span><span class="silhueta s2"></span></div>`;
+    return `
+      <div class="banner-slide ${i === 0 ? "ativo" : ""}" role="group" aria-roledescription="slide" aria-label="${i + 1}" ${i ? 'aria-hidden="true"' : ""}>
+        <div class="banner-palco">${letras}${foto}</div>
+        <div class="banner-chamada">
+          ${b.sub ? `<p class="banner-sub">${esc(b.sub)}</p>` : ""}
+          ${linkHTML(b.link || "novidades", b.botao || "Ver coleção", "btn btn-escuro btn-pilula btn-dourado")}
+        </div>
+      </div>`;
+  }
+  function montarCarrossel(banner, lista, opc) {
+    const transicao = ["deslizar", "esmaecer", "zoom", "subir"].includes(opc.transicao) ? opc.transicao : "deslizar";
+    banner.classList.add("banner-carrossel");
+    banner.dataset.transicao = transicao;
+    banner.setAttribute("aria-roledescription", "carrossel");
+    banner.innerHTML = `
+      <div class="banner-trilho">${lista.map(slideHTML).join("")}</div>
+      ${opc.setas !== false ? `<button type="button" class="banner-seta anterior" data-banner-passo="-1" aria-label="Banner anterior">‹</button>
+      <button type="button" class="banner-seta proxima" data-banner-passo="1" aria-label="Próximo banner">›</button>` : ""}
+      <div class="banner-pontos">${lista.map((_, i) => `<button type="button" class="${i ? "" : "ativo"}" data-banner-ir="${i}" aria-label="Banner ${i + 1}"></button>`).join("")}</div>`;
+    const slides = [...banner.querySelectorAll(".banner-slide")];
+    const pontos = [...banner.querySelectorAll("[data-banner-ir]")];
+    let atual = 0, timer = null;
+    const tempo = Math.max(3, Number(opc.intervalo) || 6) * 1000;
+    const parado = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function ir(n, dir = 1) {
+      n = (n + slides.length) % slides.length;
+      if (n === atual) return;
+      banner.dataset.direcao = dir > 0 ? "frente" : "tras";
+      slides[atual].classList.remove("ativo");
+      slides[atual].classList.add("saindo");
+      slides[atual].setAttribute("aria-hidden", "true");
+      const antigo = slides[atual];
+      setTimeout(() => antigo.classList.remove("saindo"), 900);
+      slides[n].classList.add("ativo");
+      slides[n].removeAttribute("aria-hidden");
+      pontos.forEach((p, i) => p.classList.toggle("ativo", i === n));
+      atual = n;
+    }
+    const tocar = () => { if (parado) return; clearInterval(timer); timer = setInterval(() => ir(atual + 1, 1), tempo); };
+    banner.addEventListener("click", (e) => {
+      const passo = e.target.closest("[data-banner-passo]");
+      const ponto = e.target.closest("[data-banner-ir]");
+      if (passo) { ir(atual + Number(passo.dataset.bannerPasso), Number(passo.dataset.bannerPasso)); tocar(); }
+      if (ponto) { const n = Number(ponto.dataset.bannerIr); ir(n, n > atual ? 1 : -1); tocar(); }
+    });
+    banner.addEventListener("mouseenter", () => clearInterval(timer));
+    banner.addEventListener("mouseleave", tocar);
+    let x0 = null;
+    banner.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+    banner.addEventListener("touchend", (e) => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 40) { ir(atual + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); tocar(); }
+      x0 = null;
+    });
+    document.addEventListener("visibilitychange", () => (document.hidden ? clearInterval(timer) : tocar()));
+    tocar();
+  }
+
+  /* ---------- Seções da página inicial (ordem, ocultar, novas) ---------- */
+  function secaoNovaHTML(s) {
+    if (s.tipo === "texto") {
+      return `<section class="bloco-texto fundo-${s.fundo === "escuro" ? "escuro" : "claro"}">
+        ${s.sobretitulo ? `<p class="sobretitulo">${esc(s.sobretitulo)}</p>` : ""}
+        ${s.titulo ? `<h2 class="titulo-secao">${esc(s.titulo)}</h2>` : ""}
+        ${s.texto ? `<div class="bloco-texto-corpo">${LojaConfig.textoParaHTML(s.texto)}</div>` : ""}
+        ${s.botao ? linkHTML(s.link || "novidades", s.botao, "btn btn-escuro btn-pilula") : ""}
+      </section>`;
+    }
+    if (s.tipo === "banners3") {
+      const itens = (s.itens || []).filter((i) => i && (i.imagem || i.titulo));
+      if (!itens.length) return "";
+      return `<section class="bloco-banners3">
+        ${s.titulo ? `<h2 class="titulo-secao">${esc(s.titulo)}</h2>` : ""}
+        <div class="bloco-banners3-grade" style="--colunas:${itens.length}">${itens.map((i) => `
+          <a ${atributosLink(i.link || "novidades")} class="bloco-banners3-item">
+            ${i.imagem ? `<img src="${esc(i.imagem)}" alt="${esc(i.titulo || "")}" loading="lazy">` : `<span class="bloco-sem-foto"></span>`}
+            ${i.titulo ? `<span class="bloco-banners3-rotulo">${esc(i.titulo)}</span>` : ""}
+          </a>`).join("")}</div>
+      </section>`;
+    }
+    if (s.tipo === "colecao") {
+      return `<section class="destaques bloco-colecao" data-colecao="${esc(s.filtro || "novidades")}" data-limite="${Math.min(12, Math.max(2, Number(s.limite) || 4))}">
+        <div class="cabecalho-secao">
+          ${s.sobretitulo ? `<p class="sobretitulo">${esc(s.sobretitulo)}</p>` : ""}
+          <h2 class="titulo-secao">${esc(s.titulo || "Coleção")}</h2>
+        </div>
+        <div class="grade-produtos"></div>
+        <div class="bloco-colecao-ver">${linkHTML(s.filtro || "novidades", s.botao || "Ver todos", "btn btn-contorno-escuro btn-pilula")}</div>
+      </section>`;
+    }
+    if (s.tipo === "imagem") {
+      return `<section class="bloco-imagem">
+        <a ${atributosLink(s.link || "novidades")} class="bloco-imagem-caixa">
+          ${s.imagem ? `<img src="${esc(s.imagem)}" alt="${esc(s.titulo || "")}" loading="lazy">` : `<span class="bloco-sem-foto"></span>`}
+          <span class="bloco-imagem-texto">
+            ${s.titulo ? `<strong>${esc(s.titulo)}</strong>` : ""}
+            ${s.sub ? `<small>${esc(s.sub)}</small>` : ""}
+            ${s.botao ? `<span class="btn btn-escuro btn-pilula">${esc(s.botao)}</span>` : ""}
+          </span>
+        </a>
+      </section>`;
+    }
+    return "";
+  }
+
+  function aplicarSecoes(cfg) {
+    const main = q("main");
+    if (!main || !q("#inicio")) return;
+    const salvas = (cfg.inicio && cfg.inicio.secoes) || [];
+    const lista = LojaConfig.secoesInicio(cfg);
+    const fixas = Object.fromEntries(LojaConfig.SECOES_FIXAS.map((f) => [f.id, f]));
+    lista.forEach((s) => {
+      let el;
+      if (fixas[s.id]) el = q(fixas[s.id].seletor);
+      else {
+        const tmp = document.createElement("div");
+        tmp.innerHTML = secaoNovaHTML(s).trim();
+        el = tmp.firstElementChild;
+      }
+      if (!el) return;
+      el.dataset.secaoInicio = s.id;
+      if (s.visivel === false && !(fixas[s.id] && fixas[s.id].fixa)) el.dataset.desligado = "1";
+      else delete el.dataset.desligado;
+      if (s.animacao && s.animacao !== "nenhuma") el.classList.add("anima", `anima-${s.animacao}`);
+      if (salvas.length) main.appendChild(el); // reordena: cada uma vai para o fim, na ordem salva
+    });
+    ligarAnimacoes();
+  }
+
+  function ligarAnimacoes() {
+    const alvos = document.querySelectorAll(".anima:not(.anima-visto)");
+    if (!alvos.length) return;
+    if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      alvos.forEach((el) => el.classList.add("anima-visto"));
+      return;
+    }
+    const obs = new IntersectionObserver((itens) => itens.forEach((it) => {
+      if (it.isIntersecting) { it.target.classList.add("anima-visto"); obs.unobserve(it.target); }
+    }), { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+    alvos.forEach((el) => obs.observe(el));
   }
 
   function aplicarMenu(cfg) {
@@ -188,7 +345,9 @@
     caixa.hidden = !lista.length;
     if (!lista.length) return;
     caixa.querySelector("h2").textContent = cfg.destaques.titulo || "Destaques";
-    caixa.querySelector(".grade-produtos").innerHTML = lista.map((p) => `
+    caixa.querySelector(".grade-produtos").innerHTML = lista.map(cartaoSimples).join("");
+  }
+  const cartaoSimples = (p) => `
       <article class="produto ${esgotado(p) ? "produto-esgotado" : ""}" data-destaque="${p.id}" tabindex="0">
         <div class="produto-imagem">
           ${esgotado(p) ? `<span class="selo selo-esgotado">Esgotado</span>` : p.precoAntigo ? `<span class="selo selo-promo">-${Math.round((1 - p.preco / p.precoAntigo) * 100)}%</span>` : p.novo ? `<span class="selo">Novo</span>` : ""}
@@ -198,7 +357,20 @@
         <h3 class="produto-nome">${esc(p.nome)}</h3>
         <p class="produto-preco">${precoHTML(p)}</p>
         <p class="parcelas">${parcelasTexto(p.preco)}</p>
-      </article>`).join("");
+      </article>`;
+
+  // Seções "Coleção": produtos de uma categoria (novidades, promoções, vestidos…)
+  function aplicarColecoes() {
+    if (typeof PRODUTOS === "undefined") return;
+    document.querySelectorAll("[data-colecao]").forEach((sec) => {
+      const f = sec.dataset.colecao;
+      const lista = PRODUTOS.filter((p) => f === "todos" || (f === "novidades" ? p.novo : f === "promocoes" ? !!p.precoAntigo :
+        (f === "roupas" || f === "acessorios") ? p.grupo === f : p.categoria === f))
+        .sort((a, b) => (esgotado(a) ? 1 : 0) - (esgotado(b) ? 1 : 0))
+        .slice(0, Number(sec.dataset.limite) || 4);
+      sec.hidden = !lista.length;
+      sec.querySelector(".grade-produtos").innerHTML = lista.map(cartaoSimples).join("");
+    });
   }
   document.addEventListener("click", (e) => {
     const card = e.target.closest("[data-destaque]");
@@ -213,6 +385,7 @@
     if (!q("#inicio")) { aplicarTextosDeEnvio(cfg); return; }
     aplicarAvisos(cfg);
     aplicarBanner(cfg);
+    try { aplicarSecoes(cfg); } catch (e) { console.warn("Seções da página inicial", e); }
     aplicarMenu(cfg);
     aplicarRodape();
     aplicarTextosDeEnvio(cfg);
@@ -222,6 +395,6 @@
     if (m) abrirPagina(m[1]);
   };
   carregarPaginas(); // já começa a buscar os textos
-  window.aplicarDestaques = aplicarDestaques;
+  window.aplicarDestaques = () => { aplicarDestaques(); aplicarColecoes(); };
   window.abrirPagina = abrirPagina;
 })();

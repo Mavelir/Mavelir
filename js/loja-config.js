@@ -17,6 +17,12 @@ window.LojaConfig = (() => {
       { rotulo: "Nossa história", destino: "#sobre", visivel: true },
     ],
     destaques: { titulo: "Destaques da semana", ids: [] },
+    // Página inicial: banner (fixo ou carrossel) e ordem das seções.
+    // secoes vazio = ordem original do site.
+    inicio: {
+      banner: { modo: "fixo", transicao: "deslizar", intervalo: 6, setas: true },
+      secoes: [],
+    },
     frete: {
       gratisAcima: 299,
       fixo: 0,            // 0 = frete a combinar
@@ -158,17 +164,40 @@ window.LojaConfig = (() => {
     }).join("");
   }
 
-  // Banner que está valendo agora (respeita início e fim)
-  function bannerAtual(cfg = dados) {
+  // Banners que estão valendo agora (respeitam início e fim)
+  function bannersAtuais(cfg = dados) {
     const agora = Date.now();
-    return (cfg.banners || []).find((b) => b.ativo !== false &&
+    return (cfg.banners || []).filter((b) => b.ativo !== false &&
       (!b.inicio || new Date(b.inicio).getTime() <= agora) &&
-      (!b.fim || new Date(b.fim).getTime() > agora)) || null;
+      (!b.fim || new Date(b.fim).getTime() > agora));
+  }
+  const bannerAtual = (cfg = dados) => bannersAtuais(cfg)[0] || null;
+
+  /* ---------- Seções da página inicial ---------- */
+  // Seções que já existem no site (não podem ser apagadas, só escondidas)
+  const SECOES_FIXAS = [
+    { id: "apresentacao", nome: "Apresentação", seletor: ".apresentacao" },
+    { id: "vantagens", nome: "Vantagens (frete, parcelas…)", seletor: ".vantagens-barra" },
+    { id: "categorias", nome: "Compre por categoria", seletor: ".categorias" },
+    { id: "destaques", nome: "Destaques", seletor: "#destaques" },
+    { id: "loja", nome: "Vitrine de produtos", seletor: "#loja", fixa: true },
+    { id: "sobre", nome: "Nossa história", seletor: "#sobre" },
+    { id: "newsletter", nome: "Newsletter", seletor: ".newsletter" },
+  ];
+  // Lista completa na ordem salva (acrescenta no fim as que ainda não estavam salvas)
+  function secoesInicio(cfg = dados) {
+    const salvas = ((cfg.inicio && cfg.inicio.secoes) || []).filter((s) => s && (s.tipo || s.id));
+    const lista = salvas.length ? salvas.map((s) => ({ ...s })) : [];
+    for (const f of SECOES_FIXAS) {
+      if (!lista.some((s) => s.id === f.id)) lista.push({ id: f.id, tipo: f.id, visivel: true, animacao: "nenhuma" });
+    }
+    return lista.map((s) => ({ ...s, tipo: s.tipo || s.id }));
   }
 
   return {
     PADRAO, pronto, juntar, copia,
     get dados() { return dados; },
-    minimoFreteGratis, opcoesEntrega, ehLocal, textoParaHTML, faqParaHTML, bannerAtual, esc,
+    minimoFreteGratis, opcoesEntrega, ehLocal, textoParaHTML, faqParaHTML, bannerAtual, bannersAtuais, esc,
+    SECOES_FIXAS, secoesInicio,
   };
 })();
