@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=15">
-  <link rel="stylesheet" href="css/admin.css?v=15">
+  <link rel="stylesheet" href="css/style.css?v=17">
+  <link rel="stylesheet" href="css/admin.css?v=17">
 </head>
 <body class="painel">
 
@@ -159,6 +159,78 @@
             </label>
           </fieldset>
 
+          <fieldset class="form-chat-opcoes interno">
+            <legend>Dados internos para o Bling <small>(não aparecem no site)</small></legend>
+            <div class="form-produto-linha">
+              <label class="rotulo">Código (SKU)
+                <span class="campo-com-botao">
+                  <input class="campo" id="intSku" maxlength="40" placeholder="Ex.: VES-0001">
+                  <button class="btn-link" type="button" id="gerarSku">Gerar</button>
+                </span>
+                <small class="ajuda" id="ajudaSku">Se deixar vazio, é gerado ao salvar.</small>
+              </label>
+              <label class="rotulo">Peso com embalagem (g)
+                <input class="campo" id="intPeso" type="number" min="0" step="1" placeholder="Ex.: 450">
+              </label>
+              <label class="rotulo">Custo da peça (R$) <small>(opcional)</small>
+                <input class="campo" id="intCusto" type="text" inputmode="decimal" placeholder="Ex.: 98,50">
+              </label>
+            </div>
+            <div class="form-produto-linha">
+              <label class="rotulo">Embalagem: altura (cm)
+                <input class="campo" id="intAltura" type="number" min="0" step="0.1" placeholder="Ex.: 4">
+              </label>
+              <label class="rotulo">Largura (cm)
+                <input class="campo" id="intLargura" type="number" min="0" step="0.1" placeholder="Ex.: 25">
+              </label>
+              <label class="rotulo">Comprimento (cm)
+                <input class="campo" id="intComprimento" type="number" min="0" step="0.1" placeholder="Ex.: 32">
+              </label>
+            </div>
+
+            <div class="ncm-caixa">
+              <p class="ncm-titulo">NCM <small>(classificação fiscal; o painel sugere pela categoria, tecido e material)</small></p>
+              <div class="form-produto-linha" id="linhaTecido">
+                <label class="rotulo">Tipo de tecido
+                  <select class="campo" id="intTecido">
+                    <option value="">Escolha…</option>
+                    <option value="plano">Tecido plano (crepe, alfaiataria, linho, tricoline, cetim)</option>
+                    <option value="malha">Malha (estica: canelado, ribana, malha fria, tricô)</option>
+                  </select>
+                </label>
+                <label class="rotulo">Material que mais aparece na etiqueta
+                  <select class="campo" id="intMaterial"></select>
+                </label>
+                <label class="rotulo">Composição <small>(da etiqueta)</small>
+                  <input class="campo" id="intComposicao" maxlength="80" placeholder="Ex.: 95% viscose, 5% elastano">
+                </label>
+              </div>
+              <label class="rotulo">Opções de NCM para este produto
+                <select class="campo" id="intOpcoesNcm"></select>
+              </label>
+              <div class="form-produto-linha">
+                <label class="rotulo">NCM escolhido
+                  <input class="campo" id="intNcm" maxlength="10" placeholder="0000.00.00" inputmode="numeric">
+                </label>
+                <label class="rotulo">Origem
+                  <select class="campo" id="intOrigem">
+                    <option value="0">0 · Nacional</option>
+                    <option value="1">1 · Estrangeira (importação direta)</option>
+                    <option value="2">2 · Estrangeira (comprada no Brasil)</option>
+                  </select>
+                </label>
+                <label class="rotulo">GTIN / EAN <small>(código de barras, se tiver)</small>
+                  <input class="campo" id="intGtin" maxlength="14" inputmode="numeric" placeholder="Opcional">
+                </label>
+              </div>
+              <p class="ncm-aviso">A sugestão segue a tabela NCM, mas confirme com sua contadora antes de emitir notas: ela é quem responde pela classificação.</p>
+            </div>
+            <label class="rotulo">Observações internas
+              <input class="campo" id="intObs" maxlength="200" placeholder="Ex.: fornecedor, referência da fábrica">
+            </label>
+            <p class="ajuda" id="skuVariacoes"></p>
+          </fieldset>
+
           <fieldset class="form-chat-opcoes">
             <legend>Roupa na boneca do guia de medidas <small>(opcional)</small></legend>
             <p class="dica-roupa">O painel recorta a roupa da foto (sem fundo e sem a modelo) e veste a boneca do guia de medidas, que a cliente vê no site. Funciona melhor com foto de frente, corpo inteiro e fundo liso.</p>
@@ -295,10 +367,10 @@
     </div>
   </div>
 
-  <script src="js/produtos.js?v=15"></script>
-  <script src="js/supabase-config.js?v=15"></script>
+  <script src="js/produtos.js?v=17"></script>
+  <script src="js/supabase-config.js?v=17"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="js/guia-medidas.js?v=15"></script>
-  <script src="js/admin.js?v=15"></script>
+  <script src="js/guia-medidas.js?v=17"></script>
+  <script src="js/admin.js?v=17"></script>
 </body>
 </html>

@@ -399,6 +399,279 @@ const CATEGORIAS = [
   { v: "complementos", n: "Óculos, Lenços & Cintos", g: "acessorios" },
 ];
 const nomeCategoria = (v) => (CATEGORIAS.find((c) => c.v === v) || {}).n || v;
+
+/* --- Dados internos (Bling): SKU, peso, embalagem, NCM ---
+   Ficam na tabela produtos_internos, que só o admin consegue ler. */
+let internos = {};          // produto_id -> linha de produtos_internos
+let ncmManual = false;      // a pessoa digitou o NCM à mão: não sobrescrever com sugestão
+const PREFIXO_SKU = { vestidos: "VES", blusas: "BLU", "calcas-saias": "CAL", conjuntos: "CON", bolsas: "BOL", bijuterias: "BIJ", complementos: "ACE" };
+const MATERIAIS = {
+  roupas: [["algodao", "Algodão"], ["sintetico", "Sintético (poliéster, poliamida/nylon, elastano)"], ["artificial", "Artificial (viscose, modal, liocel/tencel, acetato)"], ["seda", "Seda"], ["la", "Lã"], ["outro", "Outro (linho e outros)"]],
+  bolsas: [["couro", "Couro natural ou reconstituído"], ["plastico", "Couro sintético / plástico (PU, PVC)"], ["textil", "Tecido (lona, palha têxtil, crochê)"], ["outro", "Outro (palha natural, madeira…)"]],
+  bijuterias: [["metal", "Metal comum (banho, folheado por galvanoplastia)"], ["metal-pv", "Metal comum folheado/chapeado de ouro ou prata (laminado)"], ["outro", "Outro (resina, pérola sintética, tecido)"]],
+};
+const n8 = (c) => c.replace(/\D/g, "");
+const fmtNcm = (c) => (c && c.length === 8 ? `${c.slice(0, 4)}.${c.slice(4, 6)}.${c.slice(6)}` : c || "");
+
+// Tipo de peça dentro da categoria (pelo nome do produto)
+function tipoPeca(categoria, nome) {
+  const t = (nome || "").toLowerCase();
+  if (categoria === "vestidos") return "vestido";
+  if (categoria === "calcas-saias") return /saia/.test(t) ? "saia" : /short|bermuda/.test(t) ? "short" : "calca";
+  if (categoria === "conjuntos") return /alfaiataria|tailleur|terninho|blazer/.test(t) ? "tailleur" : "conjunto";
+  if (categoria === "blusas") return /\bbody\b/.test(t) ? "body" : /camiseta|t-shirt|tshirt|regata|baby ?look/.test(t) ? "camiseta" : "blusa";
+  if (categoria === "complementos") return /[óo]culos/.test(t) ? "oculos" : /cinto/.test(t) ? "cinto" : /len[çc]o|echarpe|pa[sş]hmina|xale/.test(t) ? "lenco" : "complemento";
+  return categoria;
+}
+
+// [ncm, descrição, tecido, materiais]  (tecido: "malha" | "plano" | "" ; materiais: lista ou [] = qualquer)
+const NCM = {
+  vestido: [
+    ["62044400", "Vestido de tecido plano, de fibras artificiais (viscose, modal)", "plano", ["artificial"]],
+    ["62044300", "Vestido de tecido plano, de fibras sintéticas (poliéster)", "plano", ["sintetico"]],
+    ["62044200", "Vestido de tecido plano, de algodão", "plano", ["algodao"]],
+    ["62044100", "Vestido de tecido plano, de lã", "plano", ["la"]],
+    ["62044900", "Vestido de tecido plano, de outras matérias (seda, linho)", "plano", ["seda", "outro"]],
+    ["61044400", "Vestido de malha, de fibras artificiais (viscose, modal)", "malha", ["artificial"]],
+    ["61044300", "Vestido de malha, de fibras sintéticas", "malha", ["sintetico"]],
+    ["61044200", "Vestido de malha, de algodão", "malha", ["algodao"]],
+    ["61044100", "Vestido de malha, de lã", "malha", ["la"]],
+    ["61044900", "Vestido de malha, de outras matérias", "malha", ["seda", "outro"]],
+  ],
+  conjunto: [
+    ["62042900", "Conjunto de tecido plano, de outras matérias (viscose, linho, seda)", "plano", ["artificial", "seda", "outro"]],
+    ["62042300", "Conjunto de tecido plano, de fibras sintéticas", "plano", ["sintetico"]],
+    ["62042200", "Conjunto de tecido plano, de algodão", "plano", ["algodao"]],
+    ["62042100", "Conjunto de tecido plano, de lã", "plano", ["la"]],
+    ["61042900", "Conjunto de malha, de outras matérias (viscose, lã)", "malha", ["artificial", "seda", "la", "outro"]],
+    ["61042300", "Conjunto de malha, de fibras sintéticas", "malha", ["sintetico"]],
+    ["61042200", "Conjunto de malha, de algodão", "malha", ["algodao"]],
+    ["62041300", "Tailleur/terninho (blazer + calça ou saia do mesmo tecido), sintético", "plano", []],
+    ["62041900", "Tailleur/terninho, de outras matérias (viscose, linho)", "plano", []],
+  ],
+  tailleur: [
+    ["62041300", "Tailleur/terninho de tecido plano, de fibras sintéticas", "plano", ["sintetico"]],
+    ["62041200", "Tailleur/terninho de tecido plano, de algodão", "plano", ["algodao"]],
+    ["62041100", "Tailleur/terninho de tecido plano, de lã", "plano", ["la"]],
+    ["62041900", "Tailleur/terninho de tecido plano, de outras matérias (viscose, linho)", "plano", ["artificial", "seda", "outro"]],
+    ["61041300", "Tailleur/terninho de malha, de fibras sintéticas", "malha", ["sintetico"]],
+    ["61041900", "Tailleur/terninho de malha, de outras matérias", "malha", ["algodao", "artificial", "seda", "la", "outro"]],
+    ["62042900", "Conjunto de tecido plano (se não for tailleur), outras matérias", "plano", []],
+  ],
+  blusa: [
+    ["62064000", "Blusa/camisa de tecido plano, de fibras sintéticas ou artificiais", "plano", ["sintetico", "artificial"]],
+    ["62063000", "Blusa/camisa de tecido plano, de algodão", "plano", ["algodao"]],
+    ["62061000", "Blusa/camisa de tecido plano, de seda", "plano", ["seda"]],
+    ["62062000", "Blusa/camisa de tecido plano, de lã", "plano", ["la"]],
+    ["62069000", "Blusa/camisa de tecido plano, de outras matérias (linho)", "plano", ["outro"]],
+    ["61062000", "Blusa de malha, de fibras sintéticas ou artificiais", "malha", ["sintetico", "artificial"]],
+    ["61061000", "Blusa de malha, de algodão", "malha", ["algodao"]],
+    ["61069000", "Blusa de malha, de outras matérias", "malha", ["seda", "la", "outro"]],
+    ["61091000", "Camiseta/regata de malha, de algodão", "malha", []],
+    ["61143000", "Body de malha, de fibras sintéticas ou artificiais", "malha", []],
+  ],
+  body: [
+    ["61143000", "Body de malha, de fibras sintéticas ou artificiais", "malha", ["sintetico", "artificial"]],
+    ["61142000", "Body de malha, de algodão", "malha", ["algodao"]],
+    ["61149000", "Body de malha, de outras matérias", "malha", ["seda", "la", "outro"]],
+    ["62114300", "Body de tecido plano, de fibras sintéticas ou artificiais", "plano", ["sintetico", "artificial"]],
+    ["62114200", "Body de tecido plano, de algodão", "plano", ["algodao"]],
+    ["62114900", "Body de tecido plano, de outras matérias", "plano", ["seda", "la", "outro"]],
+  ],
+  camiseta: [
+    ["61091000", "Camiseta/regata de malha, de algodão", "malha", ["algodao"]],
+    ["61099000", "Camiseta/regata de malha, de outras matérias (viscose, poliéster)", "malha", ["sintetico", "artificial", "seda", "la", "outro"]],
+    ["62064000", "Blusa de tecido plano, de fibras sintéticas ou artificiais", "plano", []],
+  ],
+  calca: [
+    ["62046300", "Calça de tecido plano, de fibras sintéticas", "plano", ["sintetico"]],
+    ["62046200", "Calça de tecido plano, de algodão (inclui jeans)", "plano", ["algodao"]],
+    ["62046100", "Calça de tecido plano, de lã", "plano", ["la"]],
+    ["62046900", "Calça de tecido plano, de outras matérias (viscose, linho)", "plano", ["artificial", "seda", "outro"]],
+    ["61046300", "Calça de malha, de fibras sintéticas", "malha", ["sintetico"]],
+    ["61046200", "Calça de malha, de algodão", "malha", ["algodao"]],
+    ["61046900", "Calça de malha, de outras matérias (viscose)", "malha", ["artificial", "seda", "la", "outro"]],
+  ],
+  short: [
+    ["62046300", "Short/bermuda de tecido plano, de fibras sintéticas", "plano", ["sintetico"]],
+    ["62046200", "Short/bermuda de tecido plano, de algodão", "plano", ["algodao"]],
+    ["62046900", "Short/bermuda de tecido plano, de outras matérias", "plano", ["artificial", "seda", "la", "outro"]],
+    ["61046300", "Short/bermuda de malha, de fibras sintéticas", "malha", ["sintetico"]],
+    ["61046200", "Short/bermuda de malha, de algodão", "malha", ["algodao"]],
+    ["61046900", "Short/bermuda de malha, de outras matérias", "malha", ["artificial", "seda", "la", "outro"]],
+  ],
+  saia: [
+    ["62045300", "Saia de tecido plano, de fibras sintéticas (inclui plissada de poliéster)", "plano", ["sintetico"]],
+    ["62045200", "Saia de tecido plano, de algodão", "plano", ["algodao"]],
+    ["62045100", "Saia de tecido plano, de lã", "plano", ["la"]],
+    ["62045900", "Saia de tecido plano, de outras matérias (viscose, linho, seda)", "plano", ["artificial", "seda", "outro"]],
+    ["61045300", "Saia de malha, de fibras sintéticas", "malha", ["sintetico"]],
+    ["61045200", "Saia de malha, de algodão", "malha", ["algodao"]],
+    ["61045900", "Saia de malha, de outras matérias", "malha", ["artificial", "seda", "la", "outro"]],
+  ],
+  bolsas: [
+    ["42022100", "Bolsa com exterior de couro natural ou reconstituído", "", ["couro"]],
+    ["42022210", "Bolsa com exterior de plástico (couro sintético, PU, PVC)", "", ["plastico"]],
+    ["42022220", "Bolsa com exterior de matérias têxteis", "", ["textil"]],
+    ["42022900", "Bolsa de outras matérias", "", ["outro"]],
+  ],
+  bijuterias: [
+    ["71171900", "Bijuteria de metal comum (com ou sem banho/folheado)", "", ["metal"]],
+    ["71132000", "Joalheria de metal comum folheado ou chapeado de metal precioso", "", ["metal-pv"]],
+    ["71179000", "Bijuteria de outras matérias (resina, plástico, tecido)", "", ["outro"]],
+  ],
+  oculos: [["90041000", "Óculos de sol", "", []]],
+  cinto: [
+    ["42033000", "Cinto de couro natural ou reconstituído", "", []],
+    ["39262000", "Cinto de plástico (couro sintético)", "", []],
+    ["62171000", "Cinto de tecido (acessório de vestuário)", "", []],
+  ],
+  lenco: [
+    ["62141000", "Lenço/echarpe de seda", "", []],
+    ["62143000", "Lenço/echarpe de fibras sintéticas", "", []],
+    ["62144000", "Lenço/echarpe de fibras artificiais (viscose)", "", []],
+    ["62149000", "Lenço/echarpe de outras matérias (algodão, linho)", "", []],
+    ["61171000", "Xale/lenço de malha", "", []],
+  ],
+  complemento: [
+    ["90041000", "Óculos de sol", "", []],
+    ["42033000", "Cinto de couro", "", []],
+    ["62149000", "Lenço/echarpe de tecido", "", []],
+    ["65050090", "Chapéu/boné (de malha ou tecido)", "", []],
+  ],
+};
+
+function grupoMaterial(categoria) {
+  if (categoria === "bolsas") return "bolsas";
+  if (categoria === "bijuterias") return "bijuterias";
+  if (categoria === "complementos") return null;
+  return "roupas";
+}
+
+function atualizarNcm({ forcar = false } = {}) {
+  const f = $("#formProduto");
+  if (!f || f.hidden) return;
+  const cat = $("#campoCategoria").value, nome = f.nome.value;
+  const tipo = tipoPeca(cat, nome);
+  const grupo = grupoMaterial(cat);
+  // Materiais conforme a categoria
+  const selMat = $("#intMaterial"), atualMat = selMat.value;
+  const mats = grupo ? MATERIAIS[grupo] : [];
+  selMat.innerHTML = `<option value="">Escolha…</option>` + mats.map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
+  selMat.value = mats.some(([v]) => v === atualMat) ? atualMat : "";
+  const roupa = grupo === "roupas";
+  $("#intTecido").closest("label").hidden = !roupa;
+  selMat.closest("label").hidden = !grupo;
+  $("#intComposicao").closest("label").hidden = !roupa;
+
+  const tecido = roupa ? $("#intTecido").value : "";
+  const material = selMat.value;
+  const lista = NCM[tipo] || [];
+  // Melhor opção: bate tecido e material; senão, só o tecido; senão, a primeira
+  const pontos = (o) => (o[2] && tecido ? (o[2] === tecido ? 2 : -5) : 0) + (o[3].length && material ? (o[3].includes(material) ? 3 : -1) : 0);
+  const ordenada = [...lista].sort((a, b) => pontos(b) - pontos(a));
+  const melhor = ordenada[0];
+  const sel = $("#intOpcoesNcm");
+  sel.innerHTML = `<option value="">— escolha uma opção —</option>` + ordenada.map((o) =>
+    `<option value="${o[0]}">${fmtNcm(o[0])} · ${o[1]}${o === melhor && (tecido || material || !roupa) ? "  ← sugerido" : ""}</option>`).join("");
+  const atual = n8($("#intNcm").value);
+  if (melhor && (!ncmManual || forcar) && (tecido || material || !roupa || !atual)) {
+    $("#intNcm").value = fmtNcm(melhor[0]);
+  }
+  sel.value = lista.some((o) => o[0] === n8($("#intNcm").value)) ? n8($("#intNcm").value) : "";
+  atualizarSkuVariacoes();
+}
+
+function skuSugerido() {
+  const f = $("#formProduto");
+  const id = Number(f.id.value);
+  const pre = PREFIXO_SKU[$("#campoCategoria").value] || "PRD";
+  return id ? `${pre}-${String(id).padStart(4, "0")}` : "";
+}
+function atualizarSkuVariacoes() {
+  const sku = $("#intSku").value.trim() || skuSugerido();
+  const tams = [...$$("#listaTamanhos [data-t='tamanho']")].map((i) => i.value.trim()).filter(Boolean);
+  $("#skuVariacoes").textContent = sku && tams.length > 1
+    ? `Códigos das variações no Bling: ${tams.map((t) => `${sku}-${t}`).join(", ")}`
+    : "";
+  $("#ajudaSku").textContent = $("#intSku").value.trim() ? "" : skuSugerido() ? `Se deixar vazio, fica ${skuSugerido()}.` : "Se deixar vazio, é gerado ao salvar.";
+}
+
+function preencherInternos(p) {
+  const d = (p && internos[p.id]) || {};
+  $("#intSku").value = d.sku || "";
+  $("#intPeso").value = d.peso_g ?? "";
+  $("#intCusto").value = d.custo != null ? String(d.custo).replace(".", ",") : "";
+  $("#intAltura").value = d.altura_cm ?? "";
+  $("#intLargura").value = d.largura_cm ?? "";
+  $("#intComprimento").value = d.comprimento_cm ?? "";
+  $("#intTecido").value = d.tecido || "";
+  $("#intComposicao").value = d.composicao || "";
+  $("#intNcm").value = fmtNcm(d.ncm || "");
+  $("#intOrigem").value = String(d.origem ?? 0);
+  $("#intGtin").value = d.gtin || "";
+  $("#intObs").value = d.observacoes || "";
+  ncmManual = !!d.ncm;
+  atualizarNcm();
+  $("#intMaterial").value = d.material || "";
+  atualizarNcm();
+}
+
+function coletarInternos(produtoId) {
+  const num = (v) => (v === "" || v == null ? null : Number(String(v).replace(",", ".")));
+  const ncm = n8($("#intNcm").value);
+  return {
+    produto_id: produtoId,
+    sku: $("#intSku").value.trim() || null,
+    ncm: ncm || null,
+    tecido: $("#intTecido").value || null,
+    material: $("#intMaterial").value || null,
+    composicao: $("#intComposicao").value.trim() || null,
+    peso_g: num($("#intPeso").value) != null ? Math.round(num($("#intPeso").value)) : null,
+    altura_cm: num($("#intAltura").value),
+    largura_cm: num($("#intLargura").value),
+    comprimento_cm: num($("#intComprimento").value),
+    gtin: $("#intGtin").value.replace(/\D/g, "") || null,
+    origem: Number($("#intOrigem").value) || 0,
+    custo: num($("#intCusto").value),
+    observacoes: $("#intObs").value.trim() || null,
+    atualizado_em: new Date().toISOString(),
+  };
+}
+
+function validarInternos() {
+  const ncm = n8($("#intNcm").value);
+  if (ncm && ncm.length !== 8) return "O NCM precisa ter 8 números (ex.: 6204.44.00).";
+  const gtin = $("#intGtin").value.replace(/\D/g, "");
+  if (gtin && ![8, 12, 13, 14].includes(gtin.length)) return "O GTIN/EAN precisa ter 8, 12, 13 ou 14 números.";
+  return null;
+}
+
+async function salvarInternos(produto) {
+  const dados = coletarInternos(produto.id);
+  if (!dados.sku) dados.sku = `${PREFIXO_SKU[produto.categoria] || "PRD"}-${String(produto.id).padStart(4, "0")}`;
+  const { data, error } = await sb.from("produtos_internos").upsert(dados, { onConflict: "produto_id" }).select().single();
+  if (error) {
+    console.error(error);
+    toast(error.code === "23505" ? `O SKU "${dados.sku}" já é usado em outro produto. Troque e salve de novo.` : "Produto salvo, mas os dados internos não foram salvos: " + error.message);
+    return false;
+  }
+  internos[produto.id] = data;
+  return true;
+}
+
+$("#intNcm").addEventListener("input", () => { ncmManual = true; const v = n8($("#intNcm").value); $("#intOpcoesNcm").value = [...$("#intOpcoesNcm").options].some((o) => o.value === v) ? v : ""; });
+$("#intNcm").addEventListener("blur", () => { const v = n8($("#intNcm").value); if (v.length === 8) $("#intNcm").value = fmtNcm(v); });
+$("#intOpcoesNcm").addEventListener("change", (e) => { if (e.target.value) { $("#intNcm").value = fmtNcm(e.target.value); ncmManual = true; } });
+["#intTecido", "#intMaterial"].forEach((s) => $(s).addEventListener("change", () => { ncmManual = false; atualizarNcm(); }));
+$("#campoCategoria").addEventListener("change", () => atualizarNcm());
+$("#formProduto").nome.addEventListener("change", () => atualizarNcm());
+$("#intSku").addEventListener("input", atualizarSkuVariacoes);
+$("#listaTamanhos").addEventListener("input", atualizarSkuVariacoes);
+$("#gerarSku").addEventListener("click", () => {
+  $("#intSku").value = skuSugerido() || `${PREFIXO_SKU[$("#campoCategoria").value] || "PRD"}-${Date.now().toString().slice(-5)}`;
+  atualizarSkuVariacoes();
+});
 let produtos = [];
 let fotosForm = [];        // URLs das fotos do produto em edição, na ordem
 let fotosRemovidas = [];   // apagadas do armazenamento depois de salvar
@@ -416,6 +689,8 @@ async function carregarProdutos() {
   const { data, error } = await sb.from("produtos").select("*").order("ordem").order("id", { ascending: false });
   if (error) { console.error(error); toast("Erro ao carregar os produtos."); return; }
   produtos = data || [];
+  const { data: ints } = await sb.from("produtos_internos").select("*");
+  internos = Object.fromEntries((ints || []).map((x) => [x.produto_id, x]));
   renderizarProdutos();
 }
 
@@ -443,7 +718,7 @@ function renderizarProdutos() {
       const capa = (p.imagens || [])[0];
       return `<tr>
         <td><div class="foto-tabela" style="background:${esc(p.tom || "#d7b99f")}">${capa ? `<img src="${esc(capa)}" alt="" loading="lazy">` : ""}</div></td>
-        <td><strong>${esc(p.nome)}</strong><small>${esc(nomeCategoria(p.categoria))} · nº ${p.id}${p.novo ? " · Novo" : ""}${(p.cores || []).length ? ` · ${p.cores.length} cor${p.cores.length > 1 ? "es" : ""}` : ""}</small></td>
+        <td><strong>${esc(p.nome)}</strong><small>${esc(nomeCategoria(p.categoria))} · nº ${p.id}${internos[p.id] && internos[p.id].sku ? ` · ${esc(internos[p.id].sku)}` : ""}${internos[p.id] && internos[p.id].ncm ? "" : " · <span class=\"falta-ncm\">sem NCM</span>"}${p.novo ? " · Novo" : ""}${(p.cores || []).length ? ` · ${p.cores.length} cor${p.cores.length > 1 ? "es" : ""}` : ""}</small></td>
         <td class="num">${p.preco_antigo ? `<small class="riscado">${formatar(p.preco_antigo)}</small>` : ""}${formatar(p.preco)}</td>
         <td>${estoqueHTML(p)}</td>
         <td>${p.ativo ? `<span class="selo-sim">No site</span>` : `<span class="diferente">Pausado</span>`}</td>
@@ -866,6 +1141,7 @@ function abrirFormProduto(p = null) {
   fotosRemovidas = [];
   Object.keys(fotoOriginal).forEach((k) => delete fotoOriginal[k]);
   roupaForm = p && p.roupa_ilustrativa ? p.roupa_ilustrativa : null;
+  preencherInternos(p);
   renderizarFotos();
   statusRoupa("");
   $("#statusFotos").textContent = "JPG, PNG ou WEBP. Fotos grandes são reduzidas automaticamente.";
@@ -904,6 +1180,9 @@ $("#formProduto").addEventListener("submit", async (e) => {
   if (!(preco > 0)) return toast("Informe o preço.");
   const cat = CATEGORIAS.find((c) => c.v === f.categoria.value) || CATEGORIAS[0];
 
+  const erroInterno = validarInternos();
+  if (erroInterno) return toast(erroInterno);
+
   const dados = {
     nome: f.nome.value.trim(),
     preco,
@@ -929,6 +1208,14 @@ $("#formProduto").addEventListener("submit", async (e) => {
   const { data: salvo, error } = await consulta;
   $("#salvarProduto").disabled = false;
   if (error) { console.error(error); return toast("Não foi possível salvar: " + error.message); }
+  if (!(await salvarInternos(salvo))) {
+    // Produto salvo; o formulário fica aberto para corrigir o SKU
+    f.id.value = salvo.id;
+    const j = produtos.findIndex((x) => x.id === salvo.id);
+    if (j >= 0) produtos[j] = salvo; else produtos.unshift(salvo);
+    renderizarProdutos();
+    return;
+  }
 
   // Fotos tiradas do produto (e as originais das fotos ajustadas) saem do armazenamento
   Object.values(fotoOriginal).forEach((u) => { if (!fotosForm.includes(u)) fotosRemovidas.push(u); });
