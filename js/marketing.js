@@ -7,6 +7,8 @@
      início do checkout e compra.
    ========================================================= */
 window.Marketing = (() => {
+  // Na prévia do painel não conta visita nem liga pixel
+  if (new URLSearchParams(location.search).get("previa") === "1") return { origem: null, salvarOrigem() {}, evento() {}, pronto: Promise.resolve() };
   const CHAVE = "mavelir-origem";
   const DIAS = 30;
   const limpar = (v, max) => String(v || "").toLowerCase().replace(/[^a-z0-9_.-]/g, "").slice(0, max) || null;

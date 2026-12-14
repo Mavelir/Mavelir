@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=24">
-  <link rel="stylesheet" href="css/admin.css?v=28">
+  <link rel="stylesheet" href="css/admin.css?v=30">
 </head>
 <body class="painel">
 
@@ -120,6 +120,8 @@
       <section class="secao" data-secao="resumo">
         <h1>Visão geral</h1>
         <div class="cartoes" id="cartoesResumo"></div>
+        <h2>Métricas</h2>
+        <div id="metricasResumo"></div>
         <h2>Últimos pedidos</h2>
         <div class="tabela-caixa"><table class="tabela" id="tabelaUltimos"></table></div>
       </section>
@@ -382,7 +384,23 @@
       <section class="secao" data-secao="vitrine" hidden>
         <h1>Vitrine</h1>
         <p class="dica">Banner, barra de avisos, menu do topo, destaques e os textos das páginas. Tudo muda no site sem mexer em código.</p>
-        <div id="painelVitrine"></div>
+        <div class="vt-layout">
+          <div id="painelVitrine"></div>
+          <aside class="vt-previa" id="vtPrevia" aria-label="Prévia da loja">
+            <div class="vt-barra">
+              <b>Prévia</b>
+              <div class="vt-aparelhos" role="group" aria-label="Tamanho da tela">
+                <button type="button" class="ativo" data-vt-aparelho="computador" title="Computador"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg></button>
+                <button type="button" data-vt-aparelho="celular" title="Celular"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg></button>
+              </div>
+              <span class="vt-estado" id="vtEstado">ainda não salvo</span>
+              <button type="button" class="ff-link" data-vt-atualizar>Atualizar</button>
+              <button type="button" class="ff-link" data-vt-esconder title="Esconder a prévia">Esconder</button>
+            </div>
+            <div class="vt-tela" id="vtTela"><iframe id="vtFrame" title="Prévia da loja" loading="lazy"></iframe></div>
+          </aside>
+          <button type="button" class="btn btn-contorno-escuro btn-pequeno vt-mostrar" data-vt-mostrar hidden>Mostrar prévia</button>
+        </div>
       </section>
 
       <section class="secao" data-secao="frete" hidden>
@@ -682,15 +700,16 @@
 
   <script src="js/produtos.js?v=24"></script>
   <script src="js/supabase-config.js?v=24"></script>
-  <script src="js/loja-config.js?v=28"></script>
+  <script src="js/loja-config.js?v=30"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="js/guia-medidas.js?v=24"></script>
-  <script src="js/admin.js?v=24"></script>
+  <script src="js/admin.js?v=30"></script>
   <script src="js/admin-avaliacoes.js?v=24"></script>
   <script src="js/etiquetas.js?v=24"></script>
   <script src="js/admin-perfil.js?v=24"></script>
-  <script src="js/admin-config.js?v=29"></script>
+  <script src="js/admin-config.js?v=30"></script>
   <script src="js/admin-gastos.js?v=26"></script>
   <script src="js/admin-marketing.js?v=28"></script>
+  <script src="js/admin-metricas.js?v=30"></script>
 </body>
 </html>

@@ -139,6 +139,7 @@ function renderizarResumo() {
 
   $("#tabelaUltimos").innerHTML = linhasPedidos(pedidos.slice(0, 8), false);
   if (window.cardsGastosResumo) cardsGastosResumo();
+  if (window.metricasResumo) metricasResumo();
 }
 
 /* ---------- Pedidos ---------- */

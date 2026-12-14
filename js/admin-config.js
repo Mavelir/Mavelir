@@ -922,6 +922,99 @@
   ligarFrete();
   ligarConfig();
   window.abrirConfigLoja = abrir;
+
+  /* =========================================================
+     PRÉVIA DA VITRINE (ao lado do editor)
+     A loja abre num quadro com ?previa=1 e lê a configuração ainda
+     não salva do navegador. Nada vai para o site até "Salvar vitrine".
+     ========================================================= */
+  (() => {
+    const CHAVE = "mavelir-previa";
+    const LARGURA = { computador: 1280, celular: 390 };
+    let aparelho = "computador";
+    let espera = null;
+    let iniciada = false;
+    const frame = () => $("#vtFrame");
+
+    function ajustarEscala() {
+      const tela = $("#vtTela");
+      if (!tela || !frame()) return;
+      const largura = LARGURA[aparelho];
+      const escala = Math.min(1, tela.clientWidth / largura);
+      Object.assign(frame().style, {
+        width: `${largura}px`,
+        height: `${tela.clientHeight / escala}px`,
+        transform: `scale(${escala})`,
+      });
+      tela.dataset.aparelho = aparelho;
+    }
+
+    function atualizar(alterado = true) {
+      if (!carregado || !$("#formVitrine")) return;
+      try { lerVitrine(); localStorage.setItem(CHAVE, JSON.stringify(cfg)); } catch (e) { console.warn(e); return; }
+      $("#vtEstado").textContent = alterado ? "alterações ainda não salvas" : "igual ao site";
+      $("#vtEstado").classList.toggle("pendente", alterado);
+      const f = frame();
+      const url = `index.html?previa=1&t=${Date.now()}`;
+      // Recarrega mantendo a rolagem de onde a pessoa estava olhando
+      let rolagem = 0;
+      try { rolagem = f.contentWindow ? f.contentWindow.scrollY : 0; } catch { /* ainda carregando */ }
+      f.onload = () => {
+        try {
+          const w = f.contentWindow;
+          w.document.addEventListener("click", (ev) => { if (ev.target.closest("a[href]")) ev.preventDefault(); }, true);
+          setTimeout(() => w.scrollTo(0, rolagem), 350);
+        } catch { /* mesmo site: não deve falhar */ }
+      };
+      f.src = url;
+    }
+    const agendar = () => { clearTimeout(espera); espera = setTimeout(atualizar, 700); };
+
+    // Rola a prévia até a seção que está sendo editada
+    function irParaSecao(id) {
+      try {
+        const doc = frame().contentDocument;
+        const alvo = id === "banner" ? doc.querySelector("#inicio") : doc.querySelector(`[data-secao-inicio="${CSS.escape(id)}"]`);
+        if (alvo) alvo.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch { /* prévia carregando */ }
+    }
+
+    const painel = $("#painelVitrine");
+    painel.addEventListener("input", (e) => { if (e.target.closest("#formVitrine")) agendar(); });
+    painel.addEventListener("change", (e) => { if (e.target.closest("#formVitrine")) agendar(); });
+    painel.addEventListener("click", (e) => {
+      if (!e.target.closest("#formVitrine")) return;
+      const abrir = e.target.closest("[data-pi-abrir]");
+      if (abrir) { const id = abrir.closest("[data-sec]").dataset.sec; setTimeout(() => irParaSecao(id), 50); return; }
+      if (e.target.closest("button")) agendar(); // olho, setas, adicionar/remover seção, banners…
+    });
+    painel.addEventListener("drop", () => agendar());
+    painel.addEventListener("submit", (e) => {
+      if (e.target.id === "formVitrine") setTimeout(() => { $("#vtEstado").textContent = "salvo no site"; $("#vtEstado").classList.remove("pendente"); }, 1500);
+    });
+
+    document.addEventListener("click", (e) => {
+      let b;
+      if ((b = e.target.closest("[data-vt-aparelho]"))) {
+        aparelho = b.dataset.vtAparelho;
+        $$("[data-vt-aparelho]").forEach((x) => x.classList.toggle("ativo", x === b));
+        ajustarEscala();
+      }
+      if (e.target.closest("[data-vt-atualizar]")) atualizar();
+      if (e.target.closest("[data-vt-esconder]")) { $("#vtPrevia").hidden = true; $("[data-vt-mostrar]").hidden = false; $(".vt-layout").classList.add("sem-previa"); }
+      if (e.target.closest("[data-vt-mostrar]")) { $("#vtPrevia").hidden = false; $("[data-vt-mostrar]").hidden = true; $(".vt-layout").classList.remove("sem-previa"); ajustarEscala(); }
+    });
+    new ResizeObserver(ajustarEscala).observe($("#vtTela"));
+
+    // Primeira vez que abre a Vitrine: carrega a prévia
+    $$(".lateral-item[data-secao=vitrine]").forEach((b) => b.addEventListener("click", () => {
+      const tentar = (n = 0) => {
+        if (carregado && $("#formVitrine")) { ajustarEscala(); if (!iniciada) { iniciada = true; atualizar(false); } }
+        else if (n < 40) setTimeout(() => tentar(n + 1), 150);
+      };
+      tentar();
+    }));
+  })();
   // Outras telas (Marketing) leem e salvam uma parte da configuração sem perder o resto
   window.ConfigLoja = {
     async obter() { if (!carregado && !(await carregar())) return null; return cfg; },

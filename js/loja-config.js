@@ -77,7 +77,15 @@ window.LojaConfig = (() => {
     CONFIG.parcelasMax = Math.min(12, Math.max(CONFIG.parcelasSemJuros, Number(dados.pagamento.parcelasMax) || 12));
   }
 
+  // Prévia do painel: usa a configuração ainda não salva (só neste navegador)
+  const previa = new URLSearchParams(location.search).get("previa") === "1";
   const pronto = (async () => {
+    if (previa) {
+      try {
+        const salvo = JSON.parse(localStorage.getItem("mavelir-previa") || "null");
+        if (salvo) { dados = juntar(copia(PADRAO), salvo); aplicarNoConfig(); return dados; }
+      } catch { /* sem prévia: segue com o site */ }
+    }
     if (!window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) return dados;
     try {
       const r = await fetch(`${SUPABASE_URL}/rest/v1/loja_config?select=dados&id=eq.1`, {
