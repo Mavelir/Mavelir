@@ -447,7 +447,7 @@ function iniciar() {
 
   // Links de contato
   const whatsGeral = linkWhats("Olá, MAVÉLIR! Gostaria de mais informações.");
-  ["#linkWhats", "#iconeWhats", "#whatsFlutuante"].forEach((sel) => ($(sel).href = whatsGeral));
+  ["#linkWhats", "#whatsFlutuante"].forEach((sel) => ($(sel).href = whatsGeral));
   $("#linkInsta").href = CONFIG.instagram;
   $("#textoEmail").textContent = CONFIG.email;
   $("#ano").textContent = new Date().getFullYear();
