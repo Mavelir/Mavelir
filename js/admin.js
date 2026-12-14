@@ -107,6 +107,7 @@ async function carregarTudo() {
   carregarProdutos();
   renderizarCupons();
   renderizarChat();
+  if (typeof carregarAvaliacoes === "function") carregarAvaliacoes();
 }
 
 /* ---------- Navegação ---------- */

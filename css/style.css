@@ -1307,3 +1307,74 @@ body.vendo-produto .modal-info h3 { font-size: 2.5rem; }
 .guia-boneca .guia-nome { font: 500 23px "Cormorant Garamond", Georgia, serif; fill: #4a1626; stroke: none; }
 .guia-boneca .guia-valor { font: 500 14px "Montserrat", sans-serif; fill: #24151A; stroke: none; }
 .preview-roupa .guia-pele { fill: #f3e6da; stroke: #4a1626; }
+
+/* ---------- Avaliações de clientes ---------- */
+.avaliacoes { grid-column: 1 / -1; padding: 36px 0 8px; border-top: 1px solid var(--borda); margin-top: 18px; }
+#modalProduto:not(.visivel) .avaliacoes, body:not(.vendo-produto) .avaliacoes { display: none; }
+.av-topo { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.av-titulo { font-family: var(--fonte-titulo); font-weight: 500; font-size: 2rem; color: var(--marsala); }
+.av-botao { padding: 12px 22px; }
+.av-carregando, .av-vazio { color: var(--texto-suave); font-size: 0.9rem; max-width: 620px; line-height: 1.6; }
+.av-resumo { display: flex; align-items: center; gap: 16px; padding: 16px 20px; background: #fbf4ec; border-radius: 12px; margin-bottom: 8px; }
+.av-media { font-family: var(--fonte-titulo); font-size: 2.6rem; font-weight: 500; color: var(--marsala); line-height: 1; }
+.av-resumo p { font-size: 0.8rem; color: var(--texto-suave); margin-top: 4px; }
+.estrelas { position: relative; display: inline-block; color: #e3d6c8; letter-spacing: 2px; font-size: 0.95rem; line-height: 1; }
+.estrelas.grande { font-size: 1.3rem; }
+.estrelas-cheias { position: absolute; inset: 0 auto 0 0; overflow: hidden; white-space: nowrap; color: #c9952f; }
+.av-lista { list-style: none; display: grid; }
+.av-item { padding: 20px 0; border-bottom: 1px solid var(--borda); }
+.av-cabeca { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.av-nome { font-weight: 600; font-size: 0.88rem; }
+.av-selo { font-size: 0.68rem; color: #3f7a4a; background: #edf5ee; padding: 2px 8px; border-radius: 999px; }
+.av-data { font-size: 0.72rem; color: var(--texto-suave); margin-left: auto; }
+.av-perfil { font-size: 0.8rem; color: var(--texto-suave); margin-top: 8px; }
+.av-perfil b { color: var(--marsala); }
+.av-caimento { display: inline-block; margin-top: 8px; font-size: 0.7rem; padding: 3px 10px; border-radius: 999px; background: #f4ece4; color: var(--marsala); }
+.av-caimento.av-certo { background: #edf5ee; color: #3f7a4a; }
+.av-texto { margin-top: 10px; font-size: 0.9rem; line-height: 1.65; white-space: pre-line; }
+.av-midias { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.av-midia { position: relative; width: 84px; height: 106px; padding: 0; border: 0; border-radius: 8px; overflow: hidden; cursor: zoom-in; background: #eee; }
+.av-midia img, .av-midia video, .av-previa img, .av-previa video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.av-play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 1.4rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); pointer-events: none; }
+.av-visor { position: fixed; inset: 0; z-index: 300; background: rgba(20, 10, 14, 0.88); display: grid; place-items: center; padding: 24px; }
+.av-visor img, .av-visor video { max-width: 100%; max-height: 88vh; border-radius: 8px; }
+.av-visor-fechar { position: absolute; top: 14px; right: 18px; font-size: 2rem; line-height: 1; color: #fff; background: none; border: 0; cursor: pointer; }
+.av-visor-fechar.escuro { color: var(--marsala); top: 10px; right: 14px; }
+
+/* Formulário de avaliação */
+.av-modal-fundo { position: fixed; inset: 0; z-index: 250; background: rgba(36, 21, 26, 0.55); display: grid; place-items: center; padding: 16px; }
+.av-modal { position: relative; width: min(560px, 100%); max-height: 92vh; overflow: auto; background: var(--creme); border-radius: 14px; padding: 28px 26px 22px; display: grid; gap: 14px; box-shadow: var(--sombra); }
+.av-modal h3 { font-family: var(--fonte-titulo); font-weight: 500; font-size: 1.7rem; color: var(--marsala); margin-top: -8px; }
+.av-modal label { display: grid; gap: 6px; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--marsala); }
+.av-modal label small { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--texto-suave); }
+.av-modal input:not([type=radio]):not([type=file]), .av-modal select, .av-modal textarea {
+  width: 100%; padding: 11px 13px; border: 1px solid var(--borda); border-radius: 8px; background: #fff; font: inherit; font-size: 0.9rem; text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--texto);
+}
+.av-linha { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.av-modal fieldset { border: 0; padding: 0; }
+.av-modal legend { font-size: 0.74rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--marsala); margin-bottom: 6px; }
+.av-notas { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 2px; }
+.av-notas legend { width: 100%; }
+.av-notas input { position: absolute; opacity: 0; pointer-events: none; }
+.av-notas label { font-size: 2rem; color: #e3d6c8; cursor: pointer; text-transform: none; letter-spacing: 0; transition: color 0.15s; display: inline; }
+.av-notas input:checked ~ label, .av-notas label:hover, .av-notas label:hover ~ label { color: #c9952f; }
+.av-caimentos { display: flex; flex-wrap: wrap; gap: 8px; }
+.av-caimentos legend { width: 100%; }
+.av-caimentos label { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--borda); border-radius: 999px; background: #fff; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--texto); font-size: 0.82rem; cursor: pointer; }
+.av-caimentos label:has(input:checked) { border-color: var(--marsala); color: var(--marsala); font-weight: 600; }
+.av-arquivos input { font-size: 0.8rem; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.av-previas { display: flex; gap: 8px; flex-wrap: wrap; }
+.av-previas:empty { display: none; }
+.av-previa { position: relative; width: 70px; height: 88px; border-radius: 8px; overflow: hidden; background: #eee; }
+.av-previa button { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); color: var(--marsala); cursor: pointer; line-height: 1; }
+.av-erro { color: #b4543a; font-size: 0.8rem; min-height: 1em; }
+.av-erro:empty { display: none; }
+.av-nota-rodape { font-size: 0.74rem; color: var(--texto-suave); text-align: center; }
+@media (max-width: 760px) {
+  .avaliacoes { padding: 28px 22px 8px; }
+  .av-data { margin-left: 0; width: 100%; }
+}
+.avaliacoes { width: min(1180px, 92vw); margin: 0 auto 72px; grid-column: auto; }
+body:not(.vendo-produto) .avaliacoes { display: none; }
+body.vendo-produto #modalProduto { margin-bottom: 24px; }
+@media (max-width: 760px) { .avaliacoes { width: 100%; margin-bottom: 48px; } }

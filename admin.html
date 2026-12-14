@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=17">
-  <link rel="stylesheet" href="css/admin.css?v=17">
+  <link rel="stylesheet" href="css/style.css?v=18">
+  <link rel="stylesheet" href="css/admin.css?v=18">
 </head>
 <body class="painel">
 
@@ -35,6 +35,7 @@
         <button class="lateral-item" data-secao="pedidos">Pedidos</button>
         <button class="lateral-item" data-secao="clientes">Clientes</button>
         <button class="lateral-item" data-secao="produtos">Produtos</button>
+        <button class="lateral-item" data-secao="avaliacoes">Avaliações <span class="contador-lateral" id="contAvaliacoes" hidden></span></button>
         <button class="lateral-item" data-secao="cupons">Cupons</button>
         <button class="lateral-item" data-secao="chat">Vélir Chat</button>
       </nav>
@@ -261,6 +262,17 @@
       </section>
 
       <!-- Cupons -->
+      <section class="secao" data-secao="avaliacoes" hidden>
+        <h1>Avaliações</h1>
+        <p class="dica">Só quem comprou o produto consegue avaliar. Cada avaliação só aparece no site depois que você aprovar aqui. Recusar esconde a avaliação, e Excluir apaga de vez (com as fotos e vídeos).</p>
+        <div class="filtro-avaliacoes" id="filtroAvaliacoes">
+          <button class="chip ativo" data-status="pendente">Pendentes</button>
+          <button class="chip" data-status="aprovada">Aprovadas</button>
+          <button class="chip" data-status="recusada">Recusadas</button>
+        </div>
+        <ul class="lista-avaliacoes" id="listaAvaliacoes"></ul>
+      </section>
+
       <section class="secao" data-secao="cupons" hidden>
         <h1>Cupons</h1>
         <p class="dica">Cupons marcados como "Aparece para as clientes" ficam em "Minha conta → Cupons". Os outros são secretos: só funcionam para quem souber o código (bom para influenciadoras e campanhas).</p>
@@ -367,10 +379,11 @@
     </div>
   </div>
 
-  <script src="js/produtos.js?v=17"></script>
-  <script src="js/supabase-config.js?v=17"></script>
+  <script src="js/produtos.js?v=18"></script>
+  <script src="js/supabase-config.js?v=18"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="js/guia-medidas.js?v=17"></script>
-  <script src="js/admin.js?v=17"></script>
+  <script src="js/guia-medidas.js?v=18"></script>
+  <script src="js/admin.js?v=18"></script>
+  <script src="js/admin-avaliacoes.js?v=18"></script>
 </body>
 </html>

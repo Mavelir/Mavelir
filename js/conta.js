@@ -643,6 +643,10 @@ const Conta = (() => {
     registrarWhatsapp,
     logada: () => !!usuario,
     abrir: (tela) => abrir(tela),
+    // Usados pelas avaliações de produto
+    cliente: () => sb,
+    usuarioId: () => usuario?.id || null,
+    nomeCliente: () => perfil?.nome || "",
     token: async () => (await sb.auth.getSession()).data.session?.access_token || null,
     // Pedidos mais recentes da cliente logada (usado pelo Vélir Chat)
     meusPedidos: async () => {

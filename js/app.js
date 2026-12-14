@@ -203,6 +203,7 @@ function abrirProduto(id, historico = true) {
     GuiaMedidas.definirRoupa(p.roupaIlustrativa);
     GuiaMedidas.mostrarTamanho(tamanhoEscolhido || "M", false);
   }
+  if (window.Avaliacoes) Avaliacoes.mostrar(p);
   $("#linkMedidas").style.display = p.grupo === "roupas" ? "" : "none";
   $("#modalTamanhos").innerHTML = p.tamanhos.map((t) => {
     const qtd = qtdEstoque(p, t);
@@ -633,6 +634,8 @@ function abrirProdutoDoEndereco() {
   const pagina = $("#modalProduto");
   $("main").after(pagina);
   if (window.GuiaMedidas && $("#guiaBoneca")) GuiaMedidas.montar($("#guiaBoneca"));
+  // Avaliações logo abaixo da página do produto (fora da área da foto fixa)
+  if ($("#avaliacoes")) pagina.after($("#avaliacoes"));
   pagina.removeAttribute("aria-modal");
   pagina.setAttribute("role", "region");
   $("#fecharModal").hidden = true;
