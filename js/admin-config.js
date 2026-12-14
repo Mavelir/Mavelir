@@ -847,7 +847,7 @@
             <label>Parcelas sem juros (máximo)<input class="campo" name="parcelasSemJuros" type="number" min="1" max="12" step="1" value="${num(p.parcelasSemJuros, 1)}"></label>
             <label>Parcela mínima (R$)<input class="campo" name="parcelaMinima" type="number" min="1" step="0.01" value="${num(p.parcelaMinima, 1)}"></label>
             <label>Desconto no Pix (%)<input class="campo" name="descontoPix" type="number" min="0" max="50" step="0.5" value="${num(p.descontoPix)}"><small>0 = sem desconto. Vale sobre os produtos (depois do cupom).</small></label>
-            <label class="cfg-check largo"><input type="checkbox" name="mostrarJuros" ${caixa(p.mostrarJuros)}> Mostrar juros no parcelamento <small>Libera parcelas com juros no cartão, além das sem juros. Os juros são os do Mercado Pago e aparecem para a cliente antes de pagar.</small></label>
+            <label class="cfg-check largo"><input type="checkbox" name="mostrarJuros" ${caixa(p.mostrarJuros)}> Mostrar juros no parcelamento <small>Libera parcelas com juros no cartão, além das sem juros. Os juros são os do Mercado Pago e aparecem para a cliente antes de pagar. <b>Só ligue depois de republicar a função "pagamentos" no Supabase</b>; sem isso, a cobrança fica limitada às parcelas sem juros.</small></label>
             <label>Parcelas no total, com juros (máximo)<input class="campo" name="parcelasMax" type="number" min="1" max="12" step="1" value="${num(p.parcelasMax, 12)}"></label>
           </div>
           <div class="cfg-cofre">
