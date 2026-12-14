@@ -250,6 +250,7 @@ function abrirDetalhe(id) {
     <div class="detalhe-acoes">
       ${whats ? `<a class="btn btn-escuro" href="${whats}" target="_blank" rel="noopener">Falar no WhatsApp</a>` : ""}
       ${p.recibo_url ? `<a class="btn btn-contorno-escuro" href="${esc(p.recibo_url)}" target="_blank" rel="noopener">Ver recibo</a>` : ""}
+      <button class="btn btn-excluir" type="button" data-excluir-pedido="${p.id}">Excluir pedido</button>
     </div>`;
   $("#modalDetalhe").classList.add("visivel");
   $("#fundoEscuro").classList.add("visivel");
@@ -284,6 +285,31 @@ function fecharDetalhe() {
 $("#fecharDetalhe").addEventListener("click", fecharDetalhe);
 $("#fundoEscuro").addEventListener("click", fecharDetalhe);
 document.addEventListener("keydown", (e) => e.key === "Escape" && fecharDetalhe());
+
+// Excluir pedido (pelo botão dentro do detalhe). Os itens são apagados junto.
+$("#conteudoDetalhe").addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-excluir-pedido]");
+  if (!btn) return;
+  const id = Number(btn.dataset.excluirPedido);
+  const p = pedidos.find((x) => x.id === id);
+  if (!p) return;
+  const aviso = PAGOS.includes(p.status)
+    ? `\n\nAtenção: este pedido já foi PAGO. Excluir aqui não devolve o dinheiro da cliente nem cancela no Mercado Pago.`
+    : "";
+  if (!confirm(`Excluir o pedido ${p.codigo} de ${p.nome_cliente || "cliente"}?${aviso}\n\nIsso não pode ser desfeito.`)) return;
+  btn.disabled = true;
+  const { data: apagados, error } = await sb.from("pedidos").delete().eq("id", id).select("id");
+  if (error || !apagados?.length) {
+    btn.disabled = false;
+    toast("Não foi possível excluir o pedido.");
+    return;
+  }
+  pedidos = pedidos.filter((x) => x.id !== id);
+  fecharDetalhe();
+  renderizarResumo();
+  renderizarPedidos();
+  toast(`Pedido ${p.codigo} excluído.`);
+});
 
 /* ---------- Clientes ---------- */
 function clientesFiltradas() {

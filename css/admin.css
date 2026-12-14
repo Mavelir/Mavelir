@@ -131,3 +131,13 @@
 #tabelaChat td:nth-child(3) { min-width: 260px; }
 #tabelaChat td:nth-child(4) { min-width: 180px; }
 #tabelaChat td small { display: block; margin-top: 3px; }
+
+/* Botão de excluir pedido */
+.btn-excluir {
+  margin-left: auto;
+  background: transparent;
+  color: #a3243b;
+  border: 1px solid rgba(163, 36, 59, 0.45);
+}
+.btn-excluir:hover { background: #a3243b; color: #fff; border-color: #a3243b; }
+.btn-excluir:disabled { opacity: 0.5; cursor: wait; }
