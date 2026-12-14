@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=10">
-  <link rel="stylesheet" href="css/admin.css?v=10">
+  <link rel="stylesheet" href="css/style.css?v=11">
+  <link rel="stylesheet" href="css/admin.css?v=11">
 </head>
 <body class="painel">
 
@@ -94,10 +94,81 @@
       <!-- Produtos -->
       <section class="secao" data-secao="produtos" hidden>
         <h1>Produtos</h1>
-        <p class="dica">Os preços cobrados no pagamento são os que estão no banco de dados. Sempre que mudar preços ou adicionar produtos em <code>js/produtos.js</code>, clique em sincronizar.</p>
+        <p class="dica">Tudo o que você muda aqui aparece no site na hora (a cliente vê ao abrir ou recarregar a página).
+          O <b>estoque</b> baixa sozinho quando um pedido é marcado como <b>pago</b> e volta se um pedido pago for <b>cancelado</b>. Tamanho com estoque 0 aparece como esgotado.</p>
+
         <div class="barra">
-          <button class="btn btn-escuro" id="sincronizar">Sincronizar produtos do site</button>
+          <button class="btn btn-escuro" type="button" id="novoProduto">+ Novo produto</button>
+          <input class="campo" id="buscaProdutos" type="search" placeholder="Buscar produto">
+          <select class="campo" id="filtroCategoria"><option value="">Todas as categorias</option></select>
         </div>
+
+        <form class="form-chat form-produto" id="formProduto" hidden>
+          <h2 id="formProdutoTitulo">Novo produto</h2>
+          <input type="hidden" name="id">
+          <label>Nome do produto
+            <input class="campo" name="nome" required maxlength="80" placeholder="Ex.: Vestido Midi Lírio">
+          </label>
+          <div class="form-produto-linha">
+            <label>Preço (R$)
+              <input class="campo" name="preco" type="number" min="0.01" step="0.01" required placeholder="189,90">
+            </label>
+            <label>Preço antigo <small>(só se estiver em promoção)</small>
+              <input class="campo" name="preco_antigo" type="number" min="0" step="0.01" placeholder="Ex.: 229,90">
+            </label>
+            <label>Categoria
+              <select class="campo" name="categoria" id="campoCategoria" required></select>
+            </label>
+            <label>Ordem <small>(menor aparece primeiro)</small>
+              <input class="campo" name="ordem" type="number" min="0" max="9999" step="1" value="100">
+            </label>
+          </div>
+          <label>Descrição
+            <textarea class="campo" name="descricao" rows="4" maxlength="2000" placeholder="Tecido, caimento, ocasiões de uso…"></textarea>
+          </label>
+          <label>Medidas da peça <small>(opcional — aparece na página do produto)</small>
+            <textarea class="campo" name="medidas" rows="3" maxlength="1000" placeholder="Ex.: Busto 88 cm · Cintura 70 cm · Comprimento 112 cm (tamanho M)"></textarea>
+          </label>
+
+          <fieldset class="form-chat-opcoes">
+            <legend>Tamanhos e quantidade em estoque</legend>
+            <div class="atalhos">
+              <span>Preencher:</span>
+              <button type="button" class="btn-atalho" data-tams="PP,P,M,G,GG">PP ao GG</button>
+              <button type="button" class="btn-atalho" data-tams="P,M,G">P, M, G</button>
+              <button type="button" class="btn-atalho" data-tams="36,38,40,42,44">36 ao 44</button>
+              <button type="button" class="btn-atalho" data-tams="Único">Tamanho único</button>
+            </div>
+            <div id="listaTamanhos" class="lista-linhas"></div>
+            <button type="button" class="btn-adicionar-linha" id="addTamanho">+ Adicionar tamanho</button>
+          </fieldset>
+
+          <fieldset class="form-chat-opcoes">
+            <legend>Cores <small>(opcional)</small></legend>
+            <div id="listaCores" class="lista-linhas"></div>
+            <button type="button" class="btn-adicionar-linha" id="addCor">+ Adicionar cor</button>
+          </fieldset>
+
+          <fieldset class="form-chat-opcoes">
+            <legend>Fotos <small>(a primeira é a capa; use as setas para mudar a ordem)</small></legend>
+            <div id="listaFotos" class="lista-fotos"></div>
+            <label class="enviar-fotos">
+              <input type="file" id="arquivoFotos" accept="image/jpeg,image/png,image/webp" multiple hidden>
+              <span class="btn btn-claro">+ Adicionar fotos</span>
+              <small id="statusFotos">JPG, PNG ou WEBP. Fotos grandes são reduzidas automaticamente.</small>
+            </label>
+          </fieldset>
+
+          <div class="form-produto-caixas">
+            <label class="caixa"><input type="checkbox" name="novo"> Mostrar selo "Novo"</label>
+            <label class="caixa"><input type="checkbox" name="ativo" checked> Aparece no site</label>
+          </div>
+          <div class="form-chat-acoes">
+            <button class="btn btn-escuro" type="submit" id="salvarProduto">Salvar produto</button>
+            <button class="btn btn-claro" type="button" id="cancelarProduto">Cancelar</button>
+          </div>
+        </form>
+
         <div class="tabela-caixa"><table class="tabela" id="tabelaProdutos"></table></div>
       </section>
 
@@ -183,9 +254,9 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="js/produtos.js?v=10"></script>
-  <script src="js/supabase-config.js?v=10"></script>
+  <script src="js/produtos.js?v=11"></script>
+  <script src="js/supabase-config.js?v=11"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="js/admin.js?v=10"></script>
+  <script src="js/admin.js?v=11"></script>
 </body>
 </html>

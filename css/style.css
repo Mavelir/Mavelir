@@ -1181,3 +1181,31 @@ img { max-width: 100%; display: block; }
   .vantagem { justify-content: flex-start; }
   .vantagem svg { width: 26px; height: 26px; }
 }
+
+/* ---------- Produtos vindos do painel: esgotado, fotos, cores, medidas ---------- */
+.selo-esgotado { background: #4a3a3f; color: #f7f4ef; }
+.produto-esgotado .produto-imagem > img:not(.imagem-hover),
+.produto-esgotado .marcador { filter: grayscale(0.6); opacity: 0.7; }
+.tam-rapido:disabled { opacity: 0.35; text-decoration: line-through; cursor: not-allowed; }
+.produto-imagem .imagem-hover {
+  position: absolute; inset: 0;
+  opacity: 0; transition: opacity 0.4s;
+}
+.produto:hover .produto-imagem .imagem-hover { opacity: 1; }
+
+.tamanho:disabled { opacity: 0.38; text-decoration: line-through; cursor: not-allowed; }
+.modal-botoes .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.modal-imagem { overflow: hidden; max-height: calc(100vh - 56px); }
+.modal-imagem #fotoPrincipal { width: 100%; height: 100%; object-fit: cover; }
+.miniaturas { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 6px; padding: 10px; background: linear-gradient(transparent, rgba(36, 21, 26, 0.35)); overflow-x: auto; }
+.miniatura { width: 54px; height: 68px; flex-shrink: 0; padding: 0; border: 1.5px solid transparent; border-radius: 6px; overflow: hidden; opacity: 0.7; cursor: pointer; }
+.miniatura img { width: 100%; height: 100%; object-fit: cover; }
+.miniatura.ativa { border-color: var(--marsala); opacity: 1; }
+
+.modal-extra { margin-bottom: 20px; }
+.modal-extra .rotulo { margin-bottom: 8px; }
+.cores { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.cor { display: inline-flex; align-items: center; gap: 7px; font-size: 0.82rem; color: var(--texto); }
+.cor-bolinha { width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(36, 21, 26, 0.18); box-shadow: inset 0 0 0 2px #fff; }
+.medidas-texto { font-size: 0.86rem; color: var(--texto-suave); white-space: pre-line; line-height: 1.6; }

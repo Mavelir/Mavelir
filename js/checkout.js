@@ -691,6 +691,7 @@ function mostrarToast(texto) {
 
 /* ---------- Início ---------- */
 async function iniciar() {
+  if (window.catalogoPronto) await window.catalogoPronto;
   carregarSacola();
   const cupomNaUrl = new URLSearchParams(location.search).get("cupom");
   if (cupomNaUrl) localStorage.setItem("mavelir-cupom", cupomNaUrl.trim().toUpperCase().slice(0, 30));

@@ -1,7 +1,8 @@
 /* =========================================================
    MAVÉLIR — Configurações da loja e catálogo de produtos
-   Edite este arquivo para trocar o WhatsApp, os produtos,
-   preços, tamanhos e fotos.
+   Edite este arquivo para trocar o WhatsApp e as configurações.
+   Os PRODUTOS agora são cadastrados no painel admin (Produtos);
+   a lista abaixo só é usada se o banco de dados não responder.
    ========================================================= */
 
 const CONFIG = {

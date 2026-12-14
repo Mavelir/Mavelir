@@ -104,7 +104,7 @@ async function carregarTudo() {
   renderizarResumo();
   renderizarPedidos();
   renderizarClientes();
-  renderizarProdutos();
+  carregarProdutos();
   renderizarCupons();
   renderizarChat();
 }
@@ -388,34 +388,315 @@ $("#exportarClientes").addEventListener("click", () => {
   URL.revokeObjectURL(a.href);
 });
 
-/* ---------- Produtos ---------- */
-async function renderizarProdutos() {
-  const { data: banco } = await sb.from("produtos").select("*").order("id");
-  const mapa = new Map((banco || []).map((p) => [p.id, p]));
+/* ---------- Produtos (cadastro completo; o site lê daqui) ---------- */
+const CATEGORIAS = [
+  { v: "vestidos", n: "Vestidos", g: "roupas" },
+  { v: "blusas", n: "Blusas", g: "roupas" },
+  { v: "calcas-saias", n: "Calças & Saias", g: "roupas" },
+  { v: "conjuntos", n: "Conjuntos", g: "roupas" },
+  { v: "bolsas", n: "Bolsas", g: "acessorios" },
+  { v: "bijuterias", n: "Joias & Bijus", g: "acessorios" },
+  { v: "complementos", n: "Óculos, Lenços & Cintos", g: "acessorios" },
+];
+const nomeCategoria = (v) => (CATEGORIAS.find((c) => c.v === v) || {}).n || v;
+let produtos = [];
+let fotosForm = [];        // URLs das fotos do produto em edição, na ordem
+let fotosRemovidas = [];   // apagadas do armazenamento depois de salvar
+
+// Preenche os seletores de categoria
+(() => {
+  const opcoes = (sel) => ["roupas", "acessorios"].map((g) =>
+    `<optgroup label="${g === "roupas" ? "Roupas" : "Acessórios"}">${CATEGORIAS.filter((c) => c.g === g)
+      .map((c) => `<option value="${c.v}">${esc(c.n)}</option>`).join("")}</optgroup>`).join("");
+  $("#campoCategoria").innerHTML = opcoes();
+  $("#filtroCategoria").innerHTML += opcoes();
+})();
+
+async function carregarProdutos() {
+  const { data, error } = await sb.from("produtos").select("*").order("ordem").order("id", { ascending: false });
+  if (error) { console.error(error); toast("Erro ao carregar os produtos."); return; }
+  produtos = data || [];
+  renderizarProdutos();
+}
+
+function estoqueHTML(p) {
+  const tams = p.tamanhos || [];
+  if (!tams.length) return `<span class="diferente">Sem tamanhos</span>`;
+  return `<div class="chips-estoque">${tams.map((t) => {
+    const q = Number((p.estoque || {})[t] ?? 0);
+    return `<span class="chip-estoque ${q <= 0 ? "zero" : q <= 2 ? "pouco" : ""}" title="${q} em estoque">${esc(t)} <b>${q}</b></span>`;
+  }).join("")}</div>`;
+}
+
+function renderizarProdutos() {
+  const termo = normalizar($("#buscaProdutos").value.trim());
+  const cat = $("#filtroCategoria").value;
+  const lista = produtos.filter((p) =>
+    (!cat || p.categoria === cat) && (!termo || normalizar(`${p.nome} ${p.id}`).includes(termo)));
+  if (!lista.length) {
+    $("#tabelaProdutos").innerHTML = `<tbody><tr><td class="vazio-tabela">${produtos.length ? "Nenhum produto encontrado." : "Nenhum produto cadastrado ainda. Clique em “+ Novo produto”."}</td></tr></tbody>`;
+    return;
+  }
   $("#tabelaProdutos").innerHTML = `
-    <thead><tr><th>ID</th><th>Produto</th><th class="num">Preço no site</th><th class="num">Preço no banco</th><th>Situação</th></tr></thead>
-    <tbody>${PRODUTOS.map((p) => {
-      const b = mapa.get(p.id);
-      const igual = b && Number(b.preco) === Number(p.preco) && b.nome === p.nome && b.ativo;
+    <thead><tr><th>Foto</th><th>Produto</th><th class="num">Preço</th><th>Estoque por tamanho</th><th>Situação</th><th></th></tr></thead>
+    <tbody>${lista.map((p) => {
+      const capa = (p.imagens || [])[0];
       return `<tr>
-        <td>${p.id}</td>
-        <td>${esc(p.nome)}</td>
-        <td class="num">${formatar(p.preco)}</td>
-        <td class="num">${b ? formatar(b.preco) : "—"}</td>
-        <td>${igual ? `<span class="selo-sim">Sincronizado</span>` : `<span class="diferente">Precisa sincronizar</span>`}</td>
+        <td><div class="foto-tabela" style="background:${esc(p.tom || "#d7b99f")}">${capa ? `<img src="${esc(capa)}" alt="" loading="lazy">` : ""}</div></td>
+        <td><strong>${esc(p.nome)}</strong><small>${esc(nomeCategoria(p.categoria))} · nº ${p.id}${p.novo ? " · Novo" : ""}${(p.cores || []).length ? ` · ${p.cores.length} cor${p.cores.length > 1 ? "es" : ""}` : ""}</small></td>
+        <td class="num">${p.preco_antigo ? `<small class="riscado">${formatar(p.preco_antigo)}</small>` : ""}${formatar(p.preco)}</td>
+        <td>${estoqueHTML(p)}</td>
+        <td>${p.ativo ? `<span class="selo-sim">No site</span>` : `<span class="diferente">Pausado</span>`}</td>
+        <td><div class="acoes-tabela">
+          <button type="button" data-prod-editar="${p.id}">Editar</button>
+          <button type="button" data-prod-pausar="${p.id}">${p.ativo ? "Pausar" : "Reativar"}</button>
+          <button type="button" data-prod-apagar="${p.id}">Excluir</button>
+        </div></td>
       </tr>`;
     }).join("")}</tbody>`;
 }
+$("#buscaProdutos").addEventListener("input", renderizarProdutos);
+$("#filtroCategoria").addEventListener("change", renderizarProdutos);
 
-$("#sincronizar").addEventListener("click", async () => {
-  const idsSite = PRODUTOS.map((p) => p.id);
-  const dados = PRODUTOS.map((p) => ({ id: p.id, nome: p.nome, preco: p.preco, ativo: true, atualizado_em: new Date().toISOString() }));
-  const { error } = await sb.from("produtos").upsert(dados);
-  if (error) return toast("Erro ao sincronizar: " + error.message);
-  // Produtos que saíram do site ficam inativos (não podem mais ser comprados)
-  await sb.from("produtos").update({ ativo: false }).not("id", "in", `(${idsSite.join(",")})`);
-  toast("Produtos sincronizados!");
+/* --- Linhas de tamanho e cor --- */
+function linhaTamanho(t = "", q = 0) {
+  const div = document.createElement("div");
+  div.className = "linha-item";
+  div.innerHTML = `
+    <input class="campo" data-t="tamanho" maxlength="12" placeholder="Tamanho (ex.: M)" value="${esc(t)}">
+    <input class="campo campo-qtd" data-t="qtd" type="number" min="0" step="1" value="${Number(q) || 0}" aria-label="Quantidade em estoque">
+    <span class="rotulo-qtd">em estoque</span>
+    <button type="button" class="remover-linha" aria-label="Remover">×</button>`;
+  $("#listaTamanhos").appendChild(div);
+}
+function linhaCor(nome = "", hex = "#641f35") {
+  const div = document.createElement("div");
+  div.className = "linha-item";
+  div.innerHTML = `
+    <input type="color" class="campo-cor" data-t="hex" value="${esc(hex)}" aria-label="Cor">
+    <input class="campo" data-t="nome" maxlength="30" placeholder="Nome da cor (ex.: Vinho)" value="${esc(nome)}">
+    <button type="button" class="remover-linha" aria-label="Remover">×</button>`;
+  $("#listaCores").appendChild(div);
+}
+$("#addTamanho").addEventListener("click", () => linhaTamanho());
+$("#addCor").addEventListener("click", () => linhaCor());
+$("#formProduto").addEventListener("click", (e) => {
+  const rem = e.target.closest(".remover-linha");
+  if (rem) rem.closest(".linha-item").remove();
+  const atalho = e.target.closest(".btn-atalho");
+  if (atalho) {
+    const atuais = {};
+    $$("#listaTamanhos .linha-item").forEach((l) => {
+      atuais[l.querySelector('[data-t="tamanho"]').value.trim()] = l.querySelector('[data-t="qtd"]').value;
+    });
+    $("#listaTamanhos").innerHTML = "";
+    atalho.dataset.tams.split(",").forEach((t) => linhaTamanho(t, atuais[t] ?? 0));
+  }
+});
+
+/* --- Fotos --- */
+function renderizarFotos() {
+  $("#listaFotos").innerHTML = fotosForm.length
+    ? fotosForm.map((url, i) => `
+      <div class="foto-item">
+        <img src="${esc(url)}" alt="">
+        ${i === 0 ? `<span class="foto-capa">Capa</span>` : ""}
+        <div class="foto-botoes">
+          <button type="button" data-foto-mover="${i}" data-dir="-1" ${i === 0 ? "disabled" : ""} aria-label="Mover para a esquerda">‹</button>
+          <button type="button" data-foto-remover="${i}" aria-label="Remover foto">×</button>
+          <button type="button" data-foto-mover="${i}" data-dir="1" ${i === fotosForm.length - 1 ? "disabled" : ""} aria-label="Mover para a direita">›</button>
+        </div>
+      </div>`).join("")
+    : `<p class="sem-fotos">Nenhuma foto ainda. Sem foto, o site mostra um fundo com o monograma.</p>`;
+}
+$("#listaFotos").addEventListener("click", (e) => {
+  const mover = e.target.closest("[data-foto-mover]");
+  if (mover) {
+    const i = Number(mover.dataset.fotoMover), j = i + Number(mover.dataset.dir);
+    [fotosForm[i], fotosForm[j]] = [fotosForm[j], fotosForm[i]];
+    renderizarFotos();
+  }
+  const rem = e.target.closest("[data-foto-remover]");
+  if (rem) {
+    fotosRemovidas.push(...fotosForm.splice(Number(rem.dataset.fotoRemover), 1));
+    renderizarFotos();
+  }
+});
+
+// Reduz a foto (no máximo 1600px) antes de enviar, para o site ficar leve
+function reduzirFoto(arquivo) {
+  return new Promise((ok) => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 1600;
+      const escala = Math.min(1, max / Math.max(img.width, img.height));
+      if (escala === 1 && arquivo.size < 900 * 1024) { URL.revokeObjectURL(img.src); return ok(arquivo); }
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * escala);
+      c.height = Math.round(img.height * escala);
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      c.toBlob((b) => ok(b || arquivo), "image/jpeg", 0.86);
+    };
+    img.onerror = () => ok(arquivo);
+    img.src = URL.createObjectURL(arquivo);
+  });
+}
+
+const caminhoDaFoto = (url) => {
+  const marca = "/object/public/produtos/";
+  const i = String(url).indexOf(marca);
+  return i >= 0 ? decodeURIComponent(url.slice(i + marca.length)) : null;
+};
+
+$("#arquivoFotos").addEventListener("change", async (e) => {
+  const arquivos = [...e.target.files];
+  e.target.value = "";
+  if (!arquivos.length) return;
+  const status = $("#statusFotos");
+  $("#salvarProduto").disabled = true;
+  let enviadas = 0;
+  for (const arquivo of arquivos) {
+    status.textContent = `Enviando foto ${enviadas + 1} de ${arquivos.length}…`;
+    const blob = await reduzirFoto(arquivo);
+    const tipo = blob.type || arquivo.type || "image/jpeg";
+    const ext = tipo === "image/png" ? "png" : tipo === "image/webp" ? "webp" : "jpg";
+    const caminho = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error } = await sb.storage.from("produtos").upload(caminho, blob, { contentType: tipo, cacheControl: "31536000" });
+    if (error) { console.error(error); toast("Não foi possível enviar uma das fotos."); continue; }
+    fotosForm.push(sb.storage.from("produtos").getPublicUrl(caminho).data.publicUrl);
+    enviadas++;
+    renderizarFotos();
+  }
+  status.textContent = enviadas ? `${enviadas} foto${enviadas > 1 ? "s enviadas" : " enviada"}. Clique em "Salvar produto" para confirmar.` : "Nenhuma foto enviada.";
+  $("#salvarProduto").disabled = false;
+});
+
+/* --- Abrir formulário --- */
+function abrirFormProduto(p = null) {
+  const f = $("#formProduto");
+  f.reset();
+  f.hidden = false;
+  $("#formProdutoTitulo").textContent = p ? `Editar: ${p.nome}` : "Novo produto";
+  f.id.value = p ? p.id : "";
+  f.nome.value = p ? p.nome : "";
+  f.preco.value = p ? p.preco : "";
+  f.preco_antigo.value = p && p.preco_antigo ? p.preco_antigo : "";
+  f.categoria.value = p ? p.categoria : "vestidos";
+  f.ordem.value = p ? p.ordem : 100;
+  f.descricao.value = p ? p.descricao || "" : "";
+  f.medidas.value = p ? p.medidas || "" : "";
+  f.novo.checked = p ? !!p.novo : true;
+  f.ativo.checked = p ? !!p.ativo : true;
+  $("#listaTamanhos").innerHTML = "";
+  (p && p.tamanhos && p.tamanhos.length ? p.tamanhos : ["P", "M", "G"]).forEach((t) => linhaTamanho(t, p ? (p.estoque || {})[t] ?? 0 : 0));
+  $("#listaCores").innerHTML = "";
+  (p && p.cores ? p.cores : []).forEach((c) => linhaCor(c.nome, c.hex));
+  fotosForm = p && p.imagens ? [...p.imagens] : [];
+  fotosRemovidas = [];
+  renderizarFotos();
+  $("#statusFotos").textContent = "JPG, PNG ou WEBP. Fotos grandes são reduzidas automaticamente.";
+  f.scrollIntoView({ behavior: "smooth", block: "start" });
+  f.nome.focus({ preventScroll: true });
+}
+function fecharFormProduto() {
+  $("#formProduto").hidden = true;
+  fotosForm = [];
+  fotosRemovidas = [];
+}
+$("#novoProduto").addEventListener("click", () => abrirFormProduto());
+$("#cancelarProduto").addEventListener("click", fecharFormProduto);
+
+/* --- Salvar --- */
+$("#formProduto").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const tamanhos = [];
+  const estoque = {};
+  for (const l of $$("#listaTamanhos .linha-item")) {
+    const t = l.querySelector('[data-t="tamanho"]').value.trim();
+    if (!t) continue;
+    if (tamanhos.includes(t)) return toast(`O tamanho "${t}" está repetido.`);
+    tamanhos.push(t);
+    estoque[t] = Math.max(0, Math.floor(Number(l.querySelector('[data-t="qtd"]').value) || 0));
+  }
+  if (!tamanhos.length) return toast("Adicione pelo menos um tamanho (ou “Tamanho único”).");
+  const cores = [...$$("#listaCores .linha-item")].map((l) => ({
+    nome: l.querySelector('[data-t="nome"]').value.trim(),
+    hex: l.querySelector('[data-t="hex"]').value,
+  })).filter((c) => c.nome);
+  const preco = Number(f.preco.value);
+  const antigo = Number(f.preco_antigo.value);
+  if (!(preco > 0)) return toast("Informe o preço.");
+  const cat = CATEGORIAS.find((c) => c.v === f.categoria.value) || CATEGORIAS[0];
+
+  const dados = {
+    nome: f.nome.value.trim(),
+    preco,
+    preco_antigo: antigo > preco ? antigo : null,
+    grupo: cat.g,
+    categoria: cat.v,
+    ordem: Math.max(0, Math.floor(Number(f.ordem.value) || 0)),
+    descricao: f.descricao.value.trim(),
+    medidas: f.medidas.value.trim(),
+    tamanhos,
+    estoque,
+    cores,
+    imagens: fotosForm,
+    novo: f.novo.checked,
+    ativo: f.ativo.checked,
+  };
+  const id = Number(f.id.value) || null;
+  $("#salvarProduto").disabled = true;
+  const consulta = id
+    ? sb.from("produtos").update(dados).eq("id", id).select().single()
+    : sb.from("produtos").insert(dados).select().single();
+  const { data: salvo, error } = await consulta;
+  $("#salvarProduto").disabled = false;
+  if (error) { console.error(error); return toast("Não foi possível salvar: " + error.message); }
+
+  // Fotos tiradas do produto saem do armazenamento
+  const caminhos = fotosRemovidas.map(caminhoDaFoto).filter(Boolean);
+  if (caminhos.length) await sb.storage.from("produtos").remove(caminhos);
+
+  const i = produtos.findIndex((x) => x.id === salvo.id);
+  if (i >= 0) produtos[i] = salvo; else produtos.unshift(salvo);
+  fecharFormProduto();
   renderizarProdutos();
+  toast(id ? `“${salvo.nome}” atualizado.` : `“${salvo.nome}” cadastrado! Já aparece no site.`);
+});
+
+/* --- Ações da tabela --- */
+$("#tabelaProdutos").addEventListener("click", async (e) => {
+  const ed = e.target.closest("[data-prod-editar]");
+  if (ed) return abrirFormProduto(produtos.find((p) => p.id === Number(ed.dataset.prodEditar)));
+
+  const pa = e.target.closest("[data-prod-pausar]");
+  if (pa) {
+    const p = produtos.find((x) => x.id === Number(pa.dataset.prodPausar));
+    const { data, error } = await sb.from("produtos").update({ ativo: !p.ativo }).eq("id", p.id).select().single();
+    if (error) return toast("Não foi possível alterar.");
+    Object.assign(p, data);
+    renderizarProdutos();
+    return toast(p.ativo ? `“${p.nome}” voltou para o site.` : `“${p.nome}” foi tirado do site (pausado).`);
+  }
+
+  const ap = e.target.closest("[data-prod-apagar]");
+  if (ap) {
+    const p = produtos.find((x) => x.id === Number(ap.dataset.prodApagar));
+    if (!confirm(`Excluir “${p.nome}” de vez?\n\nAs fotos também serão apagadas. Os pedidos antigos com essa peça continuam no histórico.\nSe quiser só tirar do site por um tempo, use “Pausar”.`)) return;
+    const { error } = await sb.from("produtos").delete().eq("id", p.id);
+    if (error) return toast("Não foi possível excluir: " + error.message);
+    const caminhos = (p.imagens || []).map(caminhoDaFoto).filter(Boolean);
+    if (caminhos.length) await sb.storage.from("produtos").remove(caminhos);
+    produtos = produtos.filter((x) => x.id !== p.id);
+    if (Number($("#formProduto").id.value) === p.id) fecharFormProduto();
+    renderizarProdutos();
+    toast(`“${p.nome}” excluído.`);
+  }
 });
 
 /* ---------- Cupons ---------- */

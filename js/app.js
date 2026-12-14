@@ -99,7 +99,10 @@ function renderizarVitrine() {
 
   grade.innerHTML = lista.map((p) => {
     let selo = "";
-    if (p.precoAntigo) {
+    const semEstoque = esgotado(p);
+    if (semEstoque) {
+      selo = `<span class="selo selo-esgotado">Esgotado</span>`;
+    } else if (p.precoAntigo) {
       const desconto = Math.round((1 - p.preco / p.precoAntigo) * 100);
       selo = `<span class="selo selo-promo">-${desconto}%</span>`;
     } else if (p.novo) {
@@ -109,14 +112,15 @@ function renderizarVitrine() {
     const unico = p.tamanhos.length === 1;
     const botoesTam = unico
       ? `<button class="tam-rapido unico" data-id="${p.id}" data-tam="${p.tamanhos[0]}">Adicionar à sacola</button>`
-      : p.tamanhos.map((t) => `<button class="tam-rapido" data-id="${p.id}" data-tam="${t}">${t}</button>`).join("");
+      : p.tamanhos.map((t) => `<button class="tam-rapido" data-id="${p.id}" data-tam="${t}" ${qtdEstoque(p, t) <= 0 ? "disabled title=\"Esgotado\"" : ""}>${t}</button>`).join("");
 
     return `
-      <article class="produto" data-id="${p.id}">
+      <article class="produto ${semEstoque ? "produto-esgotado" : ""}" data-id="${p.id}">
         <div class="produto-imagem">
           ${selo}
           ${imagemHTML(p)}
-          <div class="rapido">
+          ${p.imagens && p.imagens[1] ? `<img class="imagem-hover" src="${p.imagens[1]}" alt="" loading="lazy">` : ""}
+          <div class="rapido" ${semEstoque ? "hidden" : ""}>
             ${unico ? "" : `<p class="rapido-titulo">Compra rápida</p>`}
             <div class="rapido-tams">${botoesTam}</div>
           </div>
@@ -148,9 +152,34 @@ function abrirProduto(id) {
   const p = PRODUTOS.find((x) => x.id === id);
   if (!p) return;
   produtoAberto = p;
-  tamanhoEscolhido = p.tamanhos.length === 1 ? p.tamanhos[0] : null;
+  const disponiveis = p.tamanhos.filter((t) => qtdEstoque(p, t) > 0);
+  tamanhoEscolhido = p.tamanhos.length === 1 && disponiveis.length ? p.tamanhos[0] : null;
 
-  $("#modalImagem").innerHTML = imagemHTML(p);
+  // Fotos: a primeira grande e as outras em miniatura
+  const fotos = p.imagens && p.imagens.length ? p.imagens : [];
+  $("#modalImagem").innerHTML = fotos.length > 1
+    ? `<img id="fotoPrincipal" src="${fotos[0]}" alt="${p.nome}">
+       <div class="miniaturas">${fotos.map((f, i) =>
+         `<button class="miniatura ${i === 0 ? "ativa" : ""}" data-foto="${f}" aria-label="Foto ${i + 1}"><img src="${f}" alt=""></button>`).join("")}</div>`
+    : imagemHTML(p);
+
+  // Cores e medidas da peça
+  const cores = p.cores || [];
+  $("#modalCores").hidden = !cores.length;
+  $("#modalCores").innerHTML = cores.length
+    ? `<p class="rotulo">${cores.length === 1 ? "Cor" : "Cores disponíveis"}</p>
+       <div class="cores">${cores.map((c) =>
+         `<span class="cor"><span class="cor-bolinha" style="background:${c.hex || "#ccc"}"></span>${c.nome || ""}</span>`).join("")}</div>`
+    : "";
+  $("#modalMedidasProduto").hidden = !p.medidas;
+  $("#modalMedidasProduto").innerHTML = p.medidas
+    ? `<p class="rotulo">Medidas da peça</p><p class="medidas-texto"></p>` : "";
+  if (p.medidas) $("#modalMedidasProduto .medidas-texto").textContent = p.medidas;
+
+  const semEstoque = !disponiveis.length;
+  $("#btnComprar").disabled = semEstoque;
+  $("#btnAdicionar").disabled = semEstoque;
+  $("#btnComprar").textContent = semEstoque ? "Esgotado" : "Comprar agora";
   $("#modalCategoria").textContent = NOMES_CATEGORIA[p.categoria] || "";
   $("#modalNome").textContent = p.nome;
   $("#modalPreco").innerHTML = precoHTML(p);
@@ -159,9 +188,11 @@ function abrirProduto(id) {
   $("#avisoTamanho").classList.remove("visivel");
   $("#medidas").classList.remove("aberto");
   $("#linkMedidas").style.display = p.grupo === "roupas" ? "" : "none";
-  $("#modalTamanhos").innerHTML = p.tamanhos.map((t) =>
-    `<button class="tamanho ${t === tamanhoEscolhido ? "ativo" : ""}" data-tam="${t}">${t}</button>`
-  ).join("");
+  $("#modalTamanhos").innerHTML = p.tamanhos.map((t) => {
+    const qtd = qtdEstoque(p, t);
+    const titulo = qtd <= 0 ? "Esgotado" : qtd <= 2 ? `Últimas ${qtd} peças` : "";
+    return `<button class="tamanho ${t === tamanhoEscolhido ? "ativo" : ""}" data-tam="${t}" ${qtd <= 0 ? "disabled" : ""} ${titulo ? `title="${titulo}"` : ""}>${t}</button>`;
+  }).join("");
   $("#modalWhats").href = linkWhats(`Olá! Tenho uma dúvida sobre o produto "${p.nome}".`);
 
   fecharSacola();
@@ -202,6 +233,11 @@ function salvarSacola() {
 
 function adicionar(produto, tamanho) {
   const existente = sacola.find((i) => i.id === produto.id && i.tamanho === tamanho);
+  const limite = qtdEstoque(produto, tamanho);
+  if ((existente ? existente.qtd : 0) + 1 > limite) {
+    mostrarToast(limite <= 0 ? "Esse tamanho está esgotado" : `Temos só ${limite} peça${limite > 1 ? "s" : ""} desse tamanho`);
+    return;
+  }
   if (existente) existente.qtd += 1;
   else sacola.push({ id: produto.id, tamanho, qtd: 1 });
 
@@ -226,6 +262,15 @@ function adicionarDoModal(irParaSacola) {
 }
 
 function alterarQtd(indice, delta) {
+  if (delta > 0) {
+    const item = sacola[indice];
+    const p = PRODUTOS.find((x) => x.id === item.id);
+    const limite = p ? qtdEstoque(p, item.tamanho) : Infinity;
+    if (item.qtd + delta > limite) {
+      mostrarToast(`Temos só ${limite} peça${limite > 1 ? "s" : ""} desse tamanho`);
+      return;
+    }
+  }
   sacola[indice].qtd += delta;
   if (sacola[indice].qtd <= 0) sacola.splice(indice, 1);
   salvarSacola();
@@ -328,9 +373,8 @@ function mostrarToast(texto) {
 }
 
 /* ---------- Eventos ---------- */
-function iniciar() {
-  renderizarVitrine();
-  renderizarSacola();
+async function iniciar() {
+  $("#gradeProdutos").innerHTML = `<p class="vazio">Carregando produtos…</p>`;
 
   // Busca
   $("#busca").addEventListener("input", (e) => {
@@ -410,6 +454,12 @@ function iniciar() {
     $("#avisoTamanho").classList.remove("visivel");
   });
   $("#linkMedidas").addEventListener("click", () => $("#medidas").classList.toggle("aberto"));
+  $("#modalImagem").addEventListener("click", (e) => {
+    const m = e.target.closest(".miniatura");
+    if (!m) return;
+    $("#fotoPrincipal").src = m.dataset.foto;
+    $$(".miniatura").forEach((x) => x.classList.toggle("ativa", x === m));
+  });
   $("#btnComprar").addEventListener("click", () => adicionarDoModal(true));
   $("#btnAdicionar").addEventListener("click", () => adicionarDoModal(false));
   $("#fecharModal").addEventListener("click", fecharProduto);
@@ -451,6 +501,11 @@ function iniciar() {
   $("#linkInsta").href = CONFIG.instagram;
   $("#textoEmail").textContent = CONFIG.email;
   $("#ano").textContent = new Date().getFullYear();
+
+  // Produtos vêm do banco (cadastrados no painel admin)
+  await window.catalogoPronto;
+  renderizarVitrine();
+  renderizarSacola();
 }
 
 document.addEventListener("DOMContentLoaded", iniciar);
