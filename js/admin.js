@@ -114,10 +114,24 @@ async function carregarTudo() {
 /* ---------- Navegação ---------- */
 function irPara(secao) {
   $$(".lateral-item").forEach((b) => b.classList.toggle("ativo", b.dataset.secao === secao));
+  const atual = $(`.lateral-item[data-secao="${secao}"]`);
+  if ($("#menuCelularAtual")) $("#menuCelularAtual").textContent = atual ? atual.firstChild.textContent.trim() : "Perfil da loja";
+  abrirMenuCelular(false);
   $$(".secao").forEach((s) => (s.hidden = s.dataset.secao !== secao));
   window.scrollTo(0, 0);
 }
 $$(".lateral-item").forEach((b) => b.addEventListener("click", () => irPara(b.dataset.secao)));
+
+// Celular: o menu lateral vira uma barra no topo com o botão "Menu"
+function abrirMenuCelular(abrir) {
+  const lat = $(".lateral"), bt = $("#menuCelular");
+  if (!lat || !bt) return;
+  lat.classList.toggle("aberto", abrir);
+  bt.setAttribute("aria-expanded", String(abrir));
+}
+$("#menuCelular")?.addEventListener("click", () => abrirMenuCelular(!$(".lateral").classList.contains("aberto")));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") abrirMenuCelular(false); });
+document.addEventListener("click", (e) => { if (!e.target.closest(".lateral")) abrirMenuCelular(false); });
 
 /* ---------- Visão geral ---------- */
 function renderizarResumo() {

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=24">
-  <link rel="stylesheet" href="css/admin.css?v=35">
+  <link rel="stylesheet" href="css/admin.css?v=36">
 </head>
 <body class="painel">
 
@@ -30,7 +30,8 @@
   <div class="app" id="telaPainel" hidden>
     <aside class="lateral">
       <button type="button" class="lateral-logo-botao" data-secao="perfil" title="Perfil da loja"><img src="img/nome-claro.png" alt="MAVÉLIR — perfil da loja" class="lateral-logo"></button>
-      <nav class="lateral-menu">
+      <button type="button" class="menu-celular" id="menuCelular" aria-expanded="false" aria-controls="menuLateral"><span id="menuCelularAtual">Visão geral</span><span class="menu-celular-icone" aria-hidden="true"></span><span class="sr-only">Abrir o menu</span></button>
+      <nav class="lateral-menu" id="menuLateral">
         <button class="lateral-item ativo" data-secao="resumo">Visão geral</button>
         <button class="lateral-item" data-secao="pedidos">Pedidos</button>
         <button class="lateral-item" data-secao="clientes">Clientes</button>
@@ -703,7 +704,7 @@
   <script src="js/loja-config.js?v=34"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="js/guia-medidas.js?v=24"></script>
-  <script src="js/admin.js?v=34"></script>
+  <script src="js/admin.js?v=36"></script>
   <script src="js/admin-avaliacoes.js?v=24"></script>
   <script src="js/etiquetas.js?v=24"></script>
   <script src="js/admin-perfil.js?v=24"></script>

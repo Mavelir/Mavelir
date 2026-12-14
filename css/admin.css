@@ -90,16 +90,6 @@
 .acoes-tabela button { color: var(--vinho); text-decoration: underline; font-size: 0.78rem; }
 .inativo td { opacity: 0.5; }
 
-@media (max-width: 860px) {
-  .app { grid-template-columns: 1fr; }
-  .lateral { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; }
-  .lateral-logo { width: 100px; margin: 0; }
-  .lateral-menu { display: flex; overflow-x: auto; order: 3; width: 100%; }
-  .lateral-item { white-space: nowrap; padding: 9px 12px; }
-  .lateral-rodape { margin: 0 0 0 auto; display: flex; gap: 14px; padding: 0; }
-  .conteudo { padding: 24px 16px 48px; }
-  .detalhe-grade { grid-template-columns: 1fr; }
-}
 
 /* ---------- Vélir Chat ---------- */
 .form-chat {
@@ -945,3 +935,36 @@ button.cartao-gastos:hover { border-color: var(--marsala); }
 .ff-nome a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ff-produtos, .ff-obs, .ff-condicoes dd { overflow-wrap: anywhere; }
 .ff-contato { flex-wrap: wrap; }
+
+/* Celular: barra no topo + menu que abre por cima */
+.menu-celular { display: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+fieldset { min-width: 0; }
+@media (max-width: 860px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .lateral { position: sticky; top: 0; z-index: 60; height: auto; flex-direction: row; align-items: center; gap: 12px; padding: 10px 16px; box-shadow: 0 2px 10px rgba(0, 0, 0, .18); }
+  .lateral-logo { width: 96px; margin: 0; }
+  .menu-celular { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; min-height: 40px; padding: 8px 12px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 8px; background: none; color: var(--creme); font: inherit; font-size: .84rem; cursor: pointer; max-width: 62%; }
+  .menu-celular > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu-celular-icone, .menu-celular-icone::before, .menu-celular-icone::after { display: block; width: 18px; height: 2px; background: currentColor; border-radius: 2px; position: relative; transition: transform .2s, background .2s; flex-shrink: 0; }
+  .menu-celular-icone::before, .menu-celular-icone::after { content: ""; position: absolute; left: 0; }
+  .menu-celular-icone::before { top: -6px; } .menu-celular-icone::after { top: 6px; }
+  .lateral.aberto .menu-celular-icone { background: transparent; }
+  .lateral.aberto .menu-celular-icone::before { transform: translateY(6px) rotate(45deg); }
+  .lateral.aberto .menu-celular-icone::after { transform: translateY(-6px) rotate(-45deg); }
+  .lateral-menu, .lateral-rodape { display: none; }
+  .lateral.aberto { flex-wrap: wrap; max-height: 100vh; overflow-y: auto; }
+  .lateral.aberto .lateral-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; order: 3; width: 100%; padding-top: 6px; }
+  .lateral.aberto .lateral-rodape { display: flex; justify-content: space-between; order: 4; width: 100%; margin: 0; padding: 12px 14px 6px; border-top: 1px solid rgba(255, 255, 255, .1); }
+  .lateral-item { padding: 12px; min-height: 44px; }
+  .lateral, .conteudo, .conteudo :is(form, fieldset, label, div, section, article) { min-width: 0; }
+  .conteudo { padding: 20px 14px 48px; }
+  .conteudo h1 { font-size: 1.9rem; margin-bottom: 14px; }
+  .detalhe-grade { grid-template-columns: 1fr; }
+  .detalhe { padding: 28px 18px 22px; }
+  .perfil-campos, .form-chat, .cfg-dupla, .envio-linha { grid-template-columns: minmax(0, 1fr); }
+  .cfg-check { white-space: normal; align-items: flex-start; }
+  .cfg-check input { margin-top: 2px; flex-shrink: 0; }
+  .barra .campo, .barra select.campo { flex: 1 1 100%; max-width: none; }
+  .form-chat { padding: 16px; }
+}
