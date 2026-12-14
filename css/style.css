@@ -1119,3 +1119,11 @@ img { max-width: 100%; display: block; }
 }
 @keyframes giro-dourado { to { --giro: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .btn-dourado { animation: none; } }
+
+/* ---------- Linha dourada embaixo dos itens do menu ---------- */
+.menu a::after {
+  height: 2px;
+  bottom: -6px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #a87a2e 0%, #d9b25e 30%, #f6e3a1 55%, #d9b25e 78%, #a87a2e 100%);
+}
