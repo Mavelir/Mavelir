@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=18">
-  <link rel="stylesheet" href="css/admin.css?v=18">
+  <link rel="stylesheet" href="css/style.css?v=19">
+  <link rel="stylesheet" href="css/admin.css?v=19">
 </head>
 <body class="painel">
 
@@ -29,7 +29,7 @@
   <!-- Painel -->
   <div class="app" id="telaPainel" hidden>
     <aside class="lateral">
-      <img src="img/nome-claro.png" alt="MAVÉLIR" class="lateral-logo">
+      <button type="button" class="lateral-logo-botao" data-secao="perfil" title="Perfil da loja"><img src="img/nome-claro.png" alt="MAVÉLIR — perfil da loja" class="lateral-logo"></button>
       <nav class="lateral-menu">
         <button class="lateral-item ativo" data-secao="resumo">Visão geral</button>
         <button class="lateral-item" data-secao="pedidos">Pedidos</button>
@@ -47,6 +47,71 @@
 
     <main class="conteudo">
       <!-- Visão geral -->
+      <section class="secao perfil-loja" data-secao="perfil" hidden>
+        <div class="perfil-cabeca">
+          <img src="img/logo.png" alt="" class="perfil-monograma">
+          <div>
+            <p class="perfil-sobretitulo">Perfil da loja</p>
+            <h1>MAVÉLIR</h1>
+            <p class="dica">Dados da empresa: só você vê, nada aqui aparece no site.</p>
+          </div>
+        </div>
+
+        <div class="perfil-grade">
+          <form class="perfil-form" id="formPerfil" autocomplete="off">
+            <fieldset>
+              <legend>Empresa</legend>
+              <div class="perfil-campos">
+                <label>Nome fantasia<input class="campo" name="nome_fantasia" maxlength="80"></label>
+                <label>Razão social<input class="campo" name="razao_social" maxlength="120"></label>
+                <label>CNPJ<input class="campo" name="cnpj" maxlength="18" placeholder="00.000.000/0000-00" inputmode="numeric"></label>
+                <label>Inscrição estadual<input class="campo" name="inscricao_estadual" maxlength="20" placeholder="ou Isento"></label>
+                <label class="largo">Responsável<input class="campo" name="responsavel" maxlength="80"></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Contato</legend>
+              <div class="perfil-campos">
+                <label>E-mail<input class="campo" name="email" type="email" maxlength="120"></label>
+                <label>Telefone<input class="campo" name="telefone" maxlength="20" inputmode="tel"></label>
+                <label>WhatsApp<input class="campo" name="whatsapp" maxlength="20" inputmode="tel"></label>
+                <label>Instagram<input class="campo" name="instagram" maxlength="60" placeholder="@mavelir"></label>
+                <label class="largo">Site<input class="campo" name="site" maxlength="120" placeholder="https://mavelir.github.io/Mavelir/"></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Endereço</legend>
+              <div class="perfil-campos">
+                <label>CEP<input class="campo" name="cep" maxlength="9" placeholder="00000-000" inputmode="numeric"></label>
+                <label>Bairro<input class="campo" name="bairro" maxlength="80"></label>
+                <label class="largo">Rua / avenida<input class="campo" name="endereco" maxlength="120"></label>
+                <label>Número<input class="campo" name="numero" maxlength="12"></label>
+                <label>Complemento<input class="campo" name="complemento" maxlength="60"></label>
+                <label>Cidade<input class="campo" name="cidade" maxlength="80"></label>
+                <label>UF<input class="campo" name="uf" maxlength="2" placeholder="SP"></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Sobre</legend>
+              <div class="perfil-campos">
+                <label class="largo">Horário de atendimento<input class="campo" name="horario" maxlength="120" placeholder="Seg a sex, 9h às 18h"></label>
+                <label class="largo">Sobre a loja<textarea class="campo" name="sobre" rows="3" maxlength="800"></textarea></label>
+              </div>
+            </fieldset>
+            <div class="perfil-acoes">
+              <button class="btn btn-escuro" type="submit">Salvar perfil</button>
+              <small id="perfilSalvo"></small>
+            </div>
+          </form>
+
+          <aside class="perfil-etiquetas">
+            <h2>Nossa etiqueta</h2>
+            <p class="dica">Passe o mouse sobre a etiqueta para ver o verso.</p>
+            <div class="etiquetas" id="etiquetasLoja"></div>
+          </aside>
+        </div>
+      </section>
+
       <section class="secao" data-secao="resumo">
         <h1>Visão geral</h1>
         <div class="cartoes" id="cartoesResumo"></div>
@@ -379,11 +444,13 @@
     </div>
   </div>
 
-  <script src="js/produtos.js?v=18"></script>
-  <script src="js/supabase-config.js?v=18"></script>
+  <script src="js/produtos.js?v=19"></script>
+  <script src="js/supabase-config.js?v=19"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="js/guia-medidas.js?v=18"></script>
-  <script src="js/admin.js?v=18"></script>
-  <script src="js/admin-avaliacoes.js?v=18"></script>
+  <script src="js/guia-medidas.js?v=19"></script>
+  <script src="js/admin.js?v=19"></script>
+  <script src="js/admin-avaliacoes.js?v=19"></script>
+  <script src="js/etiquetas.js?v=19"></script>
+  <script src="js/admin-perfil.js?v=19"></script>
 </body>
 </html>
