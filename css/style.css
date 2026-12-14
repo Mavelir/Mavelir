@@ -1594,3 +1594,43 @@ body.em-manutencao { overflow: hidden; }
   .banner-seta { display: none; }
   .bloco-imagem-texto { padding: 26px; }
 }
+
+/* Instagram e TikTok na página inicial */
+.bloco-social { padding: 56px 0; max-width: 1400px; margin: 0 auto; }
+.bloco-social-topo { display: flex; align-items: center; gap: 10px; padding: 0 5%; margin-bottom: 22px; }
+.bloco-social-topo .titulo-secao { margin: 0; font-size: clamp(1.4rem, 2.4vw, 1.9rem); }
+.bloco-social-icone { display: grid; place-items: center; color: var(--marsala); }
+.bloco-social-seguir { margin-left: auto; font-size: .8rem; letter-spacing: .04em; color: var(--marsala); text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 1px; white-space: nowrap; }
+.bloco-social-trilho { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 5%; padding: 0 5% 6px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.bloco-social-trilho::-webkit-scrollbar { display: none; }
+.bloco-social-item { position: relative; flex: 0 0 calc((100% - 36px) / 4.3); scroll-snap-align: start; }
+.bloco-social-tiktok .bloco-social-item { flex-basis: calc((100% - 48px) / 5.3); }
+.modo-grade .bloco-social-trilho { justify-content: safe center; }
+.bloco-social-capa { position: relative; display: block; width: 100%; aspect-ratio: 1 / 1; padding: 0; border: 0; border-radius: 4px; overflow: hidden; background: var(--creme-escuro, #efe7df); cursor: pointer; }
+.bloco-social-tiktok .bloco-social-capa { aspect-ratio: 9 / 16; }
+.bloco-social-capa img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s ease; }
+.bloco-social-carregando { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%) var(--creme-escuro, #efe7df); background-size: 200% 100%; animation: social-brilho 1.4s infinite linear; }
+.bloco-social-carregando.sem-capa { animation: none; background: var(--marsala); opacity: .85; }
+@keyframes social-brilho { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.bloco-social-sobre { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; background: rgba(40, 14, 24, 0); opacity: 0; transition: opacity .3s, background .3s; }
+.bloco-social-instagram .bloco-social-sobre svg { width: 26px; height: 26px; }
+.bloco-social-tiktok .bloco-social-sobre { opacity: 1; }
+.bloco-social-capa:hover .bloco-social-sobre, .bloco-social-capa:focus-visible .bloco-social-sobre { opacity: 1; background: rgba(40, 14, 24, .28); }
+.bloco-social-capa:hover img { transform: scale(1.04); }
+.bloco-social-comprar { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; border: 0; border-radius: 999px; padding: 7px 14px; background: rgba(255,255,255,.92); color: var(--marsala); font: inherit; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.12); transition: background .2s, color .2s; }
+.bloco-social-comprar:hover { background: var(--marsala); color: #fff; }
+.social-janela { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; background: rgba(20, 8, 12, .72); padding: 20px; animation: social-entrar .25s ease; }
+@keyframes social-entrar { from { opacity: 0; } }
+.social-janela-caixa { position: relative; display: grid; gap: 12px; justify-items: center; }
+.social-janela-video { height: min(78vh, 720px); aspect-ratio: 9 / 16; max-width: 92vw; border-radius: 10px; overflow: hidden; background: #000; }
+.social-janela-video iframe { width: 100%; height: 100%; border: 0; }
+.social-janela-acoes { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.social-janela-acoes .btn-contorno-escuro { background: #fff; }
+.social-janela-fechar { position: absolute; top: -6px; right: -48px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: #fff; color: var(--marsala); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+@media (max-width: 760px) {
+  .bloco-social { padding: 40px 0; }
+  .bloco-social-item { flex-basis: 62%; }
+  .bloco-social-tiktok .bloco-social-item { flex-basis: 44%; }
+  .social-janela-fechar { top: -48px; right: 0; }
+  .bloco-social-topo .titulo-secao { font-size: 1.3rem; }
+}

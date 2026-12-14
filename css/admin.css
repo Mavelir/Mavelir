@@ -920,3 +920,15 @@ button.cartao-gastos:hover { border-color: var(--marsala); }
 .mt-dica { position: fixed; z-index: 50; pointer-events: none; background: #2a1a20; color: #fff; font-size: .76rem; padding: 6px 10px; border-radius: 6px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
 @media (max-width: 1000px) { .mt-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mt-grade > .mt-cartao { grid-column: auto; } .mt-grade > .mt-cartao.largo { grid-column: 1 / -1; } }
 @media (max-width: 640px) { .mt-grade { grid-template-columns: 1fr; } }
+
+/* Editor: posts do Instagram / vídeos do TikTok */
+.pi-posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-top: 10px; }
+.pi-post { display: grid; gap: 8px; align-content: start; background: #fbf8f5; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; }
+.pi-post .pi-foto img, .pi-post .pi-foto > span { aspect-ratio: 1 / 1; }
+.pi-posts.vertical .pi-post .pi-foto img, .pi-posts.vertical .pi-post .pi-foto > span { aspect-ratio: 9 / 16; max-height: 220px; width: auto; height: 220px; }
+.pi-posts.vertical .pi-post .pi-foto > span::after { content: " (capa automática)"; }
+.pi-post label { display: grid; gap: 4px; font-size: .74rem; }
+.pi-post .campo { width: 100%; min-width: 0; font-size: .78rem; }
+.pi-post-acoes { display: flex; gap: 4px; justify-content: flex-end; }
+.pi-post-novo { min-height: 120px; border: 1.5px dashed var(--borda); border-radius: 10px; background: transparent; color: var(--marsala); font: inherit; font-size: .82rem; cursor: pointer; }
+.pi-post-novo:hover { background: #fbf8f5; }

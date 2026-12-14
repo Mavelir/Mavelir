@@ -182,6 +182,8 @@
     loja: SVG(`<path d="M4 8h16l-1.5 12h-13z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>`),
     sobre: SVG(`<path d="M5 4h10l4 4v12H5z"/><path d="M9 11h6M9 15h6"/>`),
     newsletter: SVG(`<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>`),
+    instagram: SVG(`<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".9" fill="currentColor"/>`),
+    tiktok: SVG(`<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.4 2.6 2.2 4.4 5 4.6"/>`),
   };
   const OLHO = SVG(`<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>`);
   const OLHO_FECHADO = SVG(`<path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.6 6.6C3.7 8.4 2 12 2 12s3.5 6.5 10 6.5c1.6 0 3-.4 4.3-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>`);
@@ -190,6 +192,8 @@
     imagem: { nome: "Imagem com chamada", padrao: { titulo: "Nova coleção", sub: "", botao: "Conferir", link: "novidades", imagem: "" } },
     banners3: { nome: "3 Banners", padrao: { titulo: "", itens: [{ imagem: "", titulo: "Vestidos", link: "vestidos" }, { imagem: "", titulo: "Conjuntos", link: "conjuntos" }, { imagem: "", titulo: "Acessórios", link: "acessorios" }] } },
     colecao: { nome: "Coleção de produtos", padrao: { titulo: "Lançamentos", sobretitulo: "", filtro: "novidades", limite: 4, botao: "Ver todos" } },
+    instagram: { nome: "Instagram (posts)", padrao: { titulo: "Siga a MAVÉLIR", usuario: "", modo: "carrossel", posts: [] } },
+    tiktok: { nome: "TikTok (vídeos)", padrao: { titulo: "MAVÉLIR no TikTok", usuario: "", modo: "carrossel", posts: [] } },
   };
   const ANIMACOES = [["nenhuma", "Sem animação"], ["surgir", "Surgir de baixo"], ["esmaecer", "Aparecer suave"], ["esquerda", "Entrar pela esquerda"], ["direita", "Entrar pela direita"], ["zoom", "Zoom suave"]];
   const FILTROS = DESTINOS.filter(([v]) => !v.startsWith("#") && !v.startsWith("pagina:") && v !== "__link");
@@ -199,8 +203,17 @@
     if (s.tipo === "colecao") return `${(FILTROS.find(([v]) => v === s.filtro) || ["", ""])[1]} · ${s.limite || 4} produtos`;
     if (s.tipo === "texto" || s.tipo === "imagem" || s.tipo === "banners3") return s.titulo || "";
     if (s.id === "destaques") return `${(cfg.destaques.ids || []).length} produtos escolhidos`;
+    if (s.tipo === "instagram" || s.tipo === "tiktok") {
+      const n = (s.posts || []).length;
+      const nome = s.tipo === "tiktok" ? (n === 1 ? "vídeo" : "vídeos") : (n === 1 ? "post" : "posts");
+      return `${n} ${nome}${s.usuario ? ` · ${s.usuario}` : ""}`;
+    }
     return "";
   };
+  const MAX_POSTS = 8;
+  // Lista de produtos para "Comprar o look" (o painel já carregou os produtos)
+  const opcoesProduto = (valor) => `<option value="">Nenhum</option>${(typeof produtos !== "undefined" ? produtos : [])
+    .map((p) => `<option value="${p.id}" ${String(valor) === String(p.id) ? "selected" : ""}>${esc(p.nome)}</option>`).join("")}`;
   const opcoes = (lista, valor) => lista.map(([v, r]) => `<option value="${v}" ${String(valor) === v ? "selected" : ""}>${r}</option>`).join("");
   const destinoCampo = (valor) => `<span class="cfg-destino"><select class="campo" data-k="destino">${opcoesDestino(valor || "novidades")}</select>${campoLink(valor || "novidades")}</span>`;
   const fotoCampo = (url, caminho) => `
@@ -252,6 +265,33 @@
         <label>Quantos mostrar<select class="campo" data-pk="limite">${opcoes([["2", "2"], ["3", "3"], ["4", "4"], ["6", "6"], ["8", "8"], ["12", "12"]], String(s.limite || 4))}</select></label>
         <label>Texto do botão<input class="campo" data-pk="botao" maxlength="30" value="${esc(s.botao || "")}"></label>
       </div>`;
+    if (s.tipo === "instagram" || s.tipo === "tiktok") {
+      const tk = s.tipo === "tiktok";
+      const posts = s.posts || [];
+      campos = `
+      <div class="perfil-campos">
+        <label>Título<input class="campo" data-pk="titulo" maxlength="60" value="${esc(s.titulo || "")}"></label>
+        <label>Seu perfil<input class="campo" data-pk="usuario" maxlength="40" placeholder="@mavelir" value="${esc(s.usuario || "")}"></label>
+        <label>Como mostrar<select class="campo" data-pk="modo">${opcoes([["carrossel", "Carrossel (passa sozinho)"], ["grade", "Lado a lado, sem passar"]], s.modo || "carrossel")}</select></label>
+      </div>
+      <p class="cfg-dica">${tk
+        ? "Cole o link de cada vídeo (Compartilhar → Copiar link). A capa é buscada sozinha; se preferir, envie uma foto de capa. Na loja o vídeo só carrega quando a cliente clica no play, então não pesa a página."
+        : "Para cada post: envie a foto (salve a imagem do post ou use a mesma que postou) e cole o link do post (••• → Copiar link). Ao clicar, a cliente vai para o post no Instagram ou para o produto marcado."}
+        Use de 3 a 6 para ficar leve.</p>
+      <div class="pi-posts ${tk ? "vertical" : ""}">${posts.map((p, n) => `
+        <div class="pi-post" data-post="${n}">
+          ${fotoCampo(p.imagem, `posts.${n}.imagem`)}
+          <label>Link do ${tk ? "vídeo" : "post"}<input class="campo" data-pk="posts.${n}.link" maxlength="300" placeholder="${tk ? "https://www.tiktok.com/@…/video/…" : "https://www.instagram.com/p/…"}" value="${esc(p.link || "")}"></label>
+          <label>Comprar o look <em>(opcional)</em><select class="campo" data-pk="posts.${n}.produto">${opcoesProduto(p.produto)}</select></label>
+          <div class="pi-post-acoes">
+            <button type="button" class="cfg-icone" data-pi-post-mover="-1" title="Para a esquerda" ${n === 0 ? "disabled" : ""}>←</button>
+            <button type="button" class="cfg-icone" data-pi-post-mover="1" title="Para a direita" ${n === posts.length - 1 ? "disabled" : ""}>→</button>
+            <button type="button" class="cfg-icone cfg-tirar" data-pi-post-tirar title="Tirar">×</button>
+          </div>
+        </div>`).join("")}
+        ${posts.length < MAX_POSTS ? `<button type="button" class="pi-post-novo" data-pi-post-novo>+ ${tk ? "Adicionar vídeo" : "Adicionar post"}</button>` : ""}
+      </div>`;
+    }
     const dicas = {
       destaques: `Os produtos são escolhidos em <a href="#fsDestaques" data-pi-ir="fsDestaques">Destaques da página inicial</a>, mais abaixo.`,
       sobre: `O texto é editado em <b>Páginas institucionais → Nossa história</b>, no fim desta tela.`,
@@ -357,6 +397,20 @@
         [secoesEdit[i], secoesEdit[j]] = [secoesEdit[j], secoesEdit[i]];
         return desenharInicio();
       }
+      if (t("[data-pi-post-novo]") || t("[data-pi-post-tirar]") || t("[data-pi-post-mover]")) {
+        lerSecaoAberta();
+        const sec = secoesEdit.find((x) => x.id === secaoAberta);
+        if (!sec) return;
+        sec.posts = sec.posts || [];
+        const n = t("[data-post]") ? Number(t("[data-post]").dataset.post) : -1;
+        if (t("[data-pi-post-novo]")) { if (sec.posts.length < MAX_POSTS) sec.posts.push({ imagem: "", link: "", produto: "" }); }
+        else if (t("[data-pi-post-tirar]")) sec.posts.splice(n, 1);
+        else {
+          const j = n + Number(t("[data-pi-post-mover]").dataset.piPostMover);
+          if (j >= 0 && j < sec.posts.length) [sec.posts[n], sec.posts[j]] = [sec.posts[j], sec.posts[n]];
+        }
+        return desenharInicio();
+      }
       if (t("[data-pi-menu]")) { $("#piMenuNovo").hidden = !$("#piMenuNovo").hidden; return; }
       if ((b = t("[data-pi-novo]"))) {
         lerSecaoAberta();
@@ -394,6 +448,7 @@
         try {
           definir(sec, e.target.dataset.piFoto, await subirImagem(arq, "inicio"));
           desenharInicio();
+          $("#formVitrine").dispatchEvent(new Event("change", { bubbles: true })); // atualiza a prévia
           toast("Foto enviada. Clique em Salvar vitrine para publicar.");
         } catch (err) { console.error(err); toast("Não foi possível enviar a foto."); }
         return;

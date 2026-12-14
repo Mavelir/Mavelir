@@ -162,6 +162,37 @@
         <div class="bloco-colecao-ver">${linkHTML(s.filtro || "novidades", s.botao || "Ver todos", "btn btn-contorno-escuro btn-pilula")}</div>
       </section>`;
     }
+    if (s.tipo === "instagram" || s.tipo === "tiktok") {
+      const tk = s.tipo === "tiktok";
+      const posts = (s.posts || []).filter((p) => p && (tk ? p.link || p.imagem : p.imagem));
+      if (!posts.length) return "";
+      const user = String(s.usuario || "").trim().replace(/^@/, "").replace(/[^\w.]/g, "");
+      const perfil = user ? (tk ? `https://www.tiktok.com/@${user}` : `https://www.instagram.com/${user}/`) : "";
+      const icone = tk
+        ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.4 2.6 2.2 4.4 5 4.6"/></svg>`
+        : `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".9" fill="currentColor"/></svg>`;
+      return `<section class="bloco-social bloco-social-${tk ? "tiktok" : "instagram"} ${s.modo === "grade" ? "modo-grade" : "modo-carrossel"}">
+        <div class="bloco-social-topo">
+          <span class="bloco-social-icone">${icone}</span>
+          <h2 class="titulo-secao">${esc(s.titulo || (tk ? "No TikTok" : "No Instagram"))}</h2>
+          ${perfil ? `<a class="bloco-social-seguir" href="${esc(perfil)}" target="_blank" rel="noopener">@${esc(user)} · Seguir</a>` : ""}
+        </div>
+        <div class="bloco-social-trilho" tabindex="0" aria-label="${tk ? "Vídeos" : "Posts"} — arraste para ver mais">${posts.map((p) => {
+          const pid = Number(p.produto) || 0;
+          const prod = pid && typeof PRODUTOS !== "undefined" ? PRODUTOS.find((x) => x.id === pid) : null;
+          return `
+          <div class="bloco-social-item" data-social-rede="${tk ? "tiktok" : "instagram"}" data-social-link="${esc(p.link || "")}" ${pid ? `data-social-produto="${pid}"` : ""}>
+            <button type="button" class="bloco-social-capa" aria-label="${tk ? "Assistir vídeo" : "Ver post"}${prod ? ` — ${esc(prod.nome)}` : ""}">
+              ${p.imagem ? `<img src="${esc(p.imagem)}" alt="" loading="lazy">` : `<span class="bloco-social-carregando"></span>`}
+              <span class="bloco-social-sobre">${tk
+                ? `<svg viewBox="0 0 24 24" width="34" height="34"><circle cx="12" cy="12" r="11" fill="rgba(0,0,0,.35)"/><path d="M10 8l6 4-6 4z" fill="#fff"/></svg>`
+                : icone}</span>
+            </button>
+            ${pid ? `<button type="button" class="bloco-social-comprar" data-social-comprar="${pid}">Comprar o look</button>` : ""}
+          </div>`;
+        }).join("")}</div>
+      </section>`;
+    }
     if (s.tipo === "imagem") {
       return `<section class="bloco-imagem">
         <a ${atributosLink(s.link || "novidades")} class="bloco-imagem-caixa">
@@ -199,7 +230,96 @@
       if (salvas.length) main.appendChild(el); // reordena: cada uma vai para o fim, na ordem salva
     });
     ligarAnimacoes();
+    ligarSociais();
   }
+
+  /* ---------- Instagram e TikTok ---------- */
+  const idTikTok = (link) => (String(link || "").match(/\/video\/(\d{8,25})/) || [])[1] || "";
+
+  // Capa do TikTok quando não foi enviada foto (a do TikTok expira, por isso é buscada a cada visita)
+  function capaTikTok(item) {
+    const link = item.dataset.socialLink;
+    const caixa = item.querySelector(".bloco-social-carregando");
+    if (!caixa || !link) return;
+    fetch(`https://www.tiktok.com/oembed?url=${encodeURIComponent(link)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!j || !j.thumbnail_url) { caixa.classList.add("sem-capa"); return; }
+        const img = document.createElement("img");
+        img.src = j.thumbnail_url; img.alt = ""; img.loading = "lazy";
+        caixa.replaceWith(img);
+      })
+      .catch(() => caixa.classList.add("sem-capa"));
+  }
+
+  function ligarSociais() {
+    document.querySelectorAll(".bloco-social:not([data-ligado])").forEach((sec) => {
+      sec.dataset.ligado = "1";
+      const trilho = sec.querySelector(".bloco-social-trilho");
+      // As capas só são buscadas quando a seção chega perto da tela
+      const buscar = () => sec.querySelectorAll('[data-social-rede="tiktok"]').forEach(capaTikTok);
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver((ents) => { if (ents.some((e) => e.isIntersecting)) { io.disconnect(); buscar(); } }, { rootMargin: "300px" });
+        io.observe(sec);
+      } else buscar();
+
+      // Carrossel: anda um item a cada 4 s, volta ao início no fim; para quando a cliente mexe
+      if (!sec.classList.contains("modo-carrossel") || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      let parado = false, visivel = false;
+      const parar = () => { parado = true; }, voltar = () => { parado = false; };
+      sec.addEventListener("mouseenter", parar); sec.addEventListener("mouseleave", voltar);
+      trilho.addEventListener("touchstart", parar, { passive: true });
+      trilho.addEventListener("focusin", parar); trilho.addEventListener("focusout", voltar);
+      if ("IntersectionObserver" in window) new IntersectionObserver(([e]) => { visivel = e.isIntersecting; }).observe(trilho);
+      setInterval(() => {
+        if (parado || !visivel || document.hidden || trilho.scrollWidth <= trilho.clientWidth + 4) return;
+        const item = trilho.querySelector(".bloco-social-item");
+        const passo = item ? item.getBoundingClientRect().width + parseFloat(getComputedStyle(trilho).columnGap || 0) : trilho.clientWidth / 3;
+        const fim = trilho.scrollLeft + trilho.clientWidth >= trilho.scrollWidth - 4;
+        trilho.scrollTo({ left: fim ? 0 : trilho.scrollLeft + passo, behavior: "smooth" });
+      }, 4000);
+    });
+  }
+
+  // Vídeo do TikTok numa janela: o player só carrega quando a cliente clica
+  function abrirVideo(item) {
+    const id = idTikTok(item.dataset.socialLink);
+    if (!id) { if (item.dataset.socialLink) window.open(item.dataset.socialLink, "_blank", "noopener"); return; }
+    const prodId = item.dataset.socialProduto;
+    const janela = document.createElement("div");
+    janela.className = "social-janela";
+    janela.innerHTML = `
+      <div class="social-janela-caixa" role="dialog" aria-modal="true" aria-label="Vídeo do TikTok">
+        <button type="button" class="social-janela-fechar" aria-label="Fechar">×</button>
+        <div class="social-janela-video"><iframe src="https://www.tiktok.com/player/v1/${id}?autoplay=1&loop=1&rel=0&description=0&music_info=0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen title="Vídeo do TikTok"></iframe></div>
+        <div class="social-janela-acoes">
+          ${prodId ? `<button type="button" class="btn btn-escuro btn-pilula" data-social-comprar="${prodId}">Comprar o look</button>` : ""}
+          <a class="btn btn-contorno-escuro btn-pilula" href="${esc(item.dataset.socialLink)}" target="_blank" rel="noopener">Ver no TikTok</a>
+        </div>
+      </div>`;
+    const fechar = () => { janela.remove(); document.removeEventListener("keydown", esc_); document.body.style.overflow = ""; };
+    const esc_ = (e) => { if (e.key === "Escape") fechar(); };
+    janela.addEventListener("click", (e) => { if (e.target === janela || e.target.closest(".social-janela-fechar") || e.target.closest("[data-social-comprar]")) fechar(); });
+    document.addEventListener("keydown", esc_);
+    document.body.appendChild(janela);
+    document.body.style.overflow = "hidden";
+    janela.querySelector(".social-janela-fechar").focus();
+  }
+
+  document.addEventListener("click", (e) => {
+    const comprar = e.target.closest("[data-social-comprar]");
+    if (comprar) {
+      e.preventDefault();
+      if (typeof abrirProduto === "function") abrirProduto(Number(comprar.dataset.socialComprar));
+      return;
+    }
+    const capa = e.target.closest(".bloco-social-capa");
+    if (!capa) return;
+    const item = capa.closest(".bloco-social-item");
+    if (item.dataset.socialRede === "tiktok") return abrirVideo(item);
+    if (item.dataset.socialLink) window.open(item.dataset.socialLink, "_blank", "noopener");
+    else if (item.dataset.socialProduto && typeof abrirProduto === "function") abrirProduto(Number(item.dataset.socialProduto));
+  });
 
   function ligarAnimacoes() {
     const alvos = document.querySelectorAll(".anima:not(.anima-visto)");
