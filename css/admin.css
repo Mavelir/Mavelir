@@ -251,3 +251,13 @@
 .preview-roupa .guia-nome, .preview-roupa .guia-valor { paint-order: stroke; stroke: #f9f0e5; stroke-width: 4px; }
 .preview-roupa .guia-legenda { font-size: 0.64rem; color: var(--texto-suave); }
 .btn-link { justify-self: start; padding: 0; border: 0; background: none; color: var(--marsala); font-size: 0.78rem; text-decoration: underline; cursor: pointer; }
+
+/* Boneca no estilo ilustração: bege com traço vinho e anéis dourados */
+.guia-boneca { background: #faf4ee; }
+.guia-svg { max-width: 360px; }
+.guia-pele { fill: #f3e6da; stroke: #4a1626; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.guia-traco { fill: none; stroke: #4a1626; stroke-width: 1.2; stroke-linecap: round; opacity: 0.75; }
+.guia-anel { fill: none; stroke: url(#guiaOuro); stroke-width: 2.6; }
+.guia-boneca .guia-nome { font: 500 23px "Cormorant Garamond", Georgia, serif; fill: #4a1626; stroke: none; }
+.guia-boneca .guia-valor { font: 500 14px "Montserrat", sans-serif; fill: #24151A; stroke: none; }
+.preview-roupa .guia-pele { fill: #f3e6da; stroke: #4a1626; }

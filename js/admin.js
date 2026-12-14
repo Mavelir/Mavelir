@@ -703,7 +703,7 @@ async function gerarRoupa() {
     const partes = await segmentador(img.src);
 
     const alfa = new Uint8Array(W * H);
-    let queixo = -1, tornozelo = -1;
+    let queixo = -1, testa = Infinity, tornozelo = -1;
     for (const parte of partes) {
       const roupa = ROTULOS_ROUPA.has(parte.label), rosto = parte.label === "Face", perna = ROTULOS_PERNA.has(parte.label);
       if (!roupa && !rosto && !perna) continue;
@@ -713,7 +713,7 @@ async function gerarRoupa() {
         for (let x = 0; x < W; x++) {
           if (!m.data[(my * mw + Math.min(mw - 1, Math.floor((x * mw) / W))) * ch]) continue;
           if (roupa) alfa[y * W + x] = 255;
-          else if (rosto) queixo = Math.max(queixo, y);
+          else if (rosto) { queixo = Math.max(queixo, y); testa = Math.min(testa, y); }
           else tornozelo = Math.max(tornozelo, y);
         }
       }
@@ -766,7 +766,9 @@ async function gerarRoupa() {
     roupaForm = {
       url: sb.storage.from("produtos").getPublicUrl(caminho).data.publicUrl,
       chin: queixo >= 0 ? Math.round((queixo - y0) * escala) : null,
-      base: tornozelo > queixo && queixo >= 0 ? Math.round((tornozelo - y0) * escala) : null,
+      testa: queixo >= 0 && testa < queixo ? Math.round((testa - y0) * escala) : null,
+      // Perna cortada pela borda da foto não serve de referência
+      base: tornozelo > queixo && queixo >= 0 && tornozelo < H - 4 ? Math.round((tornozelo - y0) * escala) : null,
       cx: Math.round(((x0 + x1) / 2 - x0) * escala),
       largura: saida.width,
       altura: saida.height,

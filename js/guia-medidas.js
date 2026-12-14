@@ -15,90 +15,119 @@
   const NUMERO = { 34: "PP", 36: "PP", 38: "P", 40: "M", 42: "G", 44: "GG", 46: "GG", XS: "PP", S: "P", L: "G", XL: "GG" };
   const tamanhoDaTabela = (t) => (TABELA[t] ? t : NUMERO[String(t).toUpperCase()] || null);
 
-  // Linhas (y) do desenho
-  const Y = { ombro: 120, busto: 186, cintura: 244, quadril: 300 };
-  const CX = 150;
+  // Desenho em 400 x 600; linhas das medidas
+  const CX = 200;
+  const Y = { busto: 168, cintura: 226, quadril: 282 };
   const media = (f) => (f[0] + f[1]) / 2;
-  // cm → meia largura em px (com um pouco de exagero para a diferença aparecer)
-  const larg = (cm, ref) => cm * 0.4 + (cm - ref) * 0.55;
+  // Meia largura (px) no tamanho M e quanto muda por cm (com um pouco de exagero para a diferença aparecer)
   const corpoDe = (t) => {
     const m = TABELA[t];
-    const b = larg(media(m.busto), 90), w = larg(media(m.cintura), 72) * 0.86, h = larg(media(m.quadril), 98) * 1.04;
-    return { b, w, h, s: b * 1.08 + 4 };
+    return {
+      b: 44 + (media(m.busto) - 90) * 0.62,
+      w: 33 + (media(m.cintura) - 72) * 0.62,
+      h: 52 + (media(m.quadril) - 98) * 0.62,
+    };
   };
   const REF = corpoDe("M");
-
   const f = (n) => n.toFixed(1);
-  function caminhoCorpo(c) {
-    const { s, b, w, h } = c;
-    const L = (x) => CX - x, R = (x) => CX + x;
-    const coxa = h * 0.5 + 2, joelho = 15 + (h - REF.h) * 0.25, tornoz = 9;
-    const pernaCentro = h * 0.47;
-    // Lado direito do tronco e perna, depois o esquerdo espelhado
-    const dir = [
-      `M ${f(R(8))} 92`,
-      `C ${f(R(9))} 104, ${f(R(10))} 110, ${f(R(s * 0.55))} ${Y.ombro - 6}`,
-      `C ${f(R(s * 0.9))} ${Y.ombro - 3}, ${f(R(s))} ${Y.ombro + 4}, ${f(R(s - 1))} ${Y.ombro + 22}`,
-      `C ${f(R(b + 1))} ${Y.busto - 22}, ${f(R(b + 1))} ${Y.busto - 6}, ${f(R(b))} ${Y.busto}`,
-      `C ${f(R(b - 1))} ${Y.busto + 18}, ${f(R(w))} ${Y.cintura - 22}, ${f(R(w))} ${Y.cintura}`,
-      `C ${f(R(w))} ${Y.cintura + 22}, ${f(R(h))} ${Y.quadril - 28}, ${f(R(h))} ${Y.quadril}`,
-      `C ${f(R(h + 1))} ${Y.quadril + 30}, ${f(R(pernaCentro + coxa * 0.9))} 372, ${f(R(pernaCentro + joelho))} 452`,
-      `C ${f(R(pernaCentro + joelho + 3))} 492, ${f(R(pernaCentro + tornoz + 4))} 540, ${f(R(pernaCentro + tornoz))} 568`,
-      `L ${f(R(pernaCentro + tornoz + 7))} 582 L ${f(R(pernaCentro - tornoz - 2))} 584 L ${f(R(pernaCentro - tornoz))} 568`,
-      `C ${f(R(pernaCentro - tornoz - 2))} 536, ${f(R(pernaCentro - joelho + 1))} 494, ${f(R(pernaCentro - joelho + 4))} 452`,
-      `C ${f(R(pernaCentro - joelho + 6))} 400, ${f(R(4))} 360, ${CX} 340`,
-    ];
-    const esq = [
-      `C ${f(L(4))} 360, ${f(L(pernaCentro - joelho + 6))} 400, ${f(L(pernaCentro - joelho + 4))} 452`,
-      `C ${f(L(pernaCentro - joelho + 1))} 494, ${f(L(pernaCentro - tornoz - 2))} 536, ${f(L(pernaCentro - tornoz))} 568`,
-      `L ${f(L(pernaCentro - tornoz - 2))} 584 L ${f(L(pernaCentro + tornoz + 7))} 582 L ${f(L(pernaCentro + tornoz))} 568`,
-      `C ${f(L(pernaCentro + tornoz + 4))} 540, ${f(L(pernaCentro + joelho + 3))} 492, ${f(L(pernaCentro + joelho))} 452`,
-      `C ${f(L(pernaCentro + coxa * 0.9))} 372, ${f(L(h + 1))} ${Y.quadril + 30}, ${f(L(h))} ${Y.quadril}`,
-      `C ${f(L(h))} ${Y.quadril - 28}, ${f(L(w))} ${Y.cintura + 22}, ${f(L(w))} ${Y.cintura}`,
-      `C ${f(L(w))} ${Y.cintura - 22}, ${f(L(b - 1))} ${Y.busto + 18}, ${f(L(b))} ${Y.busto}`,
-      `C ${f(L(b + 1))} ${Y.busto - 6}, ${f(L(b + 1))} ${Y.busto - 22}, ${f(L(s - 1))} ${Y.ombro + 22}`,
-      `C ${f(L(s))} ${Y.ombro + 4}, ${f(L(s * 0.9))} ${Y.ombro - 3}, ${f(L(s * 0.55))} ${Y.ombro - 6}`,
-      `C ${f(L(10))} 110, ${f(L(9))} 104, ${f(L(8))} 92 Z`,
-    ];
-    return dir.join(" ") + " " + esq.join(" ");
+
+  // Um contorno descrito só do lado direito (x a partir do centro) e espelhado para o esquerdo
+  // seg: [x0,y0, c1x,c1y, c2x,c2y, x1,y1]
+  function espelhado(segs) {
+    const R = (x) => f(CX + x), L = (x) => f(CX - x);
+    let d = `M ${L(segs[0][0])} ${segs[0][1]}`;
+    // lado esquerdo, de baixo para cima? Não: começa em cima e desce pelo direito, sobe pelo esquerdo
+    d = `M ${R(segs[0][0])} ${segs[0][1]}`;
+    segs.forEach((s) => { d += ` C ${R(s[2])} ${s[3]}, ${R(s[4])} ${s[5]}, ${R(s[6])} ${s[7]}`; });
+    for (let i = segs.length - 1; i >= 0; i--) {
+      const s = segs[i];
+      d += ` C ${L(s[4])} ${s[5]}, ${L(s[2])} ${s[3]}, ${L(s[0])} ${s[1]}`;
+    }
+    return d + " Z";
   }
+
+  function caminhoCorpo(c) {
+    const { b, w, h } = c;
+    const db = b - REF.b, dh = h - REF.h;
+    const ombro = 56 + db * 0.6, axila = b - 5;
+    const coxa = h * 0.55 + 4, joelho = 34 + dh * 0.35, pant = 33 + dh * 0.3, tornoz = 22 + dh * 0.12;
+    const pe = 24 + dh * 0.1;
+    const s = [
+      [9, 88,  9, 98,  11, 106,  24, 112],                         // pescoço
+      [24, 112,  40, 117,  ombro - 4, 118,  ombro, 128],            // trapézio até o ombro
+      [ombro, 128,  ombro + 5, 136,  axila + 2, 146,  axila, 154], // ombro → axila
+      [axila, 154,  b + 1, 160,  b + 1, 172,  b - 1, 182],         // lateral do busto
+      [b - 1, 182,  b - 3, 198,  w, 208,  w, Y.cintura],            // até a cintura
+      [w, Y.cintura,  w, 246,  h, 260,  h, Y.quadril],               // quadril
+      [h, Y.quadril,  h + 1, 312,  coxa + 3, 352,  joelho + 2, 420], // coxa
+      [joelho + 2, 420,  joelho + 1, 440,  pant + 3, 462,  pant, 490], // joelho → panturrilha
+      [pant, 490,  pant - 2, 516,  tornoz + 1, 536,  tornoz, 548],  // tornozelo
+      [tornoz, 548,  pe + 2, 562,  pe + 2, 578,  pe - 6, 584],      // pé (lado de fora)
+      [pe - 6, 584,  14, 586,  9, 584,  8, 576],                     // sola
+      [8, 576,  6, 562,  5, 552,  6, 540],                           // tornozelo por dentro
+      [6, 540,  5, 510,  9, 482,  8, 458],                           // panturrilha por dentro
+      [8, 458,  6, 440,  5, 428,  6, 412],                           // joelho por dentro
+      [6, 412,  7, 370,  6, 330,  4, 310],                           // coxa por dentro
+      [4, 310,  3, 306,  1.5, 304,  0, 304],                         // entreperna
+    ];
+    return espelhado(s);
+  }
+
   function caminhoBraco(c, lado) {
-    const k = lado; // 1 direita, -1 esquerda
-    const x = (d) => f(CX + k * d);
-    const s = c.s, b = c.b, h = c.h;
-    const ext = s + 9 + (c.b - REF.b) * 0.2;
+    const db = c.b - REF.b, dh = c.h - REF.h;
+    const sup = 56 + db * 0.6, x = (d) => f(CX + lado * d);
+    const ext = sup + 10;                 // parte de fora do braço
+    const baixo = Math.max(ext + 2, c.h + 10) + dh * 0.15; // mãos afastam do quadril
     return [
-      `M ${x(s - 1)} ${Y.ombro + 20}`,
-      `C ${x(ext + 4)} ${Y.ombro + 2}, ${x(ext + 9)} ${Y.ombro + 30}, ${x(ext + 9)} 190`,
-      `C ${x(ext + 10)} 226, ${x(Math.max(ext + 12, h + 8 + 8))} 262, ${x(Math.max(ext + 14, h + 10 + 8))} 300`,
-      `C ${x(Math.max(ext + 16, h + 12 + 8))} 318, ${x(Math.max(ext + 17, h + 13 + 8))} 332, ${x(Math.max(ext + 13, h + 9 + 8))} 346`,
-      `C ${x(Math.max(ext + 9, h + 5 + 8))} 350, ${x(Math.max(ext + 5, h + 2 + 8))} 340, ${x(Math.max(ext + 6, h + 3 + 8))} 326`,
-      `C ${x(Math.max(ext + 4, h + 2 + 8))} 300, ${x(b + 4)} 250, ${x(b + 3)} 200`,
-      `C ${x(b + 3)} 178, ${x(b + 1)} 160, ${x(s - 3)} ${Y.ombro + 30}`,
+      `M ${x(sup - 8)} 121`,
+      `C ${x(sup + 6)} 120, ${x(ext + 2)} 132, ${x(ext + 2)} 152`,
+      `C ${x(ext + 3)} 190, ${x(ext + 4)} 214, ${x((ext + baixo) / 2 + 3)} 240`,
+      `C ${x(baixo + 3)} 262, ${x(baixo + 4)} 282, ${x(baixo + 2)} 300`,
+      `C ${x(baixo + 6)} 312, ${x(baixo + 6)} 332, ${x(baixo - 1)} 344`, // mão
+      `C ${x(baixo - 5)} 349, ${x(baixo - 9)} 344, ${x(baixo - 9)} 334`,
+      `C ${x(baixo - 9)} 322, ${x(baixo - 8)} 314, ${x(baixo - 7)} 304`,
+      `C ${x(baixo - 9)} 284, ${x((ext + baixo) / 2 - 9)} 262, ${x((ext + baixo) / 2 - 10)} 244`,
+      `C ${x(c.b - 1)} 214, ${x(c.b - 3)} 182, ${x(c.b - 6)} 158`,
+      `C ${x(c.b - 6)} 146, ${x(sup - 4)} 138, ${x(sup - 8)} 121 Z`,
+    ].join(" ");
+  }
+
+  function caminhoDetalhes(c) {
+    const b = c.b, R = (x) => f(CX + x), L = (x) => f(CX - x);
+    // Linhas do busto e da clavícula
+    return [
+      `M ${R(4)} 186 C ${R(14)} 194, ${R(b - 14)} 194, ${R(b - 7)} 181`,
+      `M ${L(4)} 186 C ${L(14)} 194, ${L(b - 14)} 194, ${L(b - 7)} 181`,
+      `M ${R(b - 7)} 160 C ${R(b - 6)} 166, ${R(b - 6)} 172, ${R(b - 7)} 178`,
+      `M ${L(b - 7)} 160 C ${L(b - 6)} 166, ${L(b - 6)} 172, ${L(b - 7)} 178`,
     ].join(" ");
   }
 
   const NS = "http://www.w3.org/2000/svg";
-  let svg, corpo, bracoD, bracoE, roupaImg, valores = {}, atual = { ...REF }, alvo = { ...REF }, anim = null, tamAtual = "M", roupa = null;
+  let svg, corpo, bracoD, bracoE, detalhes, aneis = {}, roupaImg, valores = {}, atual = { ...REF }, alvo = { ...REF }, anim = null, tamAtual = "M", roupa = null;
 
   function desenhar(c) {
     corpo.setAttribute("d", caminhoCorpo(c));
     bracoD.setAttribute("d", caminhoBraco(c, 1));
     bracoE.setAttribute("d", caminhoBraco(c, -1));
+    detalhes.setAttribute("d", caminhoDetalhes(c));
+    aneis.busto.setAttribute("rx", f(c.b + 6));
+    aneis.cintura.setAttribute("rx", f(c.w + 6));
+    aneis.quadril.setAttribute("rx", f(c.h + 6));
     if (roupa && roupaImg) {
-      // A roupa acompanha o corpo: estica na largura conforme o quadril/busto
-      const fx = ((c.h / REF.h) + (c.b / REF.b)) / 2;
-      roupaImg.setAttribute("transform", `translate(${CX} 0) scale(${f(fx * 1)} 1) translate(${-CX} 0)`);
+      // A roupa acompanha o corpo: estica na largura conforme o busto/quadril
+      const fx = (c.h / REF.h + c.b / REF.b) / 2;
+      roupaImg.setAttribute("transform", `translate(${CX} 0) scale(${f(fx)} 1) translate(${-CX} 0)`);
     }
   }
   function animarPara(c) {
     alvo = c;
-    const de = { ...atual }, t0 = performance.now(), dur = 650;
+    const de = { ...atual }, t0 = performance.now(), dur = 700;
     cancelAnimationFrame(anim);
     const passo = (agora) => {
       const p = Math.min(1, (agora - t0) / dur);
       const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; // suave
-      ["s", "b", "w", "h"].forEach((k) => { atual[k] = de[k] + (alvo[k] - de[k]) * e; });
+      ["b", "w", "h"].forEach((k) => { atual[k] = de[k] + (alvo[k] - de[k]) * e; });
       desenhar(atual);
       if (p < 1) anim = requestAnimationFrame(passo);
     };
@@ -106,24 +135,26 @@
   }
 
   function montar(caixa) {
+    const nomes = { busto: "Busto", cintura: "Cintura", quadril: "Quadril" };
     caixa.innerHTML = `
       <div class="guia-boneca">
         <div class="guia-tams" role="group" aria-label="Escolha um tamanho para ver as medidas"></div>
-        <svg viewBox="0 0 300 600" class="guia-svg" role="img" aria-label="Boneca com as medidas do tamanho escolhido">
+        <svg viewBox="0 0 400 600" class="guia-svg" role="img" aria-label="Boneca com as medidas do tamanho escolhido">
           <defs>
-            <linearGradient id="guiaLinha" gradientUnits="userSpaceOnUse" x1="18" x2="282" y1="0" y2="0"><stop offset="0" stop-color="#8a5c17"/><stop offset=".5" stop-color="#c9952f"/><stop offset="1" stop-color="#8a5c17"/></linearGradient>
+            <linearGradient id="guiaOuro" gradientUnits="userSpaceOnUse" x1="140" x2="260" y1="0" y2="0">
+              <stop offset="0" stop-color="#c79a3a"/><stop offset=".5" stop-color="#e2c063"/><stop offset="1" stop-color="#c79a3a"/>
+            </linearGradient>
           </defs>
-          <ellipse cx="150" cy="58" rx="21" ry="27" class="guia-pele"/>
           <path class="guia-pele" data-corpo/>
+          <ellipse cx="${CX}" cy="54" rx="24" ry="34" class="guia-pele"/>
+          <path class="guia-traco" data-detalhes/>
           <g data-roupa></g>
-          <path class="guia-pele guia-braco" data-braco="d"/>
-          <path class="guia-pele guia-braco" data-braco="e"/>
+          <path class="guia-pele" data-braco="d"/>
+          <path class="guia-pele" data-braco="e"/>
           ${["busto", "cintura", "quadril"].map((k) => `
-            <g class="guia-medida">
-              <line x1="18" x2="282" y1="${Y[k]}" y2="${Y[k]}" />
-              <text x="18" y="${Y[k] - 7}" class="guia-nome">${k[0].toUpperCase() + k.slice(1)}</text>
-              <text x="282" y="${Y[k] - 7}" text-anchor="end" class="guia-valor" data-valor="${k}"></text>
-            </g>`).join("")}
+            <ellipse class="guia-anel" data-anel="${k}" cx="${CX}" cy="${Y[k]}" rx="50" ry="5.5"/>
+            <text x="24" y="${Y[k] + 7}" class="guia-nome">${nomes[k]}</text>
+            <text x="378" y="${Y[k] + 5}" text-anchor="end" class="guia-valor" data-valor="${k}"></text>`).join("")}
         </svg>
         <p class="guia-legenda">Ilustração aproximada · medidas do corpo em cm</p>
       </div>`;
@@ -131,7 +162,11 @@
     corpo = svg.querySelector("[data-corpo]");
     bracoD = svg.querySelector('[data-braco="d"]');
     bracoE = svg.querySelector('[data-braco="e"]');
-    ["busto", "cintura", "quadril"].forEach((k) => (valores[k] = svg.querySelector(`[data-valor="${k}"]`)));
+    detalhes = svg.querySelector("[data-detalhes]");
+    ["busto", "cintura", "quadril"].forEach((k) => {
+      valores[k] = svg.querySelector(`[data-valor="${k}"]`);
+      aneis[k] = svg.querySelector(`[data-anel="${k}"]`);
+    });
     caixa.querySelector(".guia-tams").innerHTML = Object.keys(TABELA)
       .map((t) => `<button type="button" class="guia-tam" data-guia-tam="${t}">${TABELA[t].rotulo}</button>`).join("");
     caixa.querySelector(".guia-tams").addEventListener("click", (e) => {
@@ -141,6 +176,7 @@
     atual = { ...REF };
     desenhar(atual);
     mostrarTamanho(tamAtual, false);
+    if (roupa) definirRoupa(roupa);
   }
 
   function mostrarTamanho(t, animar = true) {
@@ -167,15 +203,20 @@
     img.setAttribute("preserveAspectRatio", "none");
     let escala, x, y;
     if (roupa.chin != null && roupa.base != null && roupa.base > roupa.chin) {
-      // Encaixa pelo queixo (y 86) e pelos tornozelos (y 572) da modelo da foto
-      escala = (572 - 86) / (roupa.base - roupa.chin);
+      // Encaixa pelo queixo (y 88) e pelos tornozelos (y 548) da modelo da foto
+      escala = (548 - 88) / (roupa.base - roupa.chin);
       x = CX - roupa.cx * escala;
-      y = 86 - roupa.chin * escala;
+      y = 88 - roupa.chin * escala;
+    } else if (roupa.chin != null && roupa.testa != null && roupa.chin - roupa.testa > 5) {
+      // Foto sem os pés: usa o tamanho do rosto da modelo (testa → queixo = 58px na boneca)
+      escala = 58 / (roupa.chin - roupa.testa);
+      x = CX - roupa.cx * escala;
+      y = 88 - roupa.chin * escala;
     } else {
       // Sem referência do corpo: começa no ombro e ocupa a largura do quadril
       escala = (REF.h * 2.3) / roupa.largura;
       x = CX - (roupa.largura * escala) / 2;
-      y = Y.ombro - 4;
+      y = 116;
     }
     img.setAttribute("x", f(x));
     img.setAttribute("y", f(y));
