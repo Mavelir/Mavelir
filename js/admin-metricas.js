@@ -82,14 +82,14 @@
     return `<span class="mt-var ${bom ? "sobe" : "desce"}" title="Antes: ${formato(antes)}">${v > 0 ? "▲" : "▼"} ${pctTxt(Math.abs(v))} <i>vs. período anterior</i></span>`;
   }
 
-  function colunas(lista, valorDe, grupo, formato) {
+  function colunas(lista, valorDe, grupo, formato, L = 560) {
     const vals = grupo.map((g) => lista.filter((p) => g.chave(dataVenda(p))).reduce((s, p) => s + valorDe(p), 0));
     const max = Math.max(...vals);
     if (!max) return "";
-    const L = 600, A = 150, n = vals.length, passo = L / n, larg = Math.max(2, Math.min(28, passo - 2));
+    const A = 150, n = vals.length, passo = L / n, larg = Math.max(2, Math.min(28, passo - 2));
     const pular = Math.ceil(n / 12); // no máximo ~12 rótulos no eixo
     return `
-      <svg class="mt-colunas" viewBox="0 0 ${L} ${A + 20}" preserveAspectRatio="none" role="img" aria-label="Gráfico por período">
+      <svg class="mt-colunas" viewBox="0 0 ${L} ${A + 20}" width="${L}" height="${A + 20}" role="img" aria-label="Gráfico por período">
         <line x1="0" x2="${L}" y1="${A}" y2="${A}" class="mt-base"/>
         ${vals.map((v, i) => {
           const h = v ? Math.max(3, (v / max) * (A - 8)) : 0, x = i * passo + (passo - larg) / 2;
@@ -134,6 +134,8 @@
     const { de, ate, antesDe, antesAte } = intervalo();
     const a = calcular(de, ate), b = calcular(antesDe, antesAte);
     const g = grupos(de, ate);
+    const meia = window.innerWidth > 1240 ? (caixa.clientWidth - 14) / 2 : caixa.clientWidth;
+    const L = Math.max(240, Math.floor(meia - 38));
     const qtd = (n) => `${n} ${n === 1 ? "pedido" : "pedidos"}`;
     const hojeISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
@@ -171,11 +173,11 @@
       <div class="mt-grade">
         <article class="mt-cartao largo">
           <h3>Vendas<span class="mt-info" title="Pedidos pagos no período (contados pela data do pagamento)." aria-label="Pedidos pagos no período">i</span></h3>
-          ${a.vendas ? `<strong>${a.vendas}</strong>${variacao(a.vendas, b.vendas, qtd)}${colunas(a.pagos, () => 1, g, qtd)}` : `<p class="mt-vazio">Não foram realizados pedidos<br>no período selecionado.</p>`}
+          ${a.vendas ? `<strong>${a.vendas}</strong>${variacao(a.vendas, b.vendas, qtd)}${colunas(a.pagos, () => 1, g, qtd, L)}` : `<p class="mt-vazio">Não foram realizados pedidos<br>no período selecionado.</p>`}
         </article>
         <article class="mt-cartao largo">
           <h3>Receita<span class="mt-info" title="Soma dos pedidos pagos, com frete e descontos." aria-label="Soma dos pedidos pagos">i</span></h3>
-          ${a.receita ? `<strong>${formatar(a.receita)}</strong>${variacao(a.receita, b.receita, formatar)}${colunas(a.pagos, (p) => Number(p.total), g, formatar)}` : `<p class="mt-vazio">Não houve pedidos pagos<br>no período selecionado.</p>`}
+          ${a.receita ? `<strong>${formatar(a.receita)}</strong>${variacao(a.receita, b.receita, formatar)}${colunas(a.pagos, (p) => Number(p.total), g, formatar, L)}` : `<p class="mt-vazio">Não houve pedidos pagos<br>no período selecionado.</p>`}
         </article>
         ${cartao("Ticket médio", "Receita dividida pelo número de vendas.", a.ticket === null ? "" : formatar(a.ticket), variacao(a.ticket, b.ticket, formatar), "Não foi possível medir o valor gasto", a.ticket !== null)}
         ${cartao("Conversão do checkout", "Dos pedidos gerados no checkout do site, quantos foram pagos.", pctTxt(a.conversao), `${medidor(a.conversao)}<small>${a.doSite.filter(pago).length} de ${a.doSite.length} pedidos do site</small>${variacao(a.conversao, b.conversao, pctTxt)}`, "Não houve acessos ao checkout", a.conversao !== null)}
@@ -229,5 +231,11 @@
     dica.style.top = `${e.clientY - dica.offsetHeight - 10}px`;
   });
 
+  let largura = -100, esperaRedim = null;
+  new ResizeObserver(([e]) => {
+    const w = Math.round(e.contentRect.width);
+    if (!w || Math.abs(w - largura) < 20) return;
+    largura = w; clearTimeout(esperaRedim); esperaRedim = setTimeout(desenhar, 200);
+  }).observe(document.querySelector("#metricasResumo"));
   window.metricasResumo = desenhar;
 })();
