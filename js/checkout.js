@@ -488,7 +488,7 @@ async function montarCartao() {
       payer: { email: perfil?.email || usuario?.email || "" },
     },
     customization: {
-      paymentMethods: { maxInstallments: CONFIG.parcelasSemJuros, minInstallments: 1 },
+      paymentMethods: { maxInstallments: CONFIG.mostrarJuros ? CONFIG.parcelasMax : CONFIG.parcelasSemJuros, minInstallments: 1 },
       visual: {
         hideFormTitle: true,
         texts: { formSubmit: `Pagar ${formatar(valor)}` },
@@ -536,6 +536,7 @@ async function pagarComCartao(dados) {
       cpf: dados.payer?.identification?.number,
     });
     codigoPedido = r.codigo;
+    if (window.Marketing) Marketing.salvarOrigem(r.codigo);
     if (r.status === "approved") return pedidoConfirmado(r.codigo, "cartao");
     avisoPagamento(motivoRecusa(r.detalhe));
     throw new Error("recusado");
@@ -573,6 +574,7 @@ async function gerarPix(e) {
   try {
     const r = await chamarPagamentos({ acao: "pagar", metodo: "pix", entrega: entregaAtual().id, codigo: codigoPedido, itens: itensDaSacola(), cupom: cupom?.cupom, cpf });
     codigoPedido = r.codigo;
+    if (window.Marketing) Marketing.salvarOrigem(r.codigo);
     if (r.status === "approved") return pedidoConfirmado(r.codigo, "pix");
     if (!r.pix) throw new Error("Não foi possível gerar o Pix. Tente novamente.");
     mostrarPix(r.codigo, r.pix.copia_cola, r.pix.qr_base64, r.pix.expira);
@@ -642,6 +644,12 @@ async function copiarPix() {
 
 /* ----- Pedido confirmado ----- */
 function pedidoConfirmado(codigo, forma) {
+  try {
+    if (window.Marketing) {
+      Marketing.salvarOrigem(codigo);
+      Marketing.evento("compra", { valor: sacola.length ? totalAPagar() : 0, codigo });
+    }
+  } catch { /* o rastreio nunca atrapalha a compra */ }
   pararPix();
   sacola = [];
   salvarSacola();
@@ -727,6 +735,7 @@ async function iniciar() {
   if (window.aplicarVitrine) { try { await window.aplicarVitrine(); } catch (e) { console.warn(e); } }
   if (window.catalogoPronto) await window.catalogoPronto;
   carregarSacola();
+  if (window.Marketing && sacola.length) Marketing.evento("checkout", { valor: subtotal() });
   const cupomNaUrl = new URLSearchParams(location.search).get("cupom");
   if (cupomNaUrl) localStorage.setItem("mavelir-cupom", cupomNaUrl.trim().toUpperCase().slice(0, 30));
   $("#faixaParcelas").textContent = `${CONFIG.parcelasSemJuros}x sem juros`;

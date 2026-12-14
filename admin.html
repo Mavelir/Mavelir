@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=24">
-  <link rel="stylesheet" href="css/admin.css?v=27">
+  <link rel="stylesheet" href="css/admin.css?v=28">
 </head>
 <body class="painel">
 
@@ -42,6 +42,7 @@
         <button class="lateral-item" data-secao="config">Configurações</button>
         <button class="lateral-item" data-secao="chat">Vélir Chat</button>
         <button class="lateral-item" data-secao="gastos">Gastos &amp; Orçamentos</button>
+        <button class="lateral-item" data-secao="marketing">Marketing</button>
       </nav>
       <div class="lateral-rodape">
         <a href="index.html" target="_blank" rel="noopener">Ver a loja ↗</a>
@@ -593,6 +594,12 @@
       </section>
 
       <!-- Vélir Chat -->
+      <section class="secao" data-secao="marketing" hidden>
+        <h1>Marketing</h1>
+        <p class="dica">Anúncios e posts: quanto gastou, quantas pessoas viram, quantas vieram para a loja e quantas compraram. Mais hashtags, onde divulgar e os Pixels.</p>
+        <div id="painelMarketing"></div>
+      </section>
+
       <section class="secao" data-secao="chat" hidden>
         <h1>Vélir Chat</h1>
         <p class="dica">Aqui ficam as mensagens rápidas do chat do site. Cada resposta tem um <b>botão</b> (a pergunta que a cliente toca) e o <b>texto</b> que a Vélir responde.
@@ -675,14 +682,15 @@
 
   <script src="js/produtos.js?v=24"></script>
   <script src="js/supabase-config.js?v=24"></script>
-  <script src="js/loja-config.js?v=27"></script>
+  <script src="js/loja-config.js?v=28"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="js/guia-medidas.js?v=24"></script>
   <script src="js/admin.js?v=24"></script>
   <script src="js/admin-avaliacoes.js?v=24"></script>
   <script src="js/etiquetas.js?v=24"></script>
   <script src="js/admin-perfil.js?v=24"></script>
-  <script src="js/admin-config.js?v=27"></script>
+  <script src="js/admin-config.js?v=28"></script>
   <script src="js/admin-gastos.js?v=26"></script>
+  <script src="js/admin-marketing.js?v=28"></script>
 </body>
 </html>

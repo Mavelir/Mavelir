@@ -39,7 +39,10 @@ async function lerConfig(): Promise<any> {
     fixo: Number(f.fixo ?? FRETE_FIXO),
     regras: Array.isArray(f.regras) ? f.regras : [],
     local: f.local ?? null,
-    maxParcelas: Math.min(12, Math.max(1, Math.floor(Number(d.pagamento?.parcelasSemJuros ?? MAX_PARCELAS)) || 1)),
+    // Com "mostrar juros" ligado no painel, aceita até o máximo com juros (os juros são do Mercado Pago)
+    maxParcelas: Math.min(12, Math.max(1, Math.floor(Number(
+      d.pagamento?.mostrarJuros ? Math.max(Number(d.pagamento?.parcelasMax ?? 12), Number(d.pagamento?.parcelasSemJuros ?? 1)) : (d.pagamento?.parcelasSemJuros ?? MAX_PARCELAS),
+    )) || 1)),
     descontoPix: Math.min(50, Math.max(0, Number(d.pagamento?.descontoPix ?? 0) || 0)),
   };
   configCache = { dados, quando: Date.now() };

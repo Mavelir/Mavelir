@@ -195,7 +195,7 @@ function abrirProduto(id, historico = true) {
   $("#modalCategoria").textContent = NOMES_CATEGORIA[p.categoria] || "";
   $("#modalNome").textContent = p.nome;
   $("#modalPreco").innerHTML = precoHTML(p);
-  $("#modalParcelas").textContent = parcelasTexto(p.preco);
+  $("#modalParcelas").textContent = [parcelasTexto(p.preco), window.LojaConfig ? LojaConfig.jurosTexto(p.preco) : ""].filter(Boolean).join(" · ");
   $("#modalDesc").textContent = p.descricao;
   $("#avisoTamanho").classList.remove("visivel");
   $("#medidas").classList.remove("aberto");

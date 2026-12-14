@@ -234,7 +234,8 @@
 
   function aplicarTextosDeEnvio(cfg) {
     const prazo = Number(cfg.frete.prazoPreparo) || 0;
-    const texto = prazo ? `✦ Envio em até ${prazo} ${prazo === 1 ? "dia útil" : "dias úteis"}` : "✦ Envio logo após o pagamento";
+    const chega = LojaConfig.prazoEntrega(cfg);
+    const texto = (prazo ? `✦ Envio em até ${prazo} ${prazo === 1 ? "dia útil" : "dias úteis"}` : "✦ Envio logo após o pagamento") + (chega ? ` · chega ${chega}` : "");
     document.querySelectorAll(".modal-garantias li, .ck-garantias li").forEach((li) => {
       if (/Envio em até/.test(li.textContent)) li.textContent = texto;
     });

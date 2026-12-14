@@ -27,6 +27,7 @@ window.LojaConfig = (() => {
       gratisAcima: 299,
       fixo: 0,            // 0 = frete a combinar
       prazoPreparo: 2,    // dias úteis para postar
+      mostrarPrazo: false, transporteMin: 3, transporteMax: 10, // prazo dos Correios (dias úteis)
       regras: [],         // [{ nome, ufs: "BA,SE", cepDe: "", cepAte: "", minimo: 199 }]
       local: {
         ativo: false, cidade: "Vitória da Conquista", uf: "BA",
@@ -34,7 +35,9 @@ window.LojaConfig = (() => {
         retirada: { ativo: true, taxa: 0, endereco: "" },
       },
     },
-    pagamento: { parcelasSemJuros: 3, parcelaMinima: 50, descontoPix: 0 },
+    pagamento: { parcelasSemJuros: 3, parcelaMinima: 50, descontoPix: 0, mostrarJuros: false, parcelasMax: 12 },
+    // Pixels de anúncio (IDs são públicos)
+    marketing: { meta: { ativo: false, id: "" }, tiktok: { ativo: false, id: "" } },
     contato: { whatsapp: "", instagram: "", email: "" },
     manutencao: { ativo: false, titulo: "Em breve", texto: "Nova coleção chegando. Fique de olho!", data: "" },
   };
@@ -70,6 +73,8 @@ window.LojaConfig = (() => {
     CONFIG.freteGratisAcima = Number(dados.frete.gratisAcima) || 0;
     CONFIG.parcelasSemJuros = Math.max(1, Number(dados.pagamento.parcelasSemJuros) || 1);
     CONFIG.parcelaMinima = Math.max(1, Number(dados.pagamento.parcelaMinima) || 1);
+    CONFIG.mostrarJuros = !!dados.pagamento.mostrarJuros;
+    CONFIG.parcelasMax = Math.min(12, Math.max(CONFIG.parcelasSemJuros, Number(dados.pagamento.parcelasMax) || 12));
   }
 
   const pronto = (async () => {
@@ -110,6 +115,23 @@ window.LojaConfig = (() => {
       String(endereco.estado || "").toUpperCase() === String(l.uf || "").toUpperCase());
   };
 
+  // "em 5 a 12 dias úteis" (preparo + transporte), só se a opção estiver ligada
+  function prazoEntrega(cfg = dados) {
+    const f = cfg.frete || {};
+    if (!f.mostrarPrazo) return "";
+    const prep = Number(f.prazoPreparo) || 0;
+    const min = prep + (Number(f.transporteMin) || 0), max = prep + Math.max(Number(f.transporteMin) || 0, Number(f.transporteMax) || 0);
+    if (!max) return "";
+    return min === max ? `em até ${max} ${max === 1 ? "dia útil" : "dias úteis"}` : `em ${min} a ${max} dias úteis`;
+  }
+  // "ou até 12x de R$ 20,00 com juros no cartão" (só se a opção estiver ligada)
+  function jurosTexto(valor) {
+    if (typeof CONFIG === "undefined" || !CONFIG.mostrarJuros) return "";
+    const n = Math.min(CONFIG.parcelasMax || 12, Math.floor(Number(valor) / 5)); // parcela mínima do Mercado Pago
+    if (n <= (CONFIG.parcelasSemJuros || 1)) return "";
+    return `ou até ${n}x no cartão (com juros)`;
+  }
+
   /* Opções de entrega para o endereço.
      valor: número (0 = grátis) ou null (a combinar) */
   function opcoesEntrega(endereco, subtotal, freteGratisCupom = false, cfg = dados) {
@@ -120,7 +142,7 @@ window.LojaConfig = (() => {
     const opcoes = [{
       id: "padrao",
       nome: "Entrega MAVÉLIR",
-      detalhe: prazo ? `Enviamos em até ${prazo} ${prazo === 1 ? "dia útil" : "dias úteis"} após a confirmação do pagamento` : "Enviamos logo após a confirmação do pagamento",
+      detalhe: (prazo ? `Enviamos em até ${prazo} ${prazo === 1 ? "dia útil" : "dias úteis"} após a confirmação do pagamento` : "Enviamos logo após a confirmação do pagamento") + (prazoEntrega(cfg) ? ` · chega ${prazoEntrega(cfg)}` : ""),
       valor: gratis ? 0 : fixo > 0 ? fixo : null,
     }];
     if (ehLocal(endereco, cfg)) {
@@ -198,6 +220,6 @@ window.LojaConfig = (() => {
     PADRAO, pronto, juntar, copia,
     get dados() { return dados; },
     minimoFreteGratis, opcoesEntrega, ehLocal, textoParaHTML, faqParaHTML, bannerAtual, bannersAtuais, esc,
-    SECOES_FIXAS, secoesInicio,
+    SECOES_FIXAS, secoesInicio, prazoEntrega, jurosTexto,
   };
 })();

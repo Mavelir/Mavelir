@@ -735,6 +735,9 @@
             <label>Frete grátis acima de (R$)<input class="campo" name="gratisAcima" type="number" min="0" step="0.01" value="${num(f.gratisAcima)}"></label>
             <label>Frete fora disso (R$)<input class="campo" name="fixo" type="number" min="0" step="0.01" value="${num(f.fixo)}"><small>Deixe 0 para "a combinar" pelo WhatsApp.</small></label>
             <label>Dias para preparar e postar<input class="campo" name="prazoPreparo" type="number" min="0" max="30" step="1" value="${num(f.prazoPreparo)}"><small>Dias úteis. Aparece no produto e no checkout.</small></label>
+            <label class="cfg-check largo"><input type="checkbox" name="mostrarPrazo" ${caixa(f.mostrarPrazo)}> Mostrar prazo de entrega <small>Mostra quando a peça chega (preparo + transporte) no produto, na sacola e no checkout.</small></label>
+            <label>Transporte: de (dias úteis)<input class="campo" name="transporteMin" type="number" min="0" max="60" step="1" value="${num(f.transporteMin, 3)}"></label>
+            <label>até (dias úteis)<input class="campo" name="transporteMax" type="number" min="0" max="60" step="1" value="${num(f.transporteMax, 10)}"><small>Tempo dos Correios/transportadora até a cliente.</small></label>
           </div>
         </fieldset>
 
@@ -812,6 +815,9 @@
         gratisAcima: num(f.gratisAcima.value),
         fixo: num(f.fixo.value),
         prazoPreparo: Math.round(num(f.prazoPreparo.value)),
+        mostrarPrazo: f.mostrarPrazo.checked,
+        transporteMin: Math.round(num(f.transporteMin.value, 3)),
+        transporteMax: Math.max(Math.round(num(f.transporteMin.value, 3)), Math.round(num(f.transporteMax.value, 10))),
         regras,
         local: {
           ativo: f.localAtivo.checked,
@@ -841,6 +847,8 @@
             <label>Parcelas sem juros (máximo)<input class="campo" name="parcelasSemJuros" type="number" min="1" max="12" step="1" value="${num(p.parcelasSemJuros, 1)}"></label>
             <label>Parcela mínima (R$)<input class="campo" name="parcelaMinima" type="number" min="1" step="0.01" value="${num(p.parcelaMinima, 1)}"></label>
             <label>Desconto no Pix (%)<input class="campo" name="descontoPix" type="number" min="0" max="50" step="0.5" value="${num(p.descontoPix)}"><small>0 = sem desconto. Vale sobre os produtos (depois do cupom).</small></label>
+            <label class="cfg-check largo"><input type="checkbox" name="mostrarJuros" ${caixa(p.mostrarJuros)}> Mostrar juros no parcelamento <small>Libera parcelas com juros no cartão, além das sem juros. Os juros são os do Mercado Pago e aparecem para a cliente antes de pagar.</small></label>
+            <label>Parcelas no total, com juros (máximo)<input class="campo" name="parcelasMax" type="number" min="1" max="12" step="1" value="${num(p.parcelasMax, 12)}"></label>
           </div>
           <div class="cfg-cofre">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
@@ -885,7 +893,10 @@
         parcelasSemJuros: Math.min(12, Math.max(1, Math.round(num(f.parcelasSemJuros.value, 1)))),
         parcelaMinima: Math.max(1, num(f.parcelaMinima.value, 1)),
         descontoPix: Math.min(50, Math.max(0, num(f.descontoPix.value))),
+        mostrarJuros: f.mostrarJuros.checked,
+        parcelasMax: Math.min(12, Math.max(1, Math.round(num(f.parcelasMax.value, 12)))),
       };
+      if (cfg.pagamento.parcelasMax < cfg.pagamento.parcelasSemJuros) cfg.pagamento.parcelasMax = cfg.pagamento.parcelasSemJuros;
       cfg.contato = { whatsapp: whats, instagram: insta, email: f.email.value.trim() };
       cfg.manutencao = { ativo: f.manutencao.checked, titulo: f.mTitulo.value.trim(), texto: f.mTexto.value.trim(), data: f.mData.value };
       if (cfg.manutencao.ativo && !confirm("Ligar o modo manutenção? As clientes vão ver só a tela \"Em breve\" até você desligar.")) return;
@@ -911,4 +922,15 @@
   ligarFrete();
   ligarConfig();
   window.abrirConfigLoja = abrir;
+  // Outras telas (Marketing) leem e salvam uma parte da configuração sem perder o resto
+  window.ConfigLoja = {
+    async obter() { if (!carregado && !(await carregar())) return null; return cfg; },
+    async salvarParte(chave, valor, botao) {
+      if (!carregado && !(await carregar())) return false;
+      cfg[chave] = valor;
+      const { error } = await sb.from("loja_config").upsert({ id: 1, dados: cfg, atualizado_em: new Date().toISOString() });
+      if (botao) botao.disabled = false;
+      return !error;
+    },
+  };
 })();
