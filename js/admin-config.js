@@ -1102,7 +1102,12 @@
     // Primeira vez que abre a Vitrine: carrega a prévia
     $$(".lateral-item[data-secao=vitrine]").forEach((b) => b.addEventListener("click", () => {
       const tentar = (n = 0) => {
-        if (carregado && $("#formVitrine")) { ajustarEscala(); if (!iniciada) { iniciada = true; atualizar(false); } }
+        if (carregado && $("#formVitrine")) { ajustarEscala(); if (!iniciada) { iniciada = true;
+          // No celular a prévia abre por cima da tela, pelo botão "Ver prévia"
+          if (matchMedia("(max-width: 860px)").matches) {
+            $("#vtPrevia").hidden = true; $("[data-vt-mostrar]").hidden = false; $(".vt-layout").classList.add("sem-previa");
+            $("[data-vt-aparelho=celular]").click();
+          } atualizar(false); } }
         else if (n < 40) setTimeout(() => tentar(n + 1), 150);
       };
       tentar();
