@@ -860,12 +860,12 @@ button.cartao-gastos:hover { border-color: var(--marsala); }
 .vt-layout.sem-previa { grid-template-columns: minmax(0, 1fr); }
 .vt-previa { position: sticky; top: 16px; height: calc(100vh - 32px); display: flex; flex-direction: column; background: #fff; border: 1px solid var(--borda); border-radius: 12px; overflow: hidden; }
 .vt-previa[hidden] { display: none; }
-.vt-barra { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--borda); font-size: .82rem; }
+.vt-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 14px; border-bottom: 1px solid var(--borda); font-size: .82rem; }
 .vt-aparelhos { display: inline-flex; border: 1px solid var(--borda); border-radius: 8px; overflow: hidden; }
 .vt-aparelhos button { display: grid; place-items: center; width: 32px; height: 28px; background: #fff; border: 0; color: var(--texto-suave); cursor: pointer; }
 .vt-aparelhos button + button { border-left: 1px solid var(--borda); }
 .vt-aparelhos button.ativo { background: var(--marsala); color: #fff; }
-.vt-estado { flex: 1; color: var(--texto-suave); font-size: .74rem; }
+.vt-estado { flex: 1 1 120px; color: var(--texto-suave); font-size: .74rem; }
 .vt-estado.pendente { color: #9a5b16; }
 .vt-estado.pendente::before { content: "● "; }
 .vt-tela { position: relative; flex: 1; overflow: hidden; background: #ece6df; }
