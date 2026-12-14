@@ -3,7 +3,8 @@
    Respostas prontas sobre encomendas, pagamento e trocas/devoluções.
    Funciona todo no navegador: não usa IA nem servidor pago.
 
-   ✏️ Para mudar um texto, edite a lista RESPOSTAS abaixo.
+   ✏️ As respostas são editadas no painel admin (seção "Vélir Chat").
+      A lista RESPOSTAS abaixo é só a reserva, usada se o banco não responder.
       - "texto": o que a Vélir fala (use **negrito** e linhas com "- " para listas)
       - "opcoes": os botões que aparecem depois (ids de outras respostas)
       - "palavras": palavras que fazem a Vélir escolher essa resposta
@@ -21,9 +22,9 @@
   const parcelaMin = reais(CONFIG.parcelaMinima);
   const freteGratis = reais(CONFIG.freteGratisAcima);
 
-  const MENU = ["pedido", "pagamento", "troca", "entrega", "atendente"];
+  let MENU = ["pedido", "pagamento", "troca", "entrega", "atendente"];
 
-  const RESPOSTAS = {
+  let RESPOSTAS = {
     inicio: {
       rotulo: "Voltar ao início",
       texto: "Oi! Eu sou a **Vélir**, a assistente da MAVÉLIR ✦\nComo posso te ajudar? Escolha um assunto ou escreva sua dúvida.",
@@ -188,6 +189,42 @@
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const normalizar = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
+  // {frete} {parcelas} {parcela_minima} → valores de js/produtos.js
+  const trocarMarcadores = (t) => String(t ?? "")
+    .replaceAll("{frete}", freteGratis)
+    .replaceAll("{parcelas}", parcelas)
+    .replaceAll("{parcela_minima}", parcelaMin);
+
+  /* ---------- Respostas do painel admin (tabela chat_respostas) ---------- */
+  const BOTAO_EXTRA = { whatsapp: "[[whatsapp]]", entrar: "[[entrar]]", conta: "[[conta]]" };
+  const carregando = (async () => {
+    if (!window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) return;
+    try {
+      const r = await fetch(`${window.SUPABASE_URL}/rest/v1/chat_respostas?select=*&ativo=eq.true&order=ordem.asc,rotulo.asc`, {
+        headers: { apikey: window.SUPABASE_ANON_KEY, Authorization: `Bearer ${window.SUPABASE_ANON_KEY}` },
+      });
+      if (!r.ok) return;
+      const linhas = await r.json();
+      if (!Array.isArray(linhas) || !linhas.some((l) => l.id === "inicio")) return; // tabela vazia: fica a reserva
+      const novas = {};
+      for (const l of linhas) {
+        novas[l.id] = {
+          rotulo: l.rotulo,
+          texto: l.texto,
+          opcoes: l.opcoes || [],
+          palavras: (l.palavras || []).map(normalizar).filter(Boolean),
+          acao: BOTAO_EXTRA[l.botao] || "",
+          dinamico: l.id === "meus-pedidos" ? "pedidos" : undefined,
+        };
+      }
+      const menu = linhas.filter((l) => l.no_menu && l.id !== "inicio").map((l) => l.id);
+      RESPOSTAS = novas;
+      if (menu.length) MENU = menu;
+      // a saudação da conversa nova acompanha o texto do admin
+      if (historico.length === 1 && historico[0].de === "velir") historico = [];
+    } catch { /* sem internet: fica a reserva */ }
+  })();
+
   /* ---------- Montagem da janela ---------- */
   const AVATAR = `<span class="vc-logo"><img src="img/velir.png" alt="" onerror="this.remove()"><b>V</b></span>`;
 
@@ -280,7 +317,7 @@
   /* ---------- Respostas ---------- */
   function respostaFixa(id) {
     const r = RESPOSTAS[id];
-    return { de: "velir", texto: r.texto, opcoes: r.opcoes, acao: r.acao };
+    return { de: "velir", texto: trocarMarcadores(r.texto), opcoes: id === "inicio" ? MENU : r.opcoes, acao: r.acao };
   }
 
   const STATUS = {
@@ -357,7 +394,7 @@
     if (id && RESPOSTAS[id]?.dinamico === "pedidos") resposta = await respostaPedidos();
     else if (id) resposta = respostaFixa(id);
     else if (AGRADECIMENTO.test(normalizar(falaCliente))) resposta = { de: "velir", texto: "Por nada! Se precisar de mais alguma coisa, é só chamar ✦", opcoes: MENU };
-    else resposta = { de: "velir", ...NAO_ENTENDI };
+    else resposta = { de: "velir", ...NAO_ENTENDI, opcoes: MENU };
 
     await new Promise((r) => setTimeout(r, 450)); // pausa curta para parecer natural
     digitando.remove();
@@ -375,6 +412,10 @@
     document.body.classList.add("vc-chat-aberto");
     requestAnimationFrame(() => janela.classList.add("visivel"));
     desenhar();
+    // se abriu antes de as respostas do admin chegarem, redesenha a saudação
+    carregando.then(() => {
+      if (!janela.hidden && historico.length === 1 && historico[0].de === "velir") { historico = []; desenhar(); }
+    });
     if (matchMedia("(min-width: 761px)").matches) texto.focus();
   }
 
@@ -418,7 +459,7 @@
 
   caixa.addEventListener("click", (e) => {
     const op = e.target.closest(".vc-sugestao");
-    if (op) return responder(op.dataset.id, RESPOSTAS[op.dataset.id].rotulo);
+    if (op && RESPOSTAS[op.dataset.id]) return responder(op.dataset.id, RESPOSTAS[op.dataset.id].rotulo);
     const acao = e.target.closest("[data-vc]");
     if (acao?.dataset.vc === "entrar") { fecharChat(); conta()?.abrir("entrar"); }
     if (acao?.dataset.vc === "conta") { fecharChat(); conta()?.abrir(); }

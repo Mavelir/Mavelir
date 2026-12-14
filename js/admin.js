@@ -22,6 +22,7 @@ const STATUS = {
 };
 const PAGOS = ["pago", "preparando", "enviado", "entregue"];
 let cupons = [];
+let respostasChat = [];
 
 if (!window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) {
   document.body.innerHTML = "<p style='padding:40px'>Configure o Supabase em js/supabase-config.js.</p>";
@@ -86,10 +87,11 @@ $("#btnSairPainel").addEventListener("click", async () => {
 
 /* ---------- Dados ---------- */
 async function carregarTudo() {
-  const [rPedidos, rClientes, rCupons] = await Promise.all([
+  const [rPedidos, rClientes, rCupons, rChat] = await Promise.all([
     sb.from("pedidos").select("*, itens_pedido(*)").order("criado_em", { ascending: false }),
     sb.from("resumo_clientes").select("*").order("criado_em", { ascending: false }),
     sb.from("cupons").select("*").order("criado_em", { ascending: false }),
+    sb.from("chat_respostas").select("*").order("ordem").order("rotulo"),
   ]);
   if (rPedidos.error || rClientes.error) {
     console.error(rPedidos.error || rClientes.error);
@@ -98,11 +100,13 @@ async function carregarTudo() {
   pedidos = rPedidos.data || [];
   clientes = rClientes.data || [];
   cupons = rCupons.data || [];
+  respostasChat = rChat.data || [];
   renderizarResumo();
   renderizarPedidos();
   renderizarClientes();
   renderizarProdutos();
   renderizarCupons();
+  renderizarChat();
 }
 
 /* ---------- Navegação ---------- */
@@ -466,6 +470,153 @@ $("#tabelaCupons").addEventListener("click", async (e) => {
     cupons = cupons.filter((x) => x.codigo !== codigo);
     renderizarCupons();
     toast(`Cupom ${codigo} apagado`);
+  }
+});
+
+/* ---------- Vélir Chat (mensagens rápidas) ---------- */
+// Estas duas são especiais: não podem ser apagadas
+const CHAT_FIXAS = {
+  inicio: "Saudação: primeira mensagem do chat. Os botões dela são os marcados como \"menu inicial\".",
+  "meus-pedidos": "Automática: mostra os pedidos da cliente logada (o texto não é usado).",
+};
+const BOTAO_EXTRA = { nenhum: "", whatsapp: "WhatsApp", conta: "Minha conta", entrar: "Entrar" };
+
+const idDoRotulo = (rotulo) => {
+  const base = normalizar(rotulo).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 34) || "resposta";
+  const raiz = base.length >= 2 ? base : `msg-${base}`;
+  let id = raiz;
+  for (let n = 2; respostasChat.some((r) => r.id === id); n++) id = `${raiz}-${n}`;
+  return id;
+};
+
+function opcoesChatHTML(idAtual, marcadas = []) {
+  $("#opcoesChat").innerHTML = respostasChat
+    .filter((r) => r.id !== idAtual)
+    .map((r) => `<label class="caixa"><input type="checkbox" value="${esc(r.id)}" ${marcadas.includes(r.id) ? "checked" : ""}>${esc(r.rotulo)}${r.ativo ? "" : " (pausada)"}</label>`)
+    .join("") || `<small>Crie outras mensagens para poder ligá-las aqui.</small>`;
+}
+
+function limparFormChat() {
+  const f = $("#formChat");
+  f.reset();
+  f.id.value = "";
+  f.ordem.value = 100;
+  f.texto.disabled = false;
+  $("#formChatTitulo").textContent = "Nova mensagem rápida";
+  $("#salvarChat").textContent = "Adicionar mensagem";
+  $("#cancelarChat").hidden = true;
+  opcoesChatHTML(null, ["inicio"]);
+}
+
+function renderizarChat() {
+  if (!$("#formChat").id.value) opcoesChatHTML(null, ["inicio"]);
+  if (!respostasChat.length) {
+    $("#tabelaChat").innerHTML = `<tbody><tr><td class="vazio-tabela">Nenhuma mensagem ainda. Rode o arquivo <code>supabase/migracao-4-chat-respostas.sql</code> no SQL Editor do Supabase para criar as mensagens iniciais.</td></tr></tbody>`;
+    return;
+  }
+  const nomes = Object.fromEntries(respostasChat.map((r) => [r.id, r.rotulo]));
+  $("#tabelaChat").innerHTML = `
+    <thead><tr><th class="num">Ordem</th><th>Botão</th><th>Resposta</th><th>Leva para</th><th>Situação</th><th></th></tr></thead>
+    <tbody>${respostasChat.map((r) => `
+      <tr class="${r.ativo ? "" : "inativo"}">
+        <td class="num">${r.ordem}</td>
+        <td><span class="chat-botao">${esc(r.rotulo)}</span>${r.no_menu ? `<span class="chat-especial">menu inicial</span>` : ""}
+          ${CHAT_FIXAS[r.id] ? `<small>${esc(CHAT_FIXAS[r.id])}</small>` : ""}</td>
+        <td><div class="chat-resposta">${r.id === "meus-pedidos" ? "—" : esc(r.texto)}</div>
+          ${BOTAO_EXTRA[r.botao] ? `<small>+ botão ${BOTAO_EXTRA[r.botao]}</small>` : ""}</td>
+        <td><small>${(r.opcoes || []).map((id) => esc(nomes[id] || id)).join(" · ") || "—"}</small></td>
+        <td>${r.ativo ? `<span class="selo-sim">Ativa</span>` : "Pausada"}</td>
+        <td><div class="acoes-tabela">
+          <button type="button" data-chat-editar="${esc(r.id)}">Editar</button>
+          ${CHAT_FIXAS[r.id] ? "" : `<button type="button" data-chat-ativo="${esc(r.id)}">${r.ativo ? "Pausar" : "Reativar"}</button>
+          <button type="button" data-chat-apagar="${esc(r.id)}">Apagar</button>`}
+        </div></td>
+      </tr>`).join("")}</tbody>`;
+}
+
+function editarChat(id) {
+  const r = respostasChat.find((x) => x.id === id);
+  if (!r) return;
+  const f = $("#formChat");
+  f.id.value = r.id;
+  f.rotulo.value = r.rotulo;
+  f.texto.value = r.texto;
+  f.texto.disabled = r.id === "meus-pedidos";
+  f.palavras.value = (r.palavras || []).join(", ");
+  f.botao.value = r.botao;
+  f.ordem.value = r.ordem;
+  f.no_menu.checked = r.no_menu;
+  opcoesChatHTML(r.id, r.opcoes || []);
+  $("#formChatTitulo").textContent = `Editando: ${r.rotulo}`;
+  $("#salvarChat").textContent = "Salvar alterações";
+  $("#cancelarChat").hidden = false;
+  f.scrollIntoView({ behavior: "smooth", block: "start" });
+  f.rotulo.focus({ preventScroll: true });
+}
+
+$("#formChat").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const editando = f.id.value;
+  const dados = {
+    rotulo: f.rotulo.value.trim(),
+    palavras: [...new Set(f.palavras.value.split(",").map((p) => normalizar(p).trim()).filter(Boolean))],
+    botao: f.botao.value,
+    ordem: Number(f.ordem.value) || 0,
+    no_menu: f.no_menu.checked,
+    opcoes: [...$$("#opcoesChat input:checked")].map((c) => c.value),
+    atualizado_em: new Date().toISOString(),
+  };
+  if (!f.texto.disabled) dados.texto = f.texto.value.trim();
+  if (!dados.rotulo) return toast("Escreva o texto do botão.");
+  if (!f.texto.disabled && !dados.texto) return toast("Escreva a resposta da Vélir.");
+
+  const consulta = editando
+    ? sb.from("chat_respostas").update(dados).eq("id", editando).select().single()
+    : sb.from("chat_respostas").insert({ id: idDoRotulo(dados.rotulo), ...dados }).select().single();
+  const { data: salva, error } = await consulta;
+  if (error) { console.error(error); return toast("Não foi possível salvar. Confira os campos."); }
+
+  respostasChat = editando
+    ? respostasChat.map((r) => (r.id === editando ? salva : r))
+    : [...respostasChat, salva];
+  respostasChat.sort((a, b) => a.ordem - b.ordem || a.rotulo.localeCompare(b.rotulo));
+  limparFormChat();
+  renderizarChat();
+  toast(editando ? "Mensagem atualizada! Já está valendo no site."
+    : "Mensagem adicionada! Para virar botão, marque-a no menu inicial ou dentro de outra resposta.");
+});
+
+$("#cancelarChat").addEventListener("click", limparFormChat);
+
+$("#tabelaChat").addEventListener("click", async (e) => {
+  const editar = e.target.closest("[data-chat-editar]");
+  const ativar = e.target.closest("[data-chat-ativo]");
+  const apagar = e.target.closest("[data-chat-apagar]");
+  if (editar) return editarChat(editar.dataset.chatEditar);
+  if (ativar) {
+    const r = respostasChat.find((x) => x.id === ativar.dataset.chatAtivo);
+    const { error } = await sb.from("chat_respostas").update({ ativo: !r.ativo }).eq("id", r.id);
+    if (error) return toast("Não foi possível alterar a mensagem.");
+    r.ativo = !r.ativo;
+    renderizarChat();
+    toast(r.ativo ? "Mensagem reativada" : "Mensagem pausada: ela some do chat");
+  }
+  if (apagar) {
+    const id = apagar.dataset.chatApagar;
+    const r = respostasChat.find((x) => x.id === id);
+    if (!confirm(`Apagar a mensagem "${r.rotulo}"? Isso não pode ser desfeito.`)) return;
+    const { error } = await sb.from("chat_respostas").delete().eq("id", id);
+    if (error) return toast("Não foi possível apagar a mensagem.");
+    respostasChat = respostasChat.filter((x) => x.id !== id);
+    // tira o botão das outras respostas que levavam para ela
+    for (const outra of respostasChat.filter((x) => (x.opcoes || []).includes(id))) {
+      outra.opcoes = outra.opcoes.filter((o) => o !== id);
+      await sb.from("chat_respostas").update({ opcoes: outra.opcoes }).eq("id", outra.id);
+    }
+    if ($("#formChat").id.value === id) limparFormChat();
+    renderizarChat();
+    toast("Mensagem apagada");
   }
 });
 

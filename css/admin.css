@@ -100,3 +100,34 @@
   .conteudo { padding: 24px 16px 48px; }
   .detalhe-grade { grid-template-columns: 1fr; }
 }
+
+/* ---------- Vélir Chat ---------- */
+.form-chat {
+  display: grid; gap: 14px;
+  background: var(--branco, #fff);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio, 8px);
+  padding: 22px;
+  margin-bottom: 22px;
+  max-width: 860px;
+}
+.form-chat h2 { font-family: var(--fonte-titulo); font-weight: 500; font-size: 1.4rem; color: var(--marsala); }
+.form-chat label:not(.caixa) { display: grid; gap: 5px; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--texto-suave); font-weight: 600; }
+.form-chat label small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.form-chat .campo { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 0.9rem; }
+.form-chat textarea.campo { resize: vertical; line-height: 1.5; font-family: inherit; }
+.form-chat-linha { display: grid; grid-template-columns: minmax(200px, 1fr) 110px auto; gap: 14px; align-items: end; }
+.form-chat-linha .caixa { padding-bottom: 12px; }
+.form-chat-opcoes { border: 1px solid var(--borda); border-radius: var(--raio, 8px); padding: 10px 14px 14px; }
+.form-chat-opcoes legend { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--texto-suave); font-weight: 600; padding: 0 6px; }
+#opcoesChat { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 14px; }
+#opcoesChat .caixa { font-size: 0.8rem; }
+.form-chat-acoes { display: flex; gap: 10px; flex-wrap: wrap; }
+.chat-resposta { max-width: 420px; font-size: 0.8rem; color: var(--texto-suave); white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.chat-botao { font-weight: 600; color: var(--marsala); }
+.chat-especial { display: inline-block; margin-left: 6px; font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--terracota, #A85D43); }
+@media (max-width: 700px) { .form-chat-linha { grid-template-columns: 1fr 1fr; } }
+#tabelaChat td:nth-child(2) { min-width: 200px; }
+#tabelaChat td:nth-child(3) { min-width: 260px; }
+#tabelaChat td:nth-child(4) { min-width: 180px; }
+#tabelaChat td small { display: block; margin-top: 3px; }
