@@ -213,22 +213,44 @@ function abrirDetalhe(id) {
     : "Não informado";
   const whats = linkWhats(p.telefone, `Olá, ${(p.nome_cliente || "").split(" ")[0]}! Aqui é da MAVÉLIR, sobre o seu pedido ${p.codigo}.`);
 
+  const ICO = {
+    copiar: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>`,
+    relogio: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+    ok: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>`,
+    alerta: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>`,
+    email: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>`,
+    fone: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>`,
+    whats: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.6a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.5-4.3A8.5 8.5 0 1 1 20.5 11.6z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .8a5 5 0 0 1-2.7-2.7l.8-1-1-2z"/></svg>`,
+  };
+  const iconeStatus = p.status === "aguardando_pagamento" ? ICO.relogio : p.status === "cancelado" || p.status === "expirado" ? ICO.alerta : ICO.ok;
+  const formaPag = p.forma_pagamento === "pix" ? "Pix" : p.forma_pagamento === "credit_card" ? "Cartão de crédito" : p.forma_pagamento === "debit_card" ? "Cartão de débito" : esc(p.forma_pagamento || "");
+  const pagamento = p.pago_em
+    ? `<span class="pag-ok">${ICO.ok} ${formaPag}${p.parcelas > 1 ? ` em ${p.parcelas}x` : ""}</span><small>${formatar(p.valor_pago ?? p.total)} em ${data(p.pago_em)}</small>`
+    : p.canal === "whatsapp" ? `<span class="pag-pendente">${ICO.alerta} Combinar pelo WhatsApp</span>`
+    : `<span class="pag-pendente">${ICO.alerta} Ainda não pago</span>`;
+  const subtotal = p.itens_pedido.reduce((s, i) => s + i.preco_unitario * i.quantidade, 0);
+  const podeCancelar = !["cancelado", "entregue", "expirado"].includes(p.status);
+
   $("#conteudoDetalhe").innerHTML = `
-    <h3>Pedido ${esc(p.codigo)}</h3>
-    <div class="detalhe-grade">
-      <p><span>Status</span><span class="status status-${esc(p.status)}">${STATUS[p.status]}</span></p>
-      <p><span>Data</span>${new Date(p.criado_em).toLocaleString("pt-BR")}</p>
-      <p><span>Cliente</span>${esc(p.nome_cliente || "—")}<br>${esc(p.email || "")}<br>${esc(p.telefone || "")}</p>
-      <p><span>Entrega</span>${enderecoTexto}</p>
-      <p><span>Pagamento</span>${p.pago_em
-        ? `${p.forma_pagamento === "pix" ? "Pix" : p.forma_pagamento === "credit_card" ? "Cartão de crédito" : p.forma_pagamento === "debit_card" ? "Cartão de débito" : esc(p.forma_pagamento || "")}${p.parcelas > 1 ? ` em ${p.parcelas}x` : ""}<br>${formatar(p.valor_pago ?? p.total)} em ${data(p.pago_em)}`
-        : p.canal === "whatsapp" ? "Combinar pelo WhatsApp" : "Ainda não pago"}${p.pagamento_id ? `<br><small>ID Mercado Pago: ${esc(p.pagamento_id)}</small>` : ""}</p>
-      <p><span>Canal</span>${p.canal === "whatsapp" ? "WhatsApp" : "Site (Mercado Pago)"}</p>
+    <div class="detalhe-titulo">
+      <h3>Pedido ${esc(p.codigo)}</h3>
+      <button type="button" class="btn-copiar" data-copiar="${esc(p.codigo)}">${ICO.copiar}<span>Copiar</span></button>
     </div>
+    <div class="detalhe-grade">
+      <div><span class="rotulo">Status</span><span class="selo-status status-${esc(p.status)}">${iconeStatus}${STATUS[p.status] || esc(p.status)}</span></div>
+      <div><span class="rotulo">Data</span>${new Date(p.criado_em).toLocaleDateString("pt-BR")} às ${new Date(p.criado_em).toLocaleTimeString("pt-BR")}</div>
+      <div><span class="rotulo">Cliente</span><strong class="detalhe-nome">${esc(p.nome_cliente || "—")}</strong>
+        ${p.email ? `<span class="detalhe-contato">${ICO.email}${esc(p.email)}</span>` : ""}
+        ${p.telefone ? `<span class="detalhe-contato">${ICO.fone}${esc(p.telefone)}</span>` : ""}</div>
+      <div><span class="rotulo">Entrega</span>${enderecoTexto}</div>
+      <div><span class="rotulo">Pagamento</span>${pagamento}${p.pagamento_id ? `<small>ID Mercado Pago: ${esc(p.pagamento_id)}</small>` : ""}</div>
+      <div><span class="rotulo">Canal</span>${p.canal === "whatsapp" ? "WhatsApp" : "Site (Mercado Pago)"}</div>
+    </div>
+    ${[["Pago", p.pago_em], ["Preparando", p.preparando_em], ["Enviado", p.enviado_em], ["Entregue", p.entregue_em], ["Cancelado", p.cancelado_em]].some(([, d]) => d) ? `
     <div class="etapas-admin">
       ${[["Pago", p.pago_em], ["Preparando", p.preparando_em], ["Enviado", p.enviado_em], ["Entregue", p.entregue_em], ["Cancelado", p.cancelado_em]]
         .filter(([, d]) => d).map(([n, d]) => `<span><b>${n}</b> ${new Date(d).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span>`).join("")}
-    </div>
+    </div>` : ""}
     ${PAGOS.includes(p.status) ? `
     <form class="envio" id="formEnvio" data-id="${p.id}">
       <h4>Acompanhamento da entrega</h4>
@@ -242,17 +264,37 @@ function abrirDetalhe(id) {
         ${p.status === "enviado" ? `<button class="btn btn-contorno-escuro" type="submit" data-proximo="enviado">Salvar rastreio</button><button class="btn btn-escuro" type="button" data-proximo="entregue">Marcar como entregue</button>` : ""}
       </div>
     </form>` : ""}
-    <ul>
-      ${p.itens_pedido.map((i) => `<li><span>${i.quantidade}x ${esc(i.nome)}${[i.tamanho && i.tamanho !== "Único" ? esc(i.tamanho) : "", i.cor ? esc(i.cor) : ""].filter(Boolean).length ? ` (${[i.tamanho && i.tamanho !== "Único" ? esc(i.tamanho) : "", i.cor ? esc(i.cor) : ""].filter(Boolean).join(" · ")})` : ""}</span><span>${formatar(i.preco_unitario * i.quantidade)}</span></li>`).join("")}
-      ${Number(p.desconto) > 0 ? `<li><span>Cupom ${esc(p.cupom || "")}</span><span>− ${formatar(p.desconto)}</span></li>` : ""}
-      ${Number(p.frete) > 0 ? `<li><span>Frete</span><span>${formatar(p.frete)}</span></li>` : ""}
-      <li><strong>Total</strong><strong>${formatar(p.total)}</strong></li>
-    </ul>
+    <div class="itens-pedido">
+      <div class="itens-cabeca"><span>Item</span><span>Qtd</span><span>Total</span></div>
+      ${p.itens_pedido.map((i) => {
+        const prod = produtos.find((x) => x.id === i.produto_id);
+        const foto = prod && (prod.imagens || [])[0];
+        const sku = internos[i.produto_id] && internos[i.produto_id].sku;
+        const det = [
+          sku ? `SKU: ${esc(sku)}${i.tamanho && i.tamanho !== "Único" ? "-" + esc(i.tamanho) : ""}` : "",
+          i.tamanho ? `Tamanho: ${esc(i.tamanho)}` : "",
+          i.cor ? `Cor: ${esc(i.cor)}` : "",
+        ].filter(Boolean).join(" · ");
+        return `<div class="item-linha">
+          <div class="item-produto">
+            <span class="item-foto" style="background:${esc((prod && prod.tom) || "#e9dfd2")}">${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : ""}</span>
+            <span><b>${esc(i.nome)}</b>${det ? `<small>${det}</small>` : ""}</span>
+          </div>
+          <span class="item-qtd">${i.quantidade}x</span>
+          <span class="item-total">${formatar(i.preco_unitario * i.quantidade)}</span>
+        </div>`;
+      }).join("")}
+      ${Number(p.desconto) > 0 || Number(p.frete) > 0 ? `<div class="item-extra"><span>Subtotal</span><span>${formatar(subtotal)}</span></div>` : ""}
+      ${Number(p.desconto) > 0 ? `<div class="item-extra"><span>Cupom ${esc(p.cupom || "")}</span><span>− ${formatar(p.desconto)}</span></div>` : ""}
+      ${Number(p.frete) > 0 ? `<div class="item-extra"><span>Frete</span><span>${formatar(p.frete)}</span></div>` : ""}
+      <div class="item-soma"><strong>Total do pedido</strong><strong>${formatar(p.total)}</strong></div>
+    </div>
     <div class="detalhe-acoes">
-      ${whats ? `<a class="btn btn-escuro" href="${whats}" target="_blank" rel="noopener">Falar no WhatsApp</a>` : ""}
-      ${p.recibo_url ? `<a class="btn btn-contorno-escuro" href="${esc(p.recibo_url)}" target="_blank" rel="noopener">Ver recibo</a>` : ""}
-      <button class="btn btn-excluir" type="button" data-excluir-pedido="${p.id}">Excluir pedido</button>
-    </div>`;
+      ${whats ? `<a class="btn btn-escuro btn-whats" href="${whats}" target="_blank" rel="noopener">${ICO.whats}Falar no WhatsApp</a>` : ""}
+      ${p.recibo_url ? `<a class="btn-link" href="${esc(p.recibo_url)}" target="_blank" rel="noopener">Ver recibo</a>` : ""}
+      ${podeCancelar ? `<button class="btn-cancelar" type="button" data-cancelar-pedido="${p.id}">Cancelar pedido</button>` : ""}
+    </div>
+    <button class="excluir-discreto" type="button" data-excluir-pedido="${p.id}">Excluir pedido de vez</button>`;
   $("#modalDetalhe").classList.add("visivel");
   $("#fundoEscuro").classList.add("visivel");
 }
@@ -277,6 +319,31 @@ $("#conteudoDetalhe").addEventListener("submit", (e) => acaoEnvio(e, e.submitter
 $("#conteudoDetalhe").addEventListener("click", (e) => {
   const b = e.target.closest("button[type=button][data-proximo]");
   if (b) acaoEnvio(e, b.dataset.proximo);
+});
+
+// Copiar o código e cancelar o pedido (dentro do detalhe)
+$("#conteudoDetalhe").addEventListener("click", async (e) => {
+  const copiar = e.target.closest("[data-copiar]");
+  if (copiar) {
+    try { await navigator.clipboard.writeText(copiar.dataset.copiar); } catch { return toast("Não foi possível copiar."); }
+    copiar.querySelector("span").textContent = "Copiado!";
+    copiar.classList.add("copiado");
+    setTimeout(() => { copiar.querySelector("span").textContent = "Copiar"; copiar.classList.remove("copiado"); }, 1600);
+    return;
+  }
+  const cancelar = e.target.closest("[data-cancelar-pedido]");
+  if (cancelar) {
+    const id = Number(cancelar.dataset.cancelarPedido);
+    const p = pedidos.find((x) => x.id === id);
+    if (!p) return;
+    const aviso = PAGOS.includes(p.status)
+      ? "\n\nAtenção: este pedido já foi PAGO. Cancelar aqui não devolve o dinheiro; faça o reembolso no Mercado Pago."
+      : "";
+    if (!confirm(`Cancelar o pedido ${p.codigo}?${aviso}`)) return;
+    cancelar.disabled = true;
+    const novo = await mudarStatus(id, "cancelado");
+    if (novo) abrirDetalhe(id); else cancelar.disabled = false;
+  }
 });
 
 function fecharDetalhe() {
