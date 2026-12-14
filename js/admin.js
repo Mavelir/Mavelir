@@ -242,7 +242,7 @@ function abrirDetalhe(id) {
       </div>
     </form>` : ""}
     <ul>
-      ${p.itens_pedido.map((i) => `<li><span>${i.quantidade}x ${esc(i.nome)}${i.tamanho && i.tamanho !== "Único" ? ` (${esc(i.tamanho)})` : ""}</span><span>${formatar(i.preco_unitario * i.quantidade)}</span></li>`).join("")}
+      ${p.itens_pedido.map((i) => `<li><span>${i.quantidade}x ${esc(i.nome)}${[i.tamanho && i.tamanho !== "Único" ? esc(i.tamanho) : "", i.cor ? esc(i.cor) : ""].filter(Boolean).length ? ` (${[i.tamanho && i.tamanho !== "Único" ? esc(i.tamanho) : "", i.cor ? esc(i.cor) : ""].filter(Boolean).join(" · ")})` : ""}</span><span>${formatar(i.preco_unitario * i.quantidade)}</span></li>`).join("")}
       ${Number(p.desconto) > 0 ? `<li><span>Cupom ${esc(p.cupom || "")}</span><span>− ${formatar(p.desconto)}</span></li>` : ""}
       ${Number(p.frete) > 0 ? `<li><span>Frete</span><span>${formatar(p.frete)}</span></li>` : ""}
       <li><strong>Total</strong><strong>${formatar(p.total)}</strong></li>

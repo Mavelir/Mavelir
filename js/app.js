@@ -38,6 +38,13 @@ let ordemAtual = "padrao";
 let termoBusca = "";
 let produtoAberto = null;
 let tamanhoEscolhido = null;
+let corEscolhida = null;
+
+const escHTML = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const nomeCor = (c, i) => (c && c.nome) || `Cor ${i + 1}`;
+const ICONE_SACOLA = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20.5z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></svg>`;
+// Texto do item: "Tam. M · Preto"
+const detalheItem = (item) => [item.tamanho && item.tamanho !== "Único" ? `Tam. ${item.tamanho}` : "", item.cor || ""].filter(Boolean).join(" · ");
 let sacola = carregarSacola();
 
 const linkWhats = (texto = "") =>
@@ -110,9 +117,7 @@ function renderizarVitrine() {
     }
 
     const unico = p.tamanhos.length === 1;
-    const botoesTam = unico
-      ? `<button class="tam-rapido unico" data-id="${p.id}" data-tam="${p.tamanhos[0]}">Adicionar à sacola</button>`
-      : p.tamanhos.map((t) => `<button class="tam-rapido" data-id="${p.id}" data-tam="${t}" ${qtdEstoque(p, t) <= 0 ? "disabled title=\"Esgotado\"" : ""}>${t}</button>`).join("");
+    const botoesTam = p.tamanhos.map((t) => `<button class="tam-rapido" data-tam="${escHTML(t)}" ${qtdEstoque(p, t) <= 0 ? "disabled title=\"Esgotado\"" : ""}>${escHTML(t)}</button>`).join("");
 
     return `
       <article class="produto ${semEstoque ? "produto-esgotado" : ""}" data-id="${p.id}">
@@ -120,9 +125,12 @@ function renderizarVitrine() {
           ${selo}
           ${imagemHTML(p)}
           ${p.imagens && p.imagens[1] ? `<img class="imagem-hover" src="${p.imagens[1]}" alt="" loading="lazy">` : ""}
-          <div class="rapido" ${semEstoque ? "hidden" : ""}>
-            ${unico ? "" : `<p class="rapido-titulo">Compra rápida</p>`}
-            <div class="rapido-tams">${botoesTam}</div>
+          <div class="rapido" data-id="${p.id}" ${unico ? `data-unico="${escHTML(p.tamanhos[0])}"` : ""} ${semEstoque ? "hidden" : ""}>
+            <div class="rapido-passo1" ${unico ? "hidden" : ""}>
+              <p class="rapido-titulo">Compra rápida</p>
+              <div class="rapido-tams">${botoesTam}</div>
+            </div>
+            <div class="rapido-passo2" hidden></div>
           </div>
         </div>
         <h3 class="produto-nome">${p.nome}</h3>
@@ -130,6 +138,8 @@ function renderizarVitrine() {
         <p class="parcelas">${parcelasTexto(p.preco)}</p>
       </article>`;
   }).join("");
+  // Tamanho único: a compra rápida já começa na escolha da cor
+  grade.querySelectorAll(".rapido[data-unico]").forEach(rapidoReiniciar);
 }
 
 function aplicarFiltro(filtro, { limparBusca = true } = {}) {
@@ -165,11 +175,12 @@ function abrirProduto(id) {
 
   // Cores e medidas da peça
   const cores = p.cores || [];
+  corEscolhida = cores.length === 1 ? nomeCor(cores[0], 0) : null;
   $("#modalCores").hidden = !cores.length;
   $("#modalCores").innerHTML = cores.length
     ? `<p class="rotulo">${cores.length === 1 ? "Cor" : "Cores disponíveis"}</p>
-       <div class="cores">${cores.map((c) =>
-         `<span class="cor"><span class="cor-bolinha" style="background:${c.hex || "#ccc"}"></span>${c.nome || ""}</span>`).join("")}</div>`
+       <div class="cores">${cores.map((c, i) =>
+         `<button type="button" class="cor ${cores.length === 1 ? "ativo" : ""}" data-cor="${escHTML(nomeCor(c, i))}"><span class="cor-bolinha" style="background:${escHTML(c.hex || "#ccc")}"></span>${escHTML(nomeCor(c, i))}</button>`).join("")}</div>`
     : "";
   $("#modalMedidasProduto").hidden = !p.medidas;
   $("#modalMedidasProduto").innerHTML = p.medidas
@@ -231,19 +242,22 @@ function salvarSacola() {
   localStorage.setItem("mavelir-sacola", JSON.stringify(sacola));
 }
 
-function adicionar(produto, tamanho) {
-  const existente = sacola.find((i) => i.id === produto.id && i.tamanho === tamanho);
+function adicionar(produto, tamanho, cor = null) {
+  cor = cor || null;
+  const existente = sacola.find((i) => i.id === produto.id && i.tamanho === tamanho && (i.cor || null) === cor);
   const limite = qtdEstoque(produto, tamanho);
-  if ((existente ? existente.qtd : 0) + 1 > limite) {
+  const jaNaSacola = sacola.filter((i) => i.id === produto.id && i.tamanho === tamanho).reduce((s, i) => s + i.qtd, 0);
+  if (jaNaSacola + 1 > limite) {
     mostrarToast(limite <= 0 ? "Esse tamanho está esgotado" : `Temos só ${limite} peça${limite > 1 ? "s" : ""} desse tamanho`);
     return;
   }
   if (existente) existente.qtd += 1;
-  else sacola.push({ id: produto.id, tamanho, qtd: 1 });
+  else sacola.push(cor ? { id: produto.id, tamanho, cor, qtd: 1 } : { id: produto.id, tamanho, qtd: 1 });
 
   salvarSacola();
   renderizarSacola();
-  mostrarToast(`${produto.nome}${tamanho !== "Único" ? ` (${tamanho})` : ""} adicionado à sacola`);
+  const det = detalheItem({ tamanho, cor });
+  mostrarToast(`${produto.nome}${det ? ` (${det})` : ""} adicionado à sacola`);
   const contador = $("#contador");
   contador.classList.remove("pulsar");
   void contador.offsetWidth;
@@ -253,10 +267,16 @@ function adicionar(produto, tamanho) {
 function adicionarDoModal(irParaSacola) {
   if (!produtoAberto) return;
   if (!tamanhoEscolhido) {
+    $("#avisoTamanho").textContent = "Escolha um tamanho";
     $("#avisoTamanho").classList.add("visivel");
     return;
   }
-  adicionar(produtoAberto, tamanhoEscolhido);
+  if ((produtoAberto.cores || []).length && !corEscolhida) {
+    $("#avisoTamanho").textContent = "Escolha uma cor";
+    $("#avisoTamanho").classList.add("visivel");
+    return;
+  }
+  adicionar(produtoAberto, tamanhoEscolhido, corEscolhida);
   if (irParaSacola) abrirSacola();
   else fecharProduto();
 }
@@ -266,7 +286,8 @@ function alterarQtd(indice, delta) {
     const item = sacola[indice];
     const p = PRODUTOS.find((x) => x.id === item.id);
     const limite = p ? qtdEstoque(p, item.tamanho) : Infinity;
-    if (item.qtd + delta > limite) {
+    const jaNaSacola = sacola.filter((i) => i.id === item.id && i.tamanho === item.tamanho).reduce((s, i) => s + i.qtd, 0);
+    if (jaNaSacola + delta > limite) {
       mostrarToast(`Temos só ${limite} peça${limite > 1 ? "s" : ""} desse tamanho`);
       return;
     }
@@ -302,7 +323,7 @@ function renderizarSacola() {
           <div class="item-imagem">${imagemHTML(p)}</div>
           <div>
             <p class="item-nome">${p.nome}</p>
-            <p class="item-tam">Tamanho: ${item.tamanho}</p>
+            <p class="item-tam">${item.tamanho !== "Único" ? `Tamanho: ${escHTML(item.tamanho)}` : "Tamanho único"}${item.cor ? ` · Cor: ${escHTML(item.cor)}` : ""}</p>
             <div class="qtd">
               <button data-acao="menos" data-i="${i}" aria-label="Diminuir">−</button>
               <span>${item.qtd}</span>
@@ -330,6 +351,46 @@ function renderizarSacola() {
       : "Parabéns! Você ganhou frete grátis ✦";
 }
 
+/* ---------- Compra rápida: tamanho → cor → ícone da sacola ---------- */
+function rapidoPasso2(caixa, p, tam) {
+  caixa.dataset.tam = tam;
+  const cores = p.cores || [];
+  if (cores.length === 1) caixa.dataset.cor = nomeCor(cores[0], 0);
+  const cor = caixa.dataset.cor || "";
+  const unico = caixa.dataset.unico != null;
+  const pronto = !cores.length || cor;
+  caixa.classList.add("escolhendo");
+  caixa.querySelector(".rapido-passo1").hidden = true;
+  const passo2 = caixa.querySelector(".rapido-passo2");
+  passo2.hidden = false;
+  passo2.innerHTML = `
+    <p class="rapido-titulo">${pronto ? "Adicionar à sacola?" : "Escolha a cor"}</p>
+    <div class="rapido-linha">
+      ${unico ? "" : `<button type="button" class="rapido-voltar" title="Trocar tamanho">‹ ${escHTML(tam)}</button>`}
+      ${cores.length ? `<div class="rapido-cores">${cores.map((c, i) => {
+        const n = nomeCor(c, i);
+        return `<button type="button" class="cor-rapida ${n === cor ? "ativo" : ""}" data-cor="${escHTML(n)}" title="${escHTML(n)}" aria-label="${escHTML(n)}"><span style="background:${escHTML(c.hex || "#ccc")}"></span></button>`;
+      }).join("")}</div>` : ""}
+      <button type="button" class="rapido-add ${pronto ? "pronto" : ""}" aria-label="Adicionar à sacola" title="Adicionar à sacola">${ICONE_SACOLA}</button>
+    </div>
+    ${cor ? `<p class="rapido-cor-nome">${escHTML(cor)}</p>` : ""}`;
+}
+function rapidoReiniciar(caixa) {
+  caixa.removeAttribute("data-cor");
+  caixa.classList.remove("escolhendo");
+  if (caixa.dataset.unico != null) {
+    // Tamanho único: já começa no passo da cor
+    const p = PRODUTOS.find((x) => x.id === Number(caixa.dataset.id));
+    if (p) { rapidoPasso2(caixa, p, caixa.dataset.unico); caixa.classList.remove("escolhendo"); }
+    return;
+  }
+  caixa.removeAttribute("data-tam");
+  caixa.querySelector(".rapido-passo1").hidden = false;
+  const passo2 = caixa.querySelector(".rapido-passo2");
+  passo2.hidden = true;
+  passo2.innerHTML = "";
+}
+
 async function finalizarPedido() {
   if (!sacola.length) {
     mostrarToast("Sua sacola está vazia");
@@ -347,7 +408,7 @@ async function finalizarPedido() {
   const nome = registro?.nome || $("#nomeCliente").value.trim();
   const linhas = sacola.map((item) => {
     const p = PRODUTOS.find((x) => x.id === item.id);
-    return `• ${item.qtd}x ${p.nome} (Tam. ${item.tamanho}) — ${formatar(p.preco * item.qtd)}`;
+    return `• ${item.qtd}x ${p.nome}${detalheItem(item) ? ` (${detalheItem(item)})` : ""} — ${formatar(p.preco * item.qtd)}`;
   });
   const total = totalSacola();
   const frete = total >= CONFIG.freteGratisAcima ? "Frete grátis" : "Frete a combinar";
@@ -434,18 +495,44 @@ async function iniciar() {
 
   // Vitrine: compra rápida ou abrir produto
   $("#gradeProdutos").addEventListener("click", (e) => {
-    const rapido = e.target.closest(".tam-rapido");
-    if (rapido) {
-      const p = PRODUTOS.find((x) => x.id === Number(rapido.dataset.id));
-      if (p) adicionar(p, rapido.dataset.tam);
+    const caixa = e.target.closest(".rapido");
+    if (caixa) {
+      const p = PRODUTOS.find((x) => x.id === Number(caixa.dataset.id));
+      if (!p) return;
+      const tam = e.target.closest(".tam-rapido");
+      if (tam) return rapidoPasso2(caixa, p, tam.dataset.tam);
+      if (e.target.closest(".rapido-voltar")) return rapidoReiniciar(caixa);
+      const cor = e.target.closest(".cor-rapida");
+      if (cor) {
+        caixa.dataset.cor = cor.dataset.cor;
+        return rapidoPasso2(caixa, p, caixa.dataset.tam);
+      }
+      if (e.target.closest(".rapido-add")) {
+        if ((p.cores || []).length && !caixa.dataset.cor) return mostrarToast("Escolha uma cor");
+        adicionar(p, caixa.dataset.tam, caixa.dataset.cor || null);
+        rapidoReiniciar(caixa);
+      }
       return;
     }
-    if (e.target.closest(".rapido")) return;
     const card = e.target.closest(".produto");
     if (card) abrirProduto(Number(card.dataset.id));
   });
 
+  // Ao tirar o mouse do produto, a compra rápida volta ao começo
+  $("#gradeProdutos").addEventListener("mouseleave", (e) => {
+    if (!e.target.classList || !e.target.classList.contains("produto")) return;
+    const caixa = e.target.querySelector(".rapido.escolhendo");
+    if (caixa) rapidoReiniciar(caixa);
+  }, true);
+
   // Janela do produto
+  $("#modalCores").addEventListener("click", (e) => {
+    const b = e.target.closest(".cor");
+    if (!b) return;
+    corEscolhida = b.dataset.cor;
+    $$("#modalCores .cor").forEach((x) => x.classList.toggle("ativo", x === b));
+    $("#avisoTamanho").classList.remove("visivel");
+  });
   $("#modalTamanhos").addEventListener("click", (e) => {
     const b = e.target.closest(".tamanho");
     if (!b) return;

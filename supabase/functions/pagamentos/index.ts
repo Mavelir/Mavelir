@@ -123,7 +123,7 @@ async function clienteLogada(req: Request) {
 function buscarProdutos(itens: any) {
   const lista = Array.isArray(itens) ? itens : [];
   const ids = [...new Set(lista.map((i: any) => Number(i.id)))].filter((n) => Number.isFinite(n));
-  return admin.from("produtos").select("id, nome, preco").in("id", ids.length ? ids : [0]).eq("ativo", true);
+  return admin.from("produtos").select("id, nome, preco, estoque").in("id", ids.length ? ids : [0]).eq("ativo", true);
 }
 
 // ---------- Cupons ----------
@@ -185,10 +185,31 @@ async function criarPedido(
       produto_id: p.id,
       nome: p.nome,
       tamanho: String(i.tamanho ?? "").slice(0, 12),
+      cor: String(i.cor ?? "").trim().slice(0, 30) || null,
       quantidade: qtd,
       preco_unitario: Number(p.preco),
     };
   });
+
+  // Confere o estoque (soma o mesmo produto/tamanho que aparece mais de uma vez)
+  const somas = new Map<string, number>();
+  for (const l of linhas) {
+    const chave = `${l.produto_id}|${l.tamanho}`;
+    somas.set(chave, (somas.get(chave) ?? 0) + l.quantidade);
+  }
+  for (const [chave, qtd] of somas) {
+    const [id, tam] = chave.split("|");
+    const p = produtos!.find((x) => x.id === Number(id));
+    const estoque = (p as any)?.estoque;
+    if (estoque && typeof estoque === "object" && tam in estoque) {
+      const tem = Math.max(0, Math.floor(Number(estoque[tam]) || 0));
+      if (qtd > tem) {
+        throw new ErroCliente(tem
+          ? `Temos só ${tem} peça${tem > 1 ? "s" : ""} de ${p!.nome} (${tam}). Ajuste a sacola.`
+          : `${p!.nome} (${tam}) esgotou. Remova da sacola para continuar.`);
+      }
+    }
+  }
 
   const subtotal = linhas.reduce((s, l) => s + l.preco_unitario * l.quantidade, 0);
   const { cupom, desconto } = await calcularCupom(codigoCupom, subtotal, usuario.id);
@@ -323,7 +344,7 @@ async function pagar(req: Request, corpo: any) {
     additional_info: {
       items: linhas.map((l: any) => ({
         id: String(l.produto_id),
-        title: `${l.nome}${l.tamanho && l.tamanho !== "Único" ? ` (${l.tamanho})` : ""}`,
+        title: `${l.nome}${l.tamanho && l.tamanho !== "Único" ? ` (${l.tamanho})` : ""}${l.cor ? ` - ${l.cor}` : ""}`,
         quantity: l.quantidade,
         unit_price: Number(l.preco_unitario),
         category_id: "fashion",

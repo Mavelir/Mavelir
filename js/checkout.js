@@ -82,7 +82,7 @@ function renderizarItens() {
         <div class="ck-item-img">${imagem(p)}</div>
         <div class="ck-item-info">
           <p class="ck-item-nome">${esc(p.nome)}</p>
-          <p class="ck-item-det">${item.tamanho !== "Único" ? `Tamanho: ${esc(item.tamanho)}` : "Tamanho único"}</p>
+          <p class="ck-item-det">${item.tamanho !== "Único" ? `Tamanho: ${esc(item.tamanho)}` : "Tamanho único"}${item.cor ? ` · Cor: ${esc(item.cor)}` : ""}</p>
           <p class="ck-item-unit">${formatar(p.preco)}</p>
         </div>
         <div class="qtd">
@@ -115,7 +115,7 @@ function renderizarResumo() {
         <div class="ck-resumo-img">${imagem(p)}<span>${item.qtd}</span></div>
         <div>
           <p>${esc(p.nome)}</p>
-          <small>${item.tamanho !== "Único" ? `Tamanho: ${esc(item.tamanho)}` : "Tamanho único"}</small>
+          <small>${item.tamanho !== "Único" ? `Tamanho: ${esc(item.tamanho)}` : "Tamanho único"}${item.cor ? ` · Cor: ${esc(item.cor)}` : ""}</small>
         </div>
         <strong>${formatar(p.preco * item.qtd)}</strong>
       </div>`;
@@ -436,7 +436,7 @@ async function chamarPagamentos(corpo) {
   return data;
 }
 
-const itensDaSacola = () => sacola.map((i) => ({ id: i.id, tamanho: i.tamanho, qtd: i.qtd }));
+const itensDaSacola = () => sacola.map((i) => ({ id: i.id, tamanho: i.tamanho, cor: i.cor || null, qtd: i.qtd }));
 
 /* ----- Cartão (formulário seguro do Mercado Pago dentro da página) ----- */
 async function montarCartao() {

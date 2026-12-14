@@ -1209,3 +1209,36 @@ img { max-width: 100%; display: block; }
 .cor { display: inline-flex; align-items: center; gap: 7px; font-size: 0.82rem; color: var(--texto); }
 .cor-bolinha { width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(36, 21, 26, 0.18); box-shadow: inset 0 0 0 2px #fff; }
 .medidas-texto { font-size: 0.86rem; color: var(--texto-suave); white-space: pre-line; line-height: 1.6; }
+
+/* Compra rápida em passos: tamanho → cor → sacola */
+.rapido.escolhendo { opacity: 1; transform: translateY(0); }
+.rapido-linha { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.rapido-voltar {
+  padding: 6px 10px; border: 1px solid var(--borda); border-radius: var(--raio);
+  background: var(--branco); color: var(--marsala); font-size: 0.72rem; cursor: pointer;
+}
+.rapido-voltar:hover { border-color: var(--marsala); }
+.rapido-cores { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.cor-rapida {
+  width: 28px; height: 28px; padding: 3px; border-radius: 50%;
+  border: 1px solid var(--borda); background: var(--branco); cursor: pointer; transition: border-color 0.2s, transform 0.2s;
+}
+.cor-rapida span { display: block; width: 100%; height: 100%; border-radius: 50%; border: 1px solid rgba(36, 21, 26, 0.15); }
+.cor-rapida:hover { transform: scale(1.08); }
+.cor-rapida.ativo { border: 2px solid var(--marsala); padding: 2px; }
+.rapido-add {
+  width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%;
+  border: 1.5px solid #c9a35a; background: var(--branco); color: var(--marsala);
+  cursor: pointer; opacity: 0.45; transition: all 0.2s;
+}
+.rapido-add.pronto { opacity: 1; background: var(--marsala); color: #e8c878; box-shadow: 0 3px 10px rgba(100, 31, 53, 0.25); }
+.rapido-add.pronto:hover { transform: translateY(-1px) scale(1.05); }
+.rapido-cor-nome { margin-top: 6px; font-size: 0.7rem; color: var(--texto-suave); }
+
+/* Cores clicáveis na janela do produto */
+#modalCores .cor {
+  padding: 6px 12px 6px 7px; border: 1px solid var(--borda); border-radius: 999px;
+  background: var(--branco); cursor: pointer; transition: border-color 0.2s;
+}
+#modalCores .cor:hover { border-color: var(--rosa-escuro, #8B3548); }
+#modalCores .cor.ativo { border: 1.5px solid var(--marsala); color: var(--marsala); font-weight: 500; }

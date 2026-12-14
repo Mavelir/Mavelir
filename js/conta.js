@@ -414,7 +414,7 @@ const Conta = (() => {
         ${p.itens_pedido.map((i) => `
           <li>
             <div class="pedido-foto">${miniatura(i)}</div>
-            <div><p>${esc(i.nome)}</p><small>${tamanhoTexto(i.tamanho)} · ${i.quantidade}x ${formatar(Number(i.preco_unitario))}</small></div>
+            <div><p>${esc(i.nome)}</p><small>${tamanhoTexto(i.tamanho)}${i.cor ? ` · ${esc(i.cor)}` : ""} · ${i.quantidade}x ${formatar(Number(i.preco_unitario))}</small></div>
             <strong>${formatar(i.preco_unitario * i.quantidade)}</strong>
           </li>`).join("")}
       </ul>
@@ -448,9 +448,9 @@ const Conta = (() => {
     let n = 0;
     p.itens_pedido.forEach((i) => {
       if (!PRODUTOS.some((x) => x.id === i.produto_id)) return;
-      const existente = sacola.find((s) => s.id === i.produto_id && s.tamanho === (i.tamanho || "Único"));
+      const existente = sacola.find((s) => s.id === i.produto_id && s.tamanho === (i.tamanho || "Único") && (s.cor || null) === (i.cor || null));
       if (existente) existente.qtd += i.quantidade;
-      else sacola.push({ id: i.produto_id, tamanho: i.tamanho || "Único", qtd: i.quantidade });
+      else sacola.push({ id: i.produto_id, tamanho: i.tamanho || "Único", ...(i.cor ? { cor: i.cor } : {}), qtd: i.quantidade });
       n += i.quantidade;
     });
     salvarSacola();
@@ -539,7 +539,7 @@ const Conta = (() => {
   const enderecoCompleto = () =>
     perfil && ["cep", "rua", "numero", "bairro", "cidade", "estado"].every((c) => perfil[c]);
 
-  const itensSacola = () => sacola.map((i) => ({ id: i.id, tamanho: i.tamanho, qtd: i.qtd }));
+  const itensSacola = () => sacola.map((i) => ({ id: i.id, tamanho: i.tamanho, cor: i.cor || null, qtd: i.qtd }));
 
   async function chamarFuncao(corpo) {
     const { data, error } = await sb.functions.invoke("pagamentos", { body: corpo });
