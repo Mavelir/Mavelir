@@ -133,7 +133,7 @@
   /* ---------- Seções da página inicial (ordem, ocultar, novas) ---------- */
   function secaoNovaHTML(s) {
     if (s.tipo === "texto") {
-      return `<section class="bloco-texto fundo-${s.fundo === "escuro" ? "escuro" : "claro"}">
+      return `<section class="bloco-texto bloco-fundo-${s.fundo === "escuro" ? "escuro" : "claro"}">
         ${s.sobretitulo ? `<p class="sobretitulo">${esc(s.sobretitulo)}</p>` : ""}
         ${s.titulo ? `<h2 class="titulo-secao">${esc(s.titulo)}</h2>` : ""}
         ${s.texto ? `<div class="bloco-texto-corpo">${LojaConfig.textoParaHTML(s.texto)}</div>` : ""}

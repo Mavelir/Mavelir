@@ -1561,10 +1561,10 @@ body.em-manutencao { overflow: hidden; }
 .bloco-texto .titulo-secao { margin: 0; }
 .bloco-texto-corpo { max-width: 680px; line-height: 1.7; color: var(--texto, #3a2a2f); }
 .bloco-texto-corpo p { margin: 0 0 10px; }
-.bloco-texto.fundo-escuro { background: var(--noturno); color: var(--creme); }
-.bloco-texto.fundo-escuro .titulo-secao, .bloco-texto.fundo-escuro .bloco-texto-corpo { color: var(--creme); }
-.bloco-texto.fundo-escuro .sobretitulo { color: var(--areia); }
-.bloco-texto.fundo-escuro .btn-escuro { background: var(--creme); color: var(--marsala); }
+.bloco-texto.bloco-fundo-escuro { background: var(--noturno); color: var(--creme); }
+.bloco-texto.bloco-fundo-escuro .titulo-secao, .bloco-texto.bloco-fundo-escuro .bloco-texto-corpo { color: var(--creme); }
+.bloco-texto.bloco-fundo-escuro .sobretitulo { color: var(--areia); }
+.bloco-texto.bloco-fundo-escuro .btn-escuro { background: var(--creme); color: var(--marsala); }
 
 /* Seção: 3 banners */
 .bloco-banners3 { padding: 60px 5%; max-width: 1400px; margin: 0 auto; }
