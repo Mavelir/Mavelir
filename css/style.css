@@ -1632,11 +1632,11 @@ body.em-manutencao { overflow: hidden; }
 .rodape-news .msg-news { margin-top: 10px; }
 
 .rodape-colunas { max-width: 1240px; margin: 44px auto 0; display: grid; grid-template-columns: 1.15fr repeat(4, 1fr); }
-.rodape-col { padding: 4px clamp(18px, 3vw, 46px); }
+.rodape-col { padding: 4px clamp(16px, 2.6vw, 42px); min-width: 0; }
 .rodape-col + .rodape-col { border-left: 1px solid rgba(100, 31, 53, .35); }
 .rodape-col-marca { display: grid; place-items: center; padding-left: 0; }
 .logo-rodape { width: clamp(120px, 12vw, 170px); height: auto; }
-.rodape h4 { font-family: var(--fonte-titulo); font-weight: 600; font-size: .95rem; letter-spacing: .24em; text-transform: uppercase; color: var(--marsala); margin-bottom: 14px; }
+.rodape h4 { white-space: nowrap; font-family: var(--fonte-titulo); font-weight: 600; font-size: .95rem; letter-spacing: .2em; text-transform: uppercase; color: var(--marsala); margin-bottom: 14px; }
 .rodape-col p { margin-bottom: 6px; }
 .rodape-col a { color: #5a3a40; transition: color .2s; }
 .rodape-col a:hover { color: var(--marsala); text-decoration: underline; text-underline-offset: 3px; }
