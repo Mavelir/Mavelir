@@ -470,15 +470,19 @@
       (!filtroForn.favoritos || f.favorito) &&
       (!termo || [f.nome, f.instagram, f.produtos, f.estilo, f.observacoes, f.cidade].some((c) => norm(c).includes(termo)));
     const conta = (ignorar, campo, v) => fornecedores.filter((f) => passa(f, ignorar) && (campo === "contato" ? contatoChave(f) === v : f[campo] === v)).length;
-    const baseTipo = fornecedores.filter((f) => passa(f, "tipo")).length;
-    $("#ffTipos").innerHTML = [["todos", "Todos", baseTipo], ...Object.entries(TIPOS_FORN).map(([k, r]) => [k, r, conta("tipo", "tipo", k)]).filter(([k, , n]) => n || filtroForn.tipo === k)]
-      .map(([k, r, n]) => `<button type="button" class="chip ${filtroForn.tipo === k ? "ativo" : ""}" data-ff-tipo="${k}">${r} <small>${n}</small></button>`).join("");
-    $("#ffSituacoes").innerHTML = [["todos", "Todas", fornecedores.filter((f) => passa(f, "situacao")).length], ...Object.entries(SITUACOES).map(([k, r]) => [k, r, conta("situacao", "situacao", k)])]
-      .map(([k, r, n]) => `<button type="button" class="chip chip-leve ${filtroForn.situacao === k ? "ativo" : ""}" data-ff-situacao="${k}">${r} <small>${n}</small></button>`).join("");
-    $("#ffContatos").innerHTML = `<span class="ff-filtro-rotulo">Contato</span>` +
-      [["todos", "Todos", fornecedores.filter((f) => passa(f, "contato")).length], ["nunca", "Nunca contatado", conta("contato", "contato", "nunca")], ...Object.entries(CONTATO_ST).map(([k, r]) => [k, r, conta("contato", "contato", k)])]
-        .map(([k, r, n]) => `<button type="button" class="chip chip-leve ${filtroForn.contato === k ? "ativo" : ""}" data-ff-contato="${k}">${r} <small>${n}</small></button>`).join("") +
-      `<button type="button" class="chip chip-leve ff-chip-fav ${filtroForn.favoritos ? "ativo" : ""}" data-ff-favoritos>★ Favoritos</button>`;
+    const opcoes = (campo, todosRotulo, mapa) =>
+      [["todos", todosRotulo, fornecedores.filter((f) => passa(f, campo)).length], ...Object.entries(mapa).map(([k, r]) => [k, r, conta(campo, campo, k)])]
+        .filter(([k, , n]) => k === "todos" || n || filtroForn[campo] === k)
+        .map(([k, r, n]) => `<option value="${k}" ${filtroForn[campo] === k ? "selected" : ""}>${r} (${n})</option>`).join("");
+    $("#ffTipo").innerHTML = opcoes("tipo", "Todos", TIPOS_FORN);
+    $("#ffSituacao").innerHTML = opcoes("situacao", "Todas", SITUACOES);
+    $("#ffContato").innerHTML = opcoes("contato", "Todos", { nunca: "Nunca contatado", ...CONTATO_ST });
+    ["tipo", "situacao", "contato"].forEach((k) => $(`#ff${k[0].toUpperCase()}${k.slice(1)}`).classList.toggle("ativo", filtroForn[k] !== "todos"));
+    const fav = $("[data-ff-favoritos]");
+    fav.classList.toggle("ativo", filtroForn.favoritos);
+    fav.setAttribute("aria-pressed", filtroForn.favoritos);
+    fav.textContent = `${filtroForn.favoritos ? "★" : "☆"} Favoritos (${fornecedores.filter((f) => f.favorito).length})`;
+    $("#ffLimpar").hidden = filtroForn.tipo === "todos" && filtroForn.situacao === "todos" && filtroForn.contato === "todos" && !filtroForn.favoritos && !filtroForn.busca;
     const lista = fornecedores.filter((f) => passa(f))
       .sort((x, y) => (y.favorito ? 1 : 0) - (x.favorito ? 1 : 0) || (x.proxima_compra ? 0 : 1) - (y.proxima_compra ? 0 : 1) ||
         ORDEM_SIT[x.situacao] - ORDEM_SIT[y.situacao] || (y.nota || 0) - (x.nota || 0) || x.nome.localeCompare(y.nome));
@@ -865,6 +869,8 @@
     $("#gmFiltroStatus").addEventListener("change", (e) => { filtroMes.status = e.target.value; mesDetalhe(); });
 
     s.addEventListener("change", (e) => {
+      const filtro = { ffTipo: "tipo", ffSituacao: "situacao", ffContato: "contato" }[e.target.id];
+      if (filtro) { filtroForn[filtro] = e.target.value; filtroForn.limite = 60; return listaFornecedores(); }
       const ag = e.target.closest("[data-ff-agendar]");
       if (ag) agendarCompra(Number(ag.dataset.ffAgendar), ag.value).then(listaFornecedores);
     });
@@ -900,9 +906,11 @@
         return lancarFixo(fixos.filter((c) => c.ativo && !doMesLista.some((g) => g.custo_fixo_id === c.id)).map((c) => c.id));
       }
       // Fornecedores
-      if ((b = t("[data-ff-tipo]"))) { filtroForn.tipo = b.dataset.ffTipo; filtroForn.limite = 60; return listaFornecedores(); }
-      if ((b = t("[data-ff-situacao]"))) { filtroForn.situacao = b.dataset.ffSituacao; filtroForn.limite = 60; return listaFornecedores(); }
-      if ((b = t("[data-ff-contato]"))) { filtroForn.contato = b.dataset.ffContato; filtroForn.limite = 60; return listaFornecedores(); }
+      if (t("#ffLimpar")) {
+        Object.assign(filtroForn, { tipo: "todos", situacao: "todos", contato: "todos", favoritos: false, busca: "", limite: 60 });
+        $("#ffBusca").value = "";
+        return listaFornecedores();
+      }
       if (t("[data-ff-favoritos]")) { filtroForn.favoritos = !filtroForn.favoritos; filtroForn.limite = 60; return listaFornecedores(); }
       if ((b = t("[data-ff-fav]"))) { const f = fornecedorDe(Number(b.dataset.ffFav)); return atualizarForn(f.id, { favorito: !f.favorito }, f.favorito ? "Tirado dos favoritos" : `${f.nome} nos favoritos ★`); }
       if ((b = t("[data-ff-nota]"))) {

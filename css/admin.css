@@ -688,8 +688,6 @@ button.cartao-gastos:hover { border-color: var(--marsala); }
 .gastos-abas { scrollbar-width: none; } .gastos-abas::-webkit-scrollbar { display: none; }
 
 /* Fornecedores — contato, condições, nota e favorito */
-.ff-filtro-rotulo { font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texto-suave); align-self: center; margin-right: 2px; }
-.ff-chip-fav { margin-left: 8px; }
 .ff-canto { display: grid; justify-items: end; gap: 2px; }
 .ff-fav { background: none; border: none; padding: 0; cursor: pointer; font-size: 1.15rem; line-height: 1; color: #c9b8ad; }
 .ff-fav:hover, .ff-fav.ativo { color: #c08a2e; }
@@ -719,3 +717,12 @@ button.cartao-gastos:hover { border-color: var(--marsala); }
 .ff-agendar-novo { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; color: var(--texto-suave); }
 .ff-agendar-novo .campo { padding: 4px 6px; font-size: 0.78rem; }
 .ff-check-fav { align-self: end; padding-bottom: 10px; }
+.ff-seletores { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 6px; }
+.ff-seletores label { display: inline-flex; align-items: center; gap: 6px; }
+.ff-seletores label span { font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texto-suave); }
+.ff-seletores .campo { padding: 7px 28px 7px 10px; font-size: 0.8rem; border-radius: 999px; width: auto; min-width: 0; background-color: #fff; }
+.ff-seletores .campo.ativo { border-color: var(--marsala); color: var(--marsala); font-weight: 600; }
+.ff-chip-fav { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--borda); background: #fff; cursor: pointer; font: inherit; font-size: 0.8rem; color: var(--texto); }
+.ff-chip-fav.ativo { border-color: #c08a2e; color: #9a6a1c; background: #fbf3e2; }
+.ff-seletores .ff-contagem { margin-left: auto; margin-right: 0; }
+.ff-seletores .ff-link[hidden] { display: none; }

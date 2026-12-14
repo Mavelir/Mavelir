@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=24">
-  <link rel="stylesheet" href="css/admin.css?v=25">
+  <link rel="stylesheet" href="css/admin.css?v=26">
 </head>
 <body class="painel">
 
@@ -500,12 +500,16 @@
           <div class="gf-proximas" id="gfProximas"></div>
           <div class="ff-barra">
             <input class="campo" type="search" id="ffBusca" placeholder="Buscar por nome, @instagram, produto…">
-            <span class="ff-contagem" id="ffContagem"></span>
             <button type="button" class="btn btn-escuro btn-pequeno" id="ffNovo">+ Novo fornecedor</button>
           </div>
-          <div class="filtro-avaliacoes ff-filtros" id="ffTipos"></div>
-          <div class="filtro-avaliacoes ff-filtros" id="ffSituacoes"></div>
-          <div class="filtro-avaliacoes ff-filtros" id="ffContatos"></div>
+          <div class="ff-seletores">
+            <label><span>Tipo</span><select class="campo" id="ffTipo"></select></label>
+            <label><span>Situação</span><select class="campo" id="ffSituacao"></select></label>
+            <label><span>Contato</span><select class="campo" id="ffContato"></select></label>
+            <button type="button" class="ff-chip-fav" data-ff-favoritos aria-pressed="false">☆ Favoritos</button>
+            <span class="ff-contagem" id="ffContagem"></span>
+            <button type="button" class="ff-link" id="ffLimpar" hidden>Limpar filtros</button>
+          </div>
 
           <div class="ff-form-caixa" id="ffFormCaixa" hidden>
             <form class="perfil-form" id="formFornecedor" autocomplete="off">
@@ -679,6 +683,6 @@
   <script src="js/etiquetas.js?v=24"></script>
   <script src="js/admin-perfil.js?v=24"></script>
   <script src="js/admin-config.js?v=24"></script>
-  <script src="js/admin-gastos.js?v=25"></script>
+  <script src="js/admin-gastos.js?v=26"></script>
 </body>
 </html>
