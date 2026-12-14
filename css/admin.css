@@ -935,3 +935,13 @@ button.cartao-gastos:hover { border-color: var(--marsala); }
 .cfg-plataformas { display: grid; gap: 8px; margin: 10px 0 4px; }
 .cfg-plataformas small { color: var(--texto-suave); font-size: .74rem; margin-left: 4px; }
 .cfg-pacote { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* Cartão de fornecedor: nada passa da borda (Instagram/nomes longos encurtam com "…") */
+.ff-cartao { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.ff-canto { flex-shrink: 0; }
+.ff-nome p { margin: 0; min-width: 0; }
+.ff-nome a { display: flex; max-width: 100%; min-width: 0; }
+.ff-nome a svg { flex-shrink: 0; }
+.ff-nome a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ff-produtos, .ff-obs, .ff-condicoes dd { overflow-wrap: anywhere; }
+.ff-contato { flex-wrap: wrap; }

@@ -508,7 +508,7 @@
           <div class="ff-monograma">${esc((f.nome || "?").trim().charAt(0).toUpperCase())}</div>
           <div class="ff-nome">
             <h3>${esc(f.nome)}</h3>
-            <p>${f.instagram ? `<a href="${esc(linkInsta(f.instagram))}" target="_blank" rel="noopener">${ICO.insta} ${esc(arroba(f.instagram))}</a>` : `<span class="cfg-dica">sem Instagram</span>`}</p>
+            <p>${f.instagram ? `<a href="${esc(linkInsta(f.instagram))}" target="_blank" rel="noopener">${ICO.insta} <span>${esc(arroba(f.instagram))}</span></a>` : `<span class="cfg-dica">sem Instagram</span>`}</p>
           </div>
           <div class="ff-canto">
             <button type="button" class="ff-fav ${f.favorito ? "ativo" : ""}" data-ff-fav="${f.id}" title="${f.favorito ? "Tirar dos favoritos" : "Favoritar"}" aria-pressed="${!!f.favorito}">${f.favorito ? "★" : "☆"}</button>
