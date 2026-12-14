@@ -203,6 +203,7 @@
     if (s.tipo === "colecao") return `${(filtros().find(([v]) => v === s.filtro) || ["", ""])[1]} · ${s.limite || 4} produtos`;
     if (s.tipo === "texto" || s.tipo === "imagem" || s.tipo === "banners3") return s.titulo || "";
     if (s.id === "destaques") return `${(cfg.destaques.ids || []).length} produtos escolhidos`;
+    if (s.tipo === "instagram" && s.fonte === "auto") return `Automático · últimos ${s.quantidade || 6} posts`;
     if (s.tipo === "instagram" || s.tipo === "tiktok") {
       const n = (s.posts || []).length;
       const nome = s.tipo === "tiktok" ? (n === 1 ? "vídeo" : "vídeos") : (n === 1 ? "post" : "posts");
@@ -265,12 +266,28 @@
         <label>Quantos mostrar<select class="campo" data-pk="limite">${opcoes([["2", "2"], ["3", "3"], ["4", "4"], ["6", "6"], ["8", "8"], ["12", "12"]], String(s.limite || 4))}</select></label>
         <label>Texto do botão<input class="campo" data-pk="botao" maxlength="30" value="${esc(s.botao || "")}"></label>
       </div>`;
-    if (s.tipo === "instagram" || s.tipo === "tiktok") {
+    if (s.tipo === "instagram" && s.fonte === "auto") {
+      campos = `
+      <div class="perfil-campos">
+        <label>Título<input class="campo" data-pk="titulo" maxlength="60" value="${esc(s.titulo || "")}"></label>
+        <label>Posts<select class="campo" data-pk="fonte">${opcoes([["auto", "Automático: os últimos do Instagram"], ["manual", "Manual: eu escolho cada um"]], "auto")}</select></label>
+        <label>Quantos mostrar<select class="campo" data-pk="quantidade">${opcoes([["3", "3"], ["4", "4"], ["6", "6"], ["8", "8"], ["12", "12"]], String(s.quantidade || 6))}</select></label>
+        <label>Como mostrar<select class="campo" data-pk="modo">${opcoes([["carrossel", "Carrossel (passa sozinho)"], ["grade", "Lado a lado, sem passar"]], s.modo || "carrossel")}</select></label>
+      </div>
+      <p class="cfg-dica">Os posts novos aparecem sozinhos no site (a lista é atualizada a cada 1 hora). Se quiser, marque um produto em cada post para o botão "Comprar o look".</p>
+      <div class="ig-conexao" data-ig-conexao>
+        <span class="ig-status">Verificando a conexão…</span>
+        <button type="button" class="btn btn-contorno-escuro btn-pequeno" data-ig-atualizar>Atualizar agora</button>
+      </div>
+      <div class="pi-posts ig-posts" data-ig-posts></div>`;
+      setTimeout(() => statusInstagram(s, false), 0);
+    } else if (s.tipo === "instagram" || s.tipo === "tiktok") {
       const tk = s.tipo === "tiktok";
       const posts = s.posts || [];
       campos = `
       <div class="perfil-campos">
         <label>Título<input class="campo" data-pk="titulo" maxlength="60" value="${esc(s.titulo || "")}"></label>
+        ${tk ? "" : `<label>Posts<select class="campo" data-pk="fonte">${opcoes([["manual", "Manual: eu escolho cada um"], ["auto", "Automático: os últimos do Instagram"]], "manual")}</select></label>`}
         <label>Seu perfil<input class="campo" data-pk="usuario" maxlength="40" placeholder="@mavelir" value="${esc(s.usuario || "")}"></label>
         <label>Como mostrar<select class="campo" data-pk="modo">${opcoes([["carrossel", "Carrossel (passa sozinho)"], ["grade", "Lado a lado, sem passar"]], s.modo || "carrossel")}</select></label>
       </div>
@@ -371,6 +388,38 @@
     box.querySelectorAll(".pi-item").forEach((it) => { s.itens[Number(it.dataset.item)].link = lerDestino(it); });
   }
 
+  // Instagram conectado: mostra a situação da conexão e os posts que vão para o site
+  async function statusInstagram(sec, atualizar) {
+    const box = $("[data-ig-conexao]");
+    if (!box) return;
+    const st = box.querySelector(".ig-status"), bt = box.querySelector("[data-ig-atualizar]");
+    bt.disabled = true;
+    if (atualizar) st.textContent = "Buscando os posts no Instagram…";
+    let r = {};
+    try {
+      const { data } = await sb.functions.invoke("instagram", { body: { acao: atualizar ? "atualizar" : "posts" } });
+      r = data || {};
+    } catch { r = { erro: "falha" }; }
+    bt.disabled = false;
+    if (!$("[data-ig-conexao]")) return; // a seção foi fechada
+    const posts = r.posts || [];
+    if (r.erro === "sem-chave") {
+      st.innerHTML = `<b class="ig-off">Instagram ainda não conectado.</b> Falta colar a chave <code>INSTAGRAM_TOKEN</code> no Supabase. Enquanto isso, esta seção não aparece no site.`;
+    } else if (r.erro && !posts.length) {
+      st.innerHTML = `<b class="ig-off">Não foi possível ler o Instagram.</b> <small>${esc(r.erro)}</small>`;
+    } else {
+      st.innerHTML = `<b class="ig-on">Conectado${r.usuario ? ` como @${esc(r.usuario)}` : ""}</b> · ${posts.length} posts recentes${r.erro ? ` <small>(última tentativa falhou; mostrando os já salvos)</small>` : ""}`;
+    }
+    const qtd = Number(sec.quantidade) || 6;
+    const lista = $("[data-ig-posts]");
+    if (!lista) return;
+    lista.innerHTML = posts.slice(0, qtd).map((p) => `
+      <div class="pi-post">
+        <a class="ig-mini" href="${esc(p.link)}" target="_blank" rel="noopener" title="${esc(p.legenda || "Ver post")}"><img src="${esc(p.imagem)}" alt="" loading="lazy"></a>
+        <label>Comprar o look <em>(opcional)</em><select class="campo" data-pk="looks.${esc(p.id)}">${opcoesProduto((sec.looks || {})[p.id])}</select></label>
+      </div>`).join("");
+  }
+
   function ligarInicio() {
     const s = $("#painelVitrine");
     s.addEventListener("click", (e) => {
@@ -411,6 +460,7 @@
         }
         return desenharInicio();
       }
+      if (t("[data-ig-atualizar]")) { lerSecaoAberta(); return statusInstagram(secoesEdit.find((x) => x.id === secaoAberta) || {}, true); }
       if (t("[data-pi-menu]")) { $("#piMenuNovo").hidden = !$("#piMenuNovo").hidden; return; }
       if ((b = t("[data-pi-novo]"))) {
         lerSecaoAberta();
@@ -454,6 +504,7 @@
         return;
       }
       lerSecaoAberta();
+      if (e.target.dataset.pk === "fonte" || e.target.dataset.pk === "quantidade") return desenharInicio();
       if (e.target.dataset.pk === "filtro" || e.target.dataset.pk === "limite") {
         const sec = secoesEdit.find((x) => x.id === secaoAberta);
         const small = $(`[data-sec="${secaoAberta}"] .pi-nome small`);

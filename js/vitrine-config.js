@@ -130,6 +130,54 @@
     tocar();
   }
 
+  // Um post/vídeo das seções Instagram e TikTok (manual ou vindo do Instagram conectado)
+  function itemSocial(p, rede, icone) {
+    const tk = rede === "tiktok";
+    const pid = Number(p.produto) || 0;
+    const prod = pid && typeof PRODUTOS !== "undefined" ? PRODUTOS.find((x) => x.id === pid) : null;
+    const rotulo = (tk ? "Assistir vídeo" : "Ver post") + (prod ? ` — ${prod.nome}` : p.legenda ? ` — ${String(p.legenda).slice(0, 80)}` : "");
+    return `
+          <div class="bloco-social-item" data-social-rede="${rede}" data-social-link="${esc(p.link || "")}" ${pid ? `data-social-produto="${pid}"` : ""}>
+            <button type="button" class="bloco-social-capa" aria-label="${esc(rotulo)}">
+              ${p.imagem ? `<img src="${esc(p.imagem)}" alt="" loading="lazy">` : `<span class="bloco-social-carregando"></span>`}
+              <span class="bloco-social-sobre">${tk
+                ? `<svg viewBox="0 0 24 24" width="34" height="34"><circle cx="12" cy="12" r="11" fill="rgba(0,0,0,.35)"/><path d="M10 8l6 4-6 4z" fill="#fff"/></svg>`
+                : icone}</span>
+              ${!tk && p.tipo === "video" ? `<span class="ig-marca" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M8 5l11 7-11 7z" fill="#fff"/></svg></span>` : ""}
+              ${!tk && p.tipo === "album" ? `<span class="ig-marca" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg></span>` : ""}
+            </button>
+            ${pid ? `<button type="button" class="bloco-social-comprar" data-social-comprar="${pid}">Comprar o look</button>` : ""}
+          </div>`;
+  }
+
+  // Instagram conectado: busca os últimos posts na função "instagram" (cópia de 1 h no servidor)
+  let postsInstagram = null;
+  function postsDoInstagram() {
+    if (!postsInstagram) {
+      postsInstagram = (typeof sb !== "undefined" && sb
+        ? sb.functions.invoke("instagram", { body: { acao: "posts" } }).then(({ data }) => data || { posts: [] })
+        : fetch(`${window.SUPABASE_URL}/functions/v1/instagram`, { method: "POST", headers: { "Content-Type": "application/json", apikey: window.SUPABASE_ANON_KEY }, body: JSON.stringify({ acao: "posts" }) }).then((r) => (r.ok ? r.json() : { posts: [] }))
+      ).catch(() => ({ posts: [] }));
+    }
+    return postsInstagram;
+  }
+  async function preencherInstagram(sec) {
+    const { posts = [], usuario = "" } = await postsDoInstagram();
+    const qtd = Number(sec.dataset.igQtd) || 6;
+    let looks = {};
+    try { looks = JSON.parse(sec.dataset.igLooks || "{}"); } catch { /* sem looks */ }
+    const lista = posts.slice(0, qtd).map((p) => ({ ...p, produto: looks[p.id] || "" }));
+    if (!lista.length) { sec.remove(); return; } // sem conexão ou sem posts: a seção some
+    const icone = sec.querySelector(".bloco-social-icone").innerHTML;
+    sec.querySelector(".bloco-social-trilho").innerHTML = lista.map((p) => itemSocial(p, "instagram", icone)).join("");
+    // Sem perfil digitado no painel: usa o @ da conta conectada
+    if (usuario && !sec.querySelector(".bloco-social-seguir")) {
+      sec.querySelector(".bloco-social-topo").insertAdjacentHTML("beforeend",
+        `<a class="bloco-social-seguir" href="https://www.instagram.com/${esc(usuario)}/" target="_blank" rel="noopener">@${esc(usuario)} · Seguir</a>`);
+    }
+    sec.classList.remove("ig-carregando");
+  }
+
   /* ---------- Seções da página inicial (ordem, ocultar, novas) ---------- */
   function secaoNovaHTML(s) {
     if (s.tipo === "texto") {
@@ -164,33 +212,22 @@
     }
     if (s.tipo === "instagram" || s.tipo === "tiktok") {
       const tk = s.tipo === "tiktok";
-      const posts = (s.posts || []).filter((p) => p && (tk ? p.link || p.imagem : p.imagem));
-      if (!posts.length) return "";
+      const auto = !tk && s.fonte === "auto";
+      const posts = auto ? [] : (s.posts || []).filter((p) => p && (tk ? p.link || p.imagem : p.imagem));
+      if (!posts.length && !auto) return "";
       const user = String(s.usuario || "").trim().replace(/^@/, "").replace(/[^\w.]/g, "");
       const perfil = user ? (tk ? `https://www.tiktok.com/@${user}` : `https://www.instagram.com/${user}/`) : "";
       const icone = tk
         ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.4 2.6 2.2 4.4 5 4.6"/></svg>`
         : `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".9" fill="currentColor"/></svg>`;
-      return `<section class="bloco-social bloco-social-${tk ? "tiktok" : "instagram"} ${s.modo === "grade" ? "modo-grade" : "modo-carrossel"}">
+      const qtd = Math.min(18, Math.max(3, Number(s.quantidade) || 6));
+      return `<section class="bloco-social bloco-social-${tk ? "tiktok" : "instagram"} ${s.modo === "grade" ? "modo-grade" : "modo-carrossel"}${auto ? " ig-auto ig-carregando" : ""}"${auto ? ` data-ig-qtd="${qtd}" data-ig-looks="${esc(JSON.stringify(s.looks || {}))}"` : ""}>
         <div class="bloco-social-topo">
           <span class="bloco-social-icone">${icone}</span>
           <h2 class="titulo-secao">${esc(s.titulo || (tk ? "No TikTok" : "No Instagram"))}</h2>
           ${perfil ? `<a class="bloco-social-seguir" href="${esc(perfil)}" target="_blank" rel="noopener">@${esc(user)} · Seguir</a>` : ""}
         </div>
-        <div class="bloco-social-trilho" tabindex="0" aria-label="${tk ? "Vídeos" : "Posts"} — arraste para ver mais">${posts.map((p) => {
-          const pid = Number(p.produto) || 0;
-          const prod = pid && typeof PRODUTOS !== "undefined" ? PRODUTOS.find((x) => x.id === pid) : null;
-          return `
-          <div class="bloco-social-item" data-social-rede="${tk ? "tiktok" : "instagram"}" data-social-link="${esc(p.link || "")}" ${pid ? `data-social-produto="${pid}"` : ""}>
-            <button type="button" class="bloco-social-capa" aria-label="${tk ? "Assistir vídeo" : "Ver post"}${prod ? ` — ${esc(prod.nome)}` : ""}">
-              ${p.imagem ? `<img src="${esc(p.imagem)}" alt="" loading="lazy">` : `<span class="bloco-social-carregando"></span>`}
-              <span class="bloco-social-sobre">${tk
-                ? `<svg viewBox="0 0 24 24" width="34" height="34"><circle cx="12" cy="12" r="11" fill="rgba(0,0,0,.35)"/><path d="M10 8l6 4-6 4z" fill="#fff"/></svg>`
-                : icone}</span>
-            </button>
-            ${pid ? `<button type="button" class="bloco-social-comprar" data-social-comprar="${pid}">Comprar o look</button>` : ""}
-          </div>`;
-        }).join("")}</div>
+        <div class="bloco-social-trilho" tabindex="0" aria-label="${tk ? "Vídeos" : "Posts"} — arraste para ver mais">${auto ? Array.from({ length: Math.min(qtd, 6) }, () => `<div class="bloco-social-item ig-esqueleto"><span class="bloco-social-capa"></span></div>`).join("") : posts.map((p) => itemSocial(p, tk ? "tiktok" : "instagram", icone)).join("")}</div>
       </section>`;
     }
     if (s.tipo === "imagem") {
@@ -257,7 +294,10 @@
       sec.dataset.ligado = "1";
       const trilho = sec.querySelector(".bloco-social-trilho");
       // As capas só são buscadas quando a seção chega perto da tela
-      const buscar = () => sec.querySelectorAll('[data-social-rede="tiktok"]').forEach(capaTikTok);
+      const buscar = () => {
+        if (sec.classList.contains("ig-auto")) preencherInstagram(sec);
+        sec.querySelectorAll('[data-social-rede="tiktok"]').forEach(capaTikTok);
+      };
       if ("IntersectionObserver" in window) {
         const io = new IntersectionObserver((ents) => { if (ents.some((e) => e.isIntersecting)) { io.disconnect(); buscar(); } }, { rootMargin: "300px" });
         io.observe(sec);

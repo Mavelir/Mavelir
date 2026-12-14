@@ -1661,3 +1661,9 @@ body.em-manutencao { overflow: hidden; }
   .rodape-news .form-news .btn { width: 100%; }
   .copyright { gap: 12px; font-size: .74rem; }
 }
+
+/* Instagram conectado: esqueleto enquanto carrega e marca de vídeo/álbum */
+.ig-esqueleto .bloco-social-capa { display: block; background: linear-gradient(100deg, #efe6dc 30%, #f7f1ea 50%, #efe6dc 70%) 0 0 / 300% 100%; animation: ig-brilho 1.4s ease-in-out infinite; }
+@keyframes ig-brilho { to { background-position: -150% 0; } }
+@media (prefers-reduced-motion: reduce) { .ig-esqueleto .bloco-social-capa { animation: none; } }
+.ig-marca { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); pointer-events: none; }
