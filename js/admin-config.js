@@ -987,7 +987,7 @@
       const abrir = e.target.closest("[data-pi-abrir]");
       if (abrir) { const id = abrir.closest("[data-sec]").dataset.sec; setTimeout(() => irParaSecao(id), 50); return; }
       if (e.target.closest("button")) agendar(); // olho, setas, adicionar/remover seção, banners…
-    }), true); // antes do editor, que redesenha a lista
+    }, true); // antes do editor, que redesenha a lista
     painel.addEventListener("drop", () => agendar(), true);
     painel.addEventListener("submit", (e) => {
       if (e.target.id === "formVitrine") setTimeout(() => { $("#vtEstado").textContent = "salvo no site"; $("#vtEstado").classList.remove("pendente"); }, 1500);
