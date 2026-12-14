@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=11">
-  <link rel="stylesheet" href="css/admin.css?v=11">
+  <link rel="stylesheet" href="css/style.css?v=12">
+  <link rel="stylesheet" href="css/admin.css?v=12">
 </head>
 <body class="painel">
 
@@ -254,9 +254,34 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="js/produtos.js?v=11"></script>
-  <script src="js/supabase-config.js?v=11"></script>
+  <!-- Ajustar enquadramento da foto -->
+  <div class="editor-foto" id="editorFoto" hidden role="dialog" aria-modal="true" aria-labelledby="editorTitulo">
+    <div class="editor-caixa">
+      <h3 id="editorTitulo">Ajustar foto</h3>
+      <p class="editor-dica">Arraste a foto para posicionar. Use o controle (ou a rodinha do mouse) para aproximar ou afastar. O que aparece dentro da moldura é o que a cliente vê.</p>
+      <div class="editor-moldura" id="editorMoldura">
+        <img id="editorImagem" alt="" draggable="false">
+      </div>
+      <div class="editor-zoom">
+        <button type="button" id="editorMenos" aria-label="Afastar">−</button>
+        <input type="range" id="editorZoom" min="0.4" max="3" step="0.01" value="1" aria-label="Zoom">
+        <button type="button" id="editorMais" aria-label="Aproximar">+</button>
+      </div>
+      <div class="editor-atalhos">
+        <button type="button" class="btn-atalho" id="editorInteira">Mostrar a foto inteira</button>
+        <button type="button" class="btn-atalho" id="editorPreencher">Preencher a moldura</button>
+        <label class="editor-fundo">Fundo <input type="color" id="editorFundo" value="#ffffff"></label>
+      </div>
+      <div class="form-chat-acoes">
+        <button class="btn btn-escuro" type="button" id="editorAplicar">Aplicar</button>
+        <button class="btn btn-claro" type="button" id="editorCancelar">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/produtos.js?v=12"></script>
+  <script src="js/supabase-config.js?v=12"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="js/admin.js?v=11"></script>
+  <script src="js/admin.js?v=12"></script>
 </body>
 </html>

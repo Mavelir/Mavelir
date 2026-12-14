@@ -499,8 +499,9 @@ function renderizarFotos() {
   $("#listaFotos").innerHTML = fotosForm.length
     ? fotosForm.map((url, i) => `
       <div class="foto-item">
-        <img src="${esc(url)}" alt="">
+        <img src="${esc(url)}" alt="" data-foto-ajustar="${i}" title="Clique para ajustar o enquadramento">
         ${i === 0 ? `<span class="foto-capa">Capa</span>` : ""}
+        <button type="button" class="foto-ajustar" data-foto-ajustar="${i}">Ajustar</button>
         <div class="foto-botoes">
           <button type="button" data-foto-mover="${i}" data-dir="-1" ${i === 0 ? "disabled" : ""} aria-label="Mover para a esquerda">‹</button>
           <button type="button" data-foto-remover="${i}" aria-label="Remover foto">×</button>
@@ -518,8 +519,134 @@ $("#listaFotos").addEventListener("click", (e) => {
   }
   const rem = e.target.closest("[data-foto-remover]");
   if (rem) {
-    fotosRemovidas.push(...fotosForm.splice(Number(rem.dataset.fotoRemover), 1));
+    const [url] = fotosForm.splice(Number(rem.dataset.fotoRemover), 1);
+    fotosRemovidas.push(url);
+    if (fotoOriginal[url]) { fotosRemovidas.push(fotoOriginal[url]); delete fotoOriginal[url]; }
     renderizarFotos();
+  }
+  const aj = e.target.closest("[data-foto-ajustar]");
+  if (aj) abrirEditorFoto(Number(aj.dataset.fotoAjustar));
+});
+
+/* --- Ajustar enquadramento (zoom e posição) ---
+   Gera uma nova foto 3:4 (igual à moldura do site) com o enquadramento escolhido.
+   Enquanto o produto não é salvo, guardamos a foto original para poder reajustar sem perder qualidade. */
+const fotoOriginal = {};  // url ajustada -> url original
+const ed = { i: -1, img: null, z: 1, x: 0, y: 0, base: 1, W: 0, H: 0 };
+
+function editorAplicarTransform() {
+  const k = ed.base * ed.z;
+  const im = $("#editorImagem");
+  im.style.width = `${ed.img.naturalWidth * k}px`;
+  im.style.height = `${ed.img.naturalHeight * k}px`;
+  im.style.transform = `translate(calc(-50% + ${ed.x}px), calc(-50% + ${ed.y}px))`;
+  $("#editorZoom").value = ed.z;
+}
+function editorZoom(novo, cx = 0, cy = 0) {
+  const z = Math.min(3, Math.max(0.4, novo));
+  // Mantém o ponto sob o cursor no mesmo lugar ao aproximar
+  ed.x = cx - (cx - ed.x) * (z / ed.z);
+  ed.y = cy - (cy - ed.y) * (z / ed.z);
+  ed.z = z;
+  editorAplicarTransform();
+}
+
+function abrirEditorFoto(i) {
+  const url = fotosForm[i];
+  if (!url) return;
+  const origem = fotoOriginal[url] || url;
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => {
+    const mold = $("#editorMoldura");
+    $("#editorFoto").hidden = false;
+    ed.W = mold.clientWidth; ed.H = mold.clientHeight;
+    ed.i = i; ed.img = img;
+    ed.base = Math.max(ed.W / img.naturalWidth, ed.H / img.naturalHeight); // "preencher"
+    ed.z = 1; ed.x = 0; ed.y = 0;
+    $("#editorImagem").src = img.src;
+    mold.style.background = $("#editorFundo").value;
+    editorAplicarTransform();
+  };
+  img.onerror = () => toast("Não foi possível abrir a foto para ajustar.");
+  img.src = origem + (origem.includes("?") ? "&" : "?") + "editar=1";
+}
+const fecharEditorFoto = () => { $("#editorFoto").hidden = true; ed.i = -1; };
+
+// Arrastar (mouse e dedo)
+(() => {
+  const mold = $("#editorMoldura");
+  let arrasto = null;
+  mold.addEventListener("pointerdown", (e) => {
+    arrasto = { px: e.clientX, py: e.clientY, x: ed.x, y: ed.y };
+    mold.setPointerCapture(e.pointerId);
+    mold.classList.add("arrastando");
+  });
+  mold.addEventListener("pointermove", (e) => {
+    if (!arrasto) return;
+    ed.x = arrasto.x + (e.clientX - arrasto.px);
+    ed.y = arrasto.y + (e.clientY - arrasto.py);
+    editorAplicarTransform();
+  });
+  const soltar = () => { arrasto = null; mold.classList.remove("arrastando"); };
+  mold.addEventListener("pointerup", soltar);
+  mold.addEventListener("pointercancel", soltar);
+  mold.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const r = mold.getBoundingClientRect();
+    editorZoom(ed.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08), e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+  }, { passive: false });
+})();
+$("#editorZoom").addEventListener("input", (e) => editorZoom(Number(e.target.value)));
+$("#editorMais").addEventListener("click", () => editorZoom(ed.z * 1.12));
+$("#editorMenos").addEventListener("click", () => editorZoom(ed.z / 1.12));
+$("#editorPreencher").addEventListener("click", () => { ed.z = 1; ed.x = 0; ed.y = 0; editorAplicarTransform(); });
+$("#editorInteira").addEventListener("click", () => {
+  const caber = Math.min(ed.W / ed.img.naturalWidth, ed.H / ed.img.naturalHeight);
+  ed.z = caber / ed.base; ed.x = 0; ed.y = 0;
+  editorAplicarTransform();
+});
+$("#editorFundo").addEventListener("input", (e) => { $("#editorMoldura").style.background = e.target.value; });
+$("#editorCancelar").addEventListener("click", fecharEditorFoto);
+$("#editorFoto").addEventListener("click", (e) => { if (e.target.id === "editorFoto") fecharEditorFoto(); });
+
+$("#editorAplicar").addEventListener("click", async () => {
+  if (ed.i < 0) return;
+  const botao = $("#editorAplicar");
+  botao.disabled = true;
+  botao.textContent = "Salvando…";
+  try {
+    // Desenha a moldura em 1200 x 1600 (3:4)
+    const LARG = 1200, ALT = 1600, f = LARG / ed.W;
+    const c = document.createElement("canvas");
+    c.width = LARG; c.height = ALT;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = $("#editorFundo").value;
+    ctx.fillRect(0, 0, LARG, ALT);
+    const k = ed.base * ed.z;
+    const w = ed.img.naturalWidth * k, h = ed.img.naturalHeight * k;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(ed.img, (ed.W / 2 + ed.x - w / 2) * f, (ed.H / 2 + ed.y - h / 2) * f, w * f, h * f);
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.88));
+    if (!blob) throw new Error("não gerou a imagem");
+    const caminho = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-ajustada.jpg`;
+    const { error } = await sb.storage.from("produtos").upload(caminho, blob, { contentType: "image/jpeg", cacheControl: "31536000" });
+    if (error) throw error;
+    const nova = sb.storage.from("produtos").getPublicUrl(caminho).data.publicUrl;
+    const antiga = fotosForm[ed.i];
+    const original = fotoOriginal[antiga] || antiga;
+    if (fotoOriginal[antiga]) { fotosRemovidas.push(antiga); delete fotoOriginal[antiga]; } // ajuste anterior não serve mais
+    fotoOriginal[nova] = original;  // a original sai do armazenamento quando o produto for salvo
+    fotosForm[ed.i] = nova;
+    renderizarFotos();
+    fecharEditorFoto();
+    $("#statusFotos").textContent = 'Foto ajustada. Clique em "Salvar produto" para confirmar.';
+  } catch (erro) {
+    console.error(erro);
+    toast("Não foi possível ajustar a foto. Tente de novo.");
+  } finally {
+    botao.disabled = false;
+    botao.textContent = "Aplicar";
   }
 });
 
@@ -597,6 +724,7 @@ function abrirFormProduto(p = null) {
   (p && p.cores ? p.cores : []).forEach((c) => linhaCor(c.nome, c.hex));
   fotosForm = p && p.imagens ? [...p.imagens] : [];
   fotosRemovidas = [];
+  Object.keys(fotoOriginal).forEach((k) => delete fotoOriginal[k]);
   renderizarFotos();
   $("#statusFotos").textContent = "JPG, PNG ou WEBP. Fotos grandes são reduzidas automaticamente.";
   f.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -606,6 +734,7 @@ function fecharFormProduto() {
   $("#formProduto").hidden = true;
   fotosForm = [];
   fotosRemovidas = [];
+  Object.keys(fotoOriginal).forEach((k) => delete fotoOriginal[k]);
 }
 $("#novoProduto").addEventListener("click", () => abrirFormProduto());
 $("#cancelarProduto").addEventListener("click", fecharFormProduto);
@@ -658,8 +787,10 @@ $("#formProduto").addEventListener("submit", async (e) => {
   $("#salvarProduto").disabled = false;
   if (error) { console.error(error); return toast("Não foi possível salvar: " + error.message); }
 
-  // Fotos tiradas do produto saem do armazenamento
-  const caminhos = fotosRemovidas.map(caminhoDaFoto).filter(Boolean);
+  // Fotos tiradas do produto (e as originais das fotos ajustadas) saem do armazenamento
+  Object.values(fotoOriginal).forEach((u) => { if (!fotosForm.includes(u)) fotosRemovidas.push(u); });
+  Object.keys(fotoOriginal).forEach((k) => delete fotoOriginal[k]);
+  const caminhos = [...new Set(fotosRemovidas)].filter((u) => !fotosForm.includes(u)).map(caminhoDaFoto).filter(Boolean);
   if (caminhos.length) await sb.storage.from("produtos").remove(caminhos);
 
   const i = produtos.findIndex((x) => x.id === salvo.id);

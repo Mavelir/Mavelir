@@ -187,3 +187,47 @@
 .chip-estoque.pouco { background: #fbf1e3; color: #9a5b16; }
 .chip-estoque.zero { background: #f8e6e8; color: #a3243b; }
 @media (max-width: 800px) { .form-produto-linha { grid-template-columns: 1fr 1fr; } }
+
+/* Ajustar enquadramento da foto */
+.foto-item img[data-foto-ajustar] { cursor: zoom-in; }
+.foto-ajustar {
+  position: absolute; top: 6px; right: 6px;
+  padding: 3px 9px; border: 0; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92); color: var(--marsala);
+  font-size: 0.66rem; letter-spacing: 0.04em; cursor: pointer;
+}
+.foto-ajustar:hover { background: var(--marsala); color: #f7f4ef; }
+.editor-foto {
+  position: fixed; inset: 0; z-index: 200;
+  display: grid; place-items: center; padding: 16px;
+  background: rgba(36, 21, 26, 0.6);
+}
+.editor-foto[hidden] { display: none; }
+.editor-caixa {
+  width: min(420px, 100%); max-height: 100%; overflow: auto;
+  display: grid; gap: 14px; justify-items: center;
+  padding: 22px; border-radius: 16px; background: #f7f4ef;
+  box-shadow: 0 24px 60px rgba(36, 21, 26, 0.35);
+}
+.editor-caixa h3 { font-family: var(--fonte-titulo); font-weight: 500; font-size: 1.4rem; color: var(--marsala); justify-self: start; }
+.editor-dica { font-size: 0.8rem; color: var(--texto-suave); line-height: 1.5; }
+.editor-moldura {
+  position: relative; width: 270px; aspect-ratio: 3 / 4;
+  overflow: hidden; border-radius: 10px; background: #fff;
+  box-shadow: 0 0 0 1px rgba(100, 31, 53, 0.2), 0 6px 20px rgba(36, 21, 26, 0.15);
+  cursor: grab; touch-action: none; user-select: none;
+}
+.editor-moldura.arrastando { cursor: grabbing; }
+.editor-moldura img {
+  position: absolute; left: 50%; top: 50%;
+  max-width: none; pointer-events: none;
+}
+.editor-zoom { display: flex; align-items: center; gap: 10px; width: 270px; }
+.editor-zoom input { flex: 1; accent-color: var(--marsala); }
+.editor-zoom button {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid var(--borda); background: #fff; color: var(--marsala); font-size: 1.1rem; cursor: pointer;
+}
+.editor-atalhos { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.editor-fundo { display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--texto-suave); }
+.editor-fundo input { width: 30px; height: 26px; padding: 0; border: 1px solid var(--borda); border-radius: 6px; background: none; cursor: pointer; }
