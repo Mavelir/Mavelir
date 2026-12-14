@@ -1,45 +1,201 @@
 /* =========================================================
-   MAVÉLIR — Vélir Chat (assistente da loja com IA)
-   Janelinha de conversa no canto da tela. As respostas vêm da
-   função "velir-chat" no Supabase, que usa o Claude (Anthropic).
+   MAVÉLIR — Vélir Chat (atendimento automático, sem custo)
+   Respostas prontas sobre encomendas, pagamento e trocas/devoluções.
+   Funciona todo no navegador: não usa IA nem servidor pago.
+
+   ✏️ Para mudar um texto, edite a lista RESPOSTAS abaixo.
+      - "texto": o que a Vélir fala (use **negrito** e linhas com "- " para listas)
+      - "opcoes": os botões que aparecem depois (ids de outras respostas)
+      - "palavras": palavras que fazem a Vélir escolher essa resposta
+        quando a cliente digita (sem acento, em minúsculas)
+      Códigos especiais no texto, sozinhos numa linha:
+        [[whatsapp]]  botão para falar com a loja
+        [[entrar]]    botão para entrar na conta
+        [[conta]]     botão para abrir Minha conta
    ========================================================= */
 
 (() => {
-  if (!window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) return;
-
-  // Conta e PRODUTOS vêm de conta.js e produtos.js
   const conta = () => (typeof Conta !== "undefined" && Conta.ativo ? Conta : null);
-  const URL_CHAT = `${window.SUPABASE_URL}/functions/v1/velir-chat`;
-  const GUARDAR = "mavelir-velir-chat";
-  const SUGESTOES = [
-    "Me ajuda a montar um look para um jantar",
-    "Como funciona a troca?",
-    "Qual o prazo de entrega?",
-    "Onde está meu pedido?",
-  ];
-  const BOAS_VINDAS = "Oi! Eu sou a **Vélir**, a assistente da MAVÉLIR ✦\nPosso te ajudar a escolher peças, montar looks, tirar dúvidas sobre tamanhos, entrega e trocas, ou ver seus pedidos.";
+  const reais = (v) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const parcelas = CONFIG.parcelasSemJuros;
+  const parcelaMin = reais(CONFIG.parcelaMinima);
+  const freteGratis = reais(CONFIG.freteGratisAcima);
 
-  let conversa = [];       // [{role:"user"|"assistant", content:"..."}]
-  let ocupada = false;
-  let aquecida = false;
+  const MENU = ["pedido", "pagamento", "troca", "entrega", "atendente"];
 
-  try { conversa = JSON.parse(sessionStorage.getItem(GUARDAR) || "[]"); } catch { conversa = []; }
-  const guardar = () => sessionStorage.setItem(GUARDAR, JSON.stringify(conversa.slice(-30)));
+  const RESPOSTAS = {
+    inicio: {
+      rotulo: "Voltar ao início",
+      texto: "Oi! Eu sou a **Vélir**, a assistente da MAVÉLIR ✦\nComo posso te ajudar? Escolha um assunto ou escreva sua dúvida.",
+      opcoes: MENU,
+    },
+
+    /* ---------- Encomendas ---------- */
+    pedido: {
+      rotulo: "📦 Minha encomenda",
+      texto: "Sobre a sua encomenda, o que você precisa saber?",
+      opcoes: ["meus-pedidos", "prazo-envio", "rastreio", "pix-venceu", "alterar-pedido"],
+      palavras: ["encomenda", "pedido", "compra"],
+    },
+    "meus-pedidos": {
+      rotulo: "Onde está meu pedido?",
+      dinamico: "pedidos",
+      palavras: ["onde esta", "meu pedido", "meus pedidos", "status", "situacao", "chegou", "nao chegou", "acompanhar"],
+    },
+    "prazo-envio": {
+      rotulo: "Prazo de envio",
+      texto: "Enviamos seu pedido em até **2 dias úteis** depois que o pagamento é aprovado.\nAssim que ele sai, você recebe o código de rastreio em Minha conta → Pedidos. O tempo de entrega depois do envio depende da sua região.",
+      opcoes: ["rastreio", "meus-pedidos", "inicio"],
+      palavras: ["prazo", "demora", "quando chega", "quanto tempo", "dias uteis", "quando envia"],
+    },
+    rastreio: {
+      rotulo: "Código de rastreio",
+      texto: "O código de rastreio aparece quando o pedido é enviado:\n- Abra **Minha conta** (ícone de pessoa no topo)\n- Toque no pedido\n- Copie o código ou toque em **Rastrear**\nSe o pedido ainda está \"Preparando\", o código aparece assim que ele sair.",
+      opcoes: ["meus-pedidos", "prazo-envio", "inicio"],
+      acao: "[[conta]]",
+      palavras: ["rastreio", "rastrear", "codigo", "correios", "transportadora"],
+    },
+    "pix-venceu": {
+      rotulo: "Meu pedido foi cancelado",
+      texto: "O código Pix vale por **30 minutos**. Se ele vence sem pagamento, o pedido é cancelado sozinho e **nada é cobrado**.\nÉ só voltar à sacola e finalizar a compra de novo para gerar um novo código.",
+      opcoes: ["pix", "meus-pedidos", "inicio"],
+      palavras: ["cancelado", "cancelou", "venceu", "expirou", "expirado"],
+    },
+    "alterar-pedido": {
+      rotulo: "Alterar ou cancelar pedido",
+      texto: "Para mudar o endereço, trocar uma peça ou cancelar um pedido, fale com a loja pelo WhatsApp o quanto antes, de preferência antes do envio. Tenha em mãos o **código do pedido** (ex.: MAV-1234).",
+      opcoes: ["devolucao", "inicio"],
+      acao: "[[whatsapp]]",
+      palavras: ["alterar", "mudar", "cancelar", "cancelar pedido", "cancelar meu pedido", "cancelar a compra", "endereco errado", "trocar endereco"],
+    },
+
+    /* ---------- Pagamento ---------- */
+    pagamento: {
+      rotulo: "💳 Pagamento",
+      texto: "Sobre pagamento, qual é a sua dúvida?",
+      opcoes: ["formas", "parcelamento", "pix", "recusado", "seguro", "cupom"],
+      palavras: ["pagamento", "pagar", "paguei"],
+    },
+    formas: {
+      rotulo: "Formas de pagamento",
+      texto: `Você paga aqui mesmo no site, de forma segura pelo Mercado Pago:\n- **Pix**: aprovação na hora\n- **Cartão de crédito**: em até ${parcelas}x sem juros\nNo momento não aceitamos boleto.`,
+      opcoes: ["pix", "parcelamento", "inicio"],
+      palavras: ["formas", "forma de pagamento", "aceita", "boleto", "debito", "cartao"],
+    },
+    parcelamento: {
+      rotulo: "Parcelamento",
+      texto: `Parcelamos em até **${parcelas}x sem juros** no cartão de crédito, com parcela mínima de ${parcelaMin}.\nO número de parcelas aparece na hora de pagar, conforme o valor da compra.`,
+      opcoes: ["formas", "recusado", "inicio"],
+      palavras: ["parcela", "parcelar", "parcelamento", "vezes", "juros", "3x"],
+    },
+    pix: {
+      rotulo: "Como pagar com Pix",
+      texto: "É bem simples:\n- Na finalização, escolha **Pix** e toque em gerar o código\n- Abra o app do seu banco e escaneie o QR Code, ou use o **Pix copia e cola**\n- Pronto! A confirmação chega aqui na hora\nO código vale por 30 minutos.",
+      opcoes: ["pix-venceu", "seguro", "inicio"],
+      palavras: ["pix", "qr code", "copia e cola"],
+    },
+    recusado: {
+      rotulo: "Pagamento recusado",
+      texto: "Se o cartão foi recusado, nada foi cobrado. Algumas dicas:\n- Confira número, validade, código de segurança e CPF do titular\n- Veja se há limite disponível\n- Alguns bancos bloqueiam compras online: confirme no app do banco\n- Tente outro cartão ou pague com **Pix**\nSe continuar, fale com a gente.",
+      opcoes: ["pix", "atendente", "inicio"],
+      palavras: ["recusado", "recusou", "negado", "nao aprovado", "nao passou", "erro no pagamento", "nao foi aprovado"],
+    },
+    seguro: {
+      rotulo: "É seguro?",
+      texto: "Sim! O pagamento é processado pelo **Mercado Pago**. Os dados do seu cartão vão direto para eles, criptografados, e **não ficam guardados na loja**.\nNunca pedimos senha ou dados de cartão por WhatsApp ou e-mail.",
+      opcoes: ["formas", "inicio"],
+      palavras: ["seguro", "seguranca", "confiavel", "golpe", "confiar"],
+    },
+    cupom: {
+      rotulo: "Usar cupom",
+      texto: "Para usar um cupom:\n- Na finalização da compra, digite o código no campo **Cupom de desconto** e toque em Aplicar\n- Ou vá em **Minha conta → Cupons** e toque em **Usar agora**\nCada cupom tem suas regras, como valor mínimo e validade.",
+      opcoes: ["formas", "inicio"],
+      acao: "[[conta]]",
+      palavras: ["cupom", "desconto", "promocao", "codigo promocional"],
+    },
+
+    /* ---------- Trocas e devoluções ---------- */
+    troca: {
+      rotulo: "↩️ Trocas e devoluções",
+      texto: "Aqui na MAVÉLIR a **primeira troca é grátis** em até 30 dias. Como posso te ajudar?",
+      opcoes: ["como-trocar", "tamanho", "devolucao", "condicoes", "prazo-troca"],
+      palavras: ["troca", "trocar", "devolucao"],
+    },
+    "como-trocar": {
+      rotulo: "Como fazer uma troca",
+      texto: "Para trocar, é rapidinho:\n- Fale com a gente pelo WhatsApp\n- Envie o **código do pedido** e diga qual peça quer trocar e por quê\n- Nós te passamos as instruções de envio\nA **primeira troca é grátis**.",
+      opcoes: ["condicoes", "prazo-troca", "inicio"],
+      acao: "[[whatsapp]]",
+      palavras: ["como trocar", "quero trocar", "fazer troca", "solicitar troca"],
+    },
+    tamanho: {
+      rotulo: "O tamanho não serviu",
+      texto: "Sem problemas! Você pode trocar por outro tamanho em até **30 dias** após receber, conforme a disponibilidade. A primeira troca é grátis.",
+      opcoes: ["como-trocar", "condicoes", "inicio"],
+      palavras: ["tamanho", "nao serviu", "ficou grande", "ficou pequeno", "apertado", "largo"],
+    },
+    devolucao: {
+      rotulo: "Devolução e reembolso",
+      texto: "Você pode desistir da compra em até **7 dias** após receber o pedido (direito de arrependimento) e receber o valor de volta.\n- **Pix**: o valor é devolvido para a mesma conta\n- **Cartão**: o estorno aparece na fatura, em geral em 1 ou 2 faturas, conforme o banco\nPara pedir, fale com a gente informando o código do pedido.",
+      opcoes: ["condicoes", "como-trocar", "inicio"],
+      acao: "[[whatsapp]]",
+      palavras: ["reembolso", "estorno", "dinheiro de volta", "arrependimento", "desistir", "devolver"],
+    },
+    condicoes: {
+      rotulo: "Condições da peça",
+      texto: "Para troca ou devolução, a peça precisa estar:\n- Sem sinais de uso e sem lavagem\n- Com a etiqueta presa\n- Se possível, na embalagem original\nPeças com defeito podem ser trocadas sempre: é só falar com a gente.",
+      opcoes: ["como-trocar", "devolucao", "inicio"],
+      palavras: ["condicao", "condicoes", "etiqueta", "usada", "defeito", "lavei"],
+    },
+    "prazo-troca": {
+      rotulo: "Prazo para troca",
+      texto: "- **Troca**: até 30 dias após receber o pedido\n- **Devolução com reembolso**: até 7 dias após receber\nO prazo conta a partir da data de entrega.",
+      opcoes: ["como-trocar", "devolucao", "inicio"],
+      palavras: ["prazo para troca", "prazo de troca", "ate quando", "30 dias", "7 dias"],
+    },
+
+    /* ---------- Entrega e atendimento ---------- */
+    entrega: {
+      rotulo: "🚚 Entrega e frete",
+      texto: `- **Frete grátis** em compras a partir de ${freteGratis}\n- Abaixo disso, o frete é combinado com a loja depois da compra\n- Envio em até **2 dias úteis** após o pagamento aprovado`,
+      opcoes: ["prazo-envio", "rastreio", "inicio"],
+      palavras: ["frete", "entrega", "envio", "enviam", "entregam", "frete gratis"],
+    },
+    atendente: {
+      rotulo: "💬 Falar com a loja",
+      texto: "Claro! Fale com a nossa equipe pelo WhatsApp. Se for sobre um pedido, envie o código dele (ex.: MAV-1234) para agilizar.",
+      opcoes: ["inicio"],
+      acao: "[[whatsapp]]",
+      palavras: ["atendente", "humano", "pessoa", "whatsapp", "whats", "falar com", "contato", "telefone", "ajuda"],
+    },
+  };
+
+  const NAO_ENTENDI = {
+    texto: "Hmm, não entendi muito bem 🙈 Escolha um dos assuntos abaixo ou fale com a nossa equipe.",
+    opcoes: MENU,
+    acao: "[[whatsapp]]",
+  };
+  const SAUDACAO = /^(oi+|ola|bom dia|boa tarde|boa noite|hey|eai|e ai|menu|inicio)\b/;
+  const AGRADECIMENTO = /^(obrigad|valeu|brigad|ok|certo|entendi|perfeito|show)/;
+
+  /* ---------- Estado (fica guardado enquanto a aba estiver aberta) ---------- */
+  const GUARDAR = "mavelir-velir-chat-v2";
+  let historico = [];      // [{de:"cliente"|"velir", texto, opcoes?, acao?}]
+  try { historico = JSON.parse(sessionStorage.getItem(GUARDAR) || "[]"); } catch { historico = []; }
+  const guardar = () => sessionStorage.setItem(GUARDAR, JSON.stringify(historico.slice(-40)));
 
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const normalizar = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
   /* ---------- Montagem da janela ---------- */
+  const AVATAR = `<span class="vc-logo"><img src="img/velir.png" alt="" onerror="this.remove()"><b>V</b></span>`;
+
   const botao = document.createElement("button");
   botao.className = "vc-botao";
   botao.id = "vcBotao";
   botao.setAttribute("aria-label", "Abrir o Vélir Chat");
-  botao.innerHTML = `
-    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-      <path d="M5 18.5V6.8A2.8 2.8 0 0 1 7.8 4h8.4A2.8 2.8 0 0 1 19 6.8v6.4a2.8 2.8 0 0 1-2.8 2.8H9z" stroke-linejoin="round"/>
-      <path d="M12 7.3l.75 1.95 1.95.75-1.95.75L12 12.7l-.75-1.95L9.3 10l1.95-.75z" fill="currentColor" stroke="none"/>
-    </svg>
-    <span class="vc-botao-texto">Vélir Chat</span>`;
+  botao.innerHTML = `${AVATAR}<span class="vc-botao-texto">Vélir Chat</span>`;
 
   const janela = document.createElement("section");
   janela.className = "vc-janela";
@@ -49,12 +205,12 @@
   janela.hidden = true;
   janela.innerHTML = `
     <header class="vc-topo">
-      <div class="vc-avatar" aria-hidden="true">V</div>
+      <div class="vc-avatar" aria-hidden="true">${AVATAR}</div>
       <div class="vc-titulo">
         <strong>Vélir Chat</strong>
-        <span>Assistente virtual da MAVÉLIR</span>
+        <span>Atendimento automático</span>
       </div>
-      <button class="vc-icone" id="vcLimpar" title="Nova conversa" aria-label="Começar nova conversa">
+      <button class="vc-icone" id="vcLimpar" title="Recomeçar" aria-label="Recomeçar a conversa">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <button class="vc-icone" id="vcFechar" aria-label="Fechar o chat">
@@ -63,186 +219,153 @@
     </header>
     <div class="vc-mensagens" id="vcMensagens" aria-live="polite"></div>
     <form class="vc-form" id="vcForm" autocomplete="off">
-      <textarea id="vcTexto" rows="1" maxlength="700" placeholder="Escreva sua mensagem…" aria-label="Sua mensagem"></textarea>
-      <button type="submit" id="vcEnviar" aria-label="Enviar">
+      <textarea id="vcTexto" rows="1" maxlength="300" placeholder="Escreva sua dúvida…" aria-label="Sua dúvida"></textarea>
+      <button type="submit" aria-label="Enviar">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h13M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
     </form>
-    <p class="vc-aviso">A Vélir é uma IA e pode errar. Para trocas e casos especiais, fale com a loja.</p>`;
+    <p class="vc-aviso">Respostas automáticas. Para casos especiais, fale com a loja.</p>`;
 
   document.body.append(botao, janela);
   const caixa = janela.querySelector("#vcMensagens");
   const texto = janela.querySelector("#vcTexto");
-  const enviarBtn = janela.querySelector("#vcEnviar");
 
-  /* ---------- Texto da IA → HTML (negrito, listas e cartões) ---------- */
-  function cartaoProduto(id) {
-    const p = PRODUTOS.find((x) => x.id === Number(id));
-    if (!p) return "";
-    return `<button class="vc-produto" data-produto="${p.id}" type="button">
-      <span class="vc-produto-img">${imagemHTML(p)}</span>
-      <span class="vc-produto-info">
-        <span class="vc-produto-nome">${esc(p.nome)}</span>
-        <span class="vc-produto-preco">${precoHTML(p)}</span>
-        <span class="vc-produto-ver">Ver peça →</span>
-      </span>
-    </button>`;
-  }
-
+  /* ---------- Texto → HTML ---------- */
   const BOTOES = {
     whatsapp: () => `<a class="vc-acao" href="${linkWhats("Olá, MAVÉLIR! Vim pelo Vélir Chat e preciso de ajuda.")}" target="_blank" rel="noopener">Falar com a loja no WhatsApp</a>`,
     entrar: () => (conta()?.logada() ? "" : `<button class="vc-acao" type="button" data-vc="entrar">Entrar na minha conta</button>`),
-    sacola: () => `<button class="vc-acao" type="button" data-vc="sacola">Abrir a sacola</button>`,
+    conta: () => (conta() ? `<button class="vc-acao vc-acao-clara" type="button" data-vc="conta">Abrir Minha conta</button>` : ""),
   };
+  const linhaHTML = (l) => esc(l).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
 
-  function linhaHTML(linha) {
-    return esc(linha).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-  }
-
-  function formatarResposta(bruto, escrevendo = false) {
-    let t = bruto;
-    if (escrevendo) t = t.replace(/\[\[[^\]]*$/, ""); // esconde um código ainda incompleto
+  function formatar(bruto) {
     const partes = [];
     let lista = null;
     const fecharLista = () => { if (lista) { partes.push(`<ul>${lista.join("")}</ul>`); lista = null; } };
-
-    for (const linhaCrua of t.split("\n")) {
-      const linha = linhaCrua.trim();
-      const codigos = [...linha.matchAll(/\[\[(produto:(\d+)|whatsapp|entrar|sacola)\]\]/g)];
-      const resto = linha.replace(/\[\[[^\]]*\]\]/g, "").trim();
-
-      if (resto) {
-        const item = resto.match(/^(?:[-•*]|\d+[.)])\s+(.*)$/);
-        if (item) { (lista ||= []).push(`<li>${linhaHTML(item[1])}</li>`); }
-        else { fecharLista(); partes.push(`<p>${linhaHTML(resto)}</p>`); }
-      } else if (!codigos.length) {
-        fecharLista();
-      }
-      if (codigos.length) {
-        fecharLista();
-        for (const c of codigos) partes.push(c[2] ? cartaoProduto(c[2]) : BOTOES[c[1]]());
-      }
+    for (const crua of String(bruto).split("\n")) {
+      const linha = crua.trim();
+      const codigo = linha.match(/^\[\[(whatsapp|entrar|conta)\]\]$/);
+      if (codigo) { fecharLista(); partes.push(BOTOES[codigo[1]]()); continue; }
+      if (!linha) { fecharLista(); continue; }
+      const item = linha.match(/^-\s+(.*)$/);
+      if (item) (lista ||= []).push(`<li>${linhaHTML(item[1])}</li>`);
+      else { fecharLista(); partes.push(`<p>${linhaHTML(linha)}</p>`); }
     }
     fecharLista();
     return partes.join("");
   }
 
-  /* ---------- Desenho da conversa ---------- */
-  function balao(role, html, extra = "") {
+  /* ---------- Desenho ---------- */
+  function desenharMensagem(m, ultima) {
     const el = document.createElement("div");
-    el.className = `vc-msg vc-${role === "user" ? "cliente" : "velir"} ${extra}`.trim();
-    el.innerHTML = html;
+    el.className = `vc-msg vc-${m.de}`;
+    el.innerHTML = m.de === "cliente" ? `<p>${esc(m.texto)}</p>` : formatar(m.texto + (m.acao ? `\n${m.acao}` : ""));
     caixa.append(el);
-    return el;
+    if (m.de === "velir" && ultima && m.opcoes?.length) {
+      const op = document.createElement("div");
+      op.className = "vc-sugestoes";
+      op.innerHTML = m.opcoes.filter((id) => RESPOSTAS[id])
+        .map((id) => `<button type="button" class="vc-sugestao" data-id="${id}">${esc(RESPOSTAS[id].rotulo)}</button>`).join("");
+      caixa.append(op);
+    }
   }
-
-  function rolar() { caixa.scrollTop = caixa.scrollHeight; }
 
   function desenhar() {
     caixa.innerHTML = "";
-    balao("assistant", formatarResposta(BOAS_VINDAS));
-    for (const m of conversa) {
-      balao(m.role, m.role === "user" ? `<p>${esc(m.content)}</p>` : formatarResposta(m.content));
-    }
-    if (!conversa.length) {
-      const sug = document.createElement("div");
-      sug.className = "vc-sugestoes";
-      sug.innerHTML = SUGESTOES.map((s) => `<button type="button" class="vc-sugestao">${esc(s)}</button>`).join("");
-      caixa.append(sug);
-    }
-    rolar();
+    if (!historico.length) historico.push(respostaFixa("inicio"));
+    historico.forEach((m, i) => desenharMensagem(m, i === historico.length - 1));
+    caixa.scrollTop = caixa.scrollHeight;
   }
 
-  /* ---------- Conversa com o servidor ---------- */
-  async function cabecalhos() {
-    let token = null;
-    try { token = await conta()?.token(); } catch { /* visitante */ }
+  /* ---------- Respostas ---------- */
+  function respostaFixa(id) {
+    const r = RESPOSTAS[id];
+    return { de: "velir", texto: r.texto, opcoes: r.opcoes, acao: r.acao };
+  }
+
+  const STATUS = {
+    aguardando_pagamento: "⏳ Aguardando pagamento",
+    pago: "✅ Pagamento aprovado, logo vai ser preparado",
+    preparando: "🎀 Sendo preparado para envio",
+    enviado: "🚚 A caminho",
+    entregue: "🏠 Entregue",
+    cancelado: "Cancelado",
+  };
+
+  async function respostaPedidos() {
+    const c = conta();
+    if (!c) return { de: "velir", texto: "Para ver seus pedidos, fale com a gente pelo WhatsApp informando o código do pedido.", acao: "[[whatsapp]]", opcoes: ["inicio"] };
+    if (!c.logada()) {
+      return { de: "velir", texto: "Para eu mostrar seus pedidos, entre na sua conta. Depois é só me perguntar de novo 😉", acao: "[[entrar]]", opcoes: ["prazo-envio", "rastreio", "inicio"] };
+    }
+    let lista;
+    try { lista = await c.meusPedidos(); } catch {
+      return { de: "velir", texto: "Não consegui carregar seus pedidos agora. Tente de novo em instantes ou veja em Minha conta.", acao: "[[conta]]", opcoes: ["inicio"] };
+    }
+    if (!lista.length) {
+      return { de: "velir", texto: "Você ainda não tem pedidos por aqui. Quando fizer uma compra, eu te mostro o andamento dela ✦", opcoes: ["formas", "entrega", "inicio"] };
+    }
+    const agora = new Date();
+    const linhas = lista.slice(0, 3).map((p) => {
+      const venceu = p.status === "aguardando_pagamento" && p.canal === "site" && p.pix_expira && new Date(p.pix_expira) < agora;
+      const data = new Date(p.criado_em).toLocaleDateString("pt-BR");
+      let s = `- **${p.codigo}** (${data}, ${reais(p.total)}): ${venceu ? "Pix venceu, pedido cancelado" : STATUS[p.status] || p.status}`;
+      if (p.codigo_rastreio && ["enviado", "entregue"].includes(p.status)) s += `. Rastreio: **${p.codigo_rastreio}**`;
+      return s;
+    });
+    const mais = lista.length > 3 ? "\nOs outros pedidos estão em Minha conta." : "";
     return {
-      "Content-Type": "application/json",
-      apikey: window.SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${token || window.SUPABASE_ANON_KEY}`,
+      de: "velir",
+      texto: `Aqui estão seus pedidos mais recentes:\n${linhas.join("\n")}${mais}\nToque em **Abrir Minha conta** para ver os detalhes.`,
+      acao: "[[conta]]",
+      opcoes: ["rastreio", "alterar-pedido", "inicio"],
     };
   }
 
-  function aquecer() {
-    if (aquecida) return;
-    aquecida = true;
-    fetch(URL_CHAT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", apikey: window.SUPABASE_ANON_KEY },
-      body: JSON.stringify({ acao: "aquecer" }),
-    }).catch(() => {});
-  }
-
-  async function enviar(mensagem) {
-    mensagem = mensagem.trim();
-    if (!mensagem || ocupada) return;
-    ocupada = true;
-    enviarBtn.disabled = true;
-    caixa.querySelector(".vc-sugestoes")?.remove();
-
-    conversa.push({ role: "user", content: mensagem });
-    guardar();
-    balao("user", `<p>${esc(mensagem)}</p>`);
-    const resposta = balao("assistant", `<span class="vc-digitando"><i></i><i></i><i></i></span>`, "vc-carregando");
-    rolar();
-
-    let acumulado = "";
-    let erro = "";
-    try {
-      const r = await fetch(URL_CHAT, {
-        method: "POST",
-        headers: await cabecalhos(),
-        body: JSON.stringify({ mensagens: conversa }),
-      });
-      if (!r.ok || !r.body || !(r.headers.get("Content-Type") || "").includes("event-stream")) {
-        const dados = await r.json().catch(() => ({}));
-        throw new Error(dados.erro || "Não consegui responder agora. Tente de novo em instantes.");
-      }
-      const leitor = r.body.getReader();
-      const decod = new TextDecoder();
-      let buffer = "";
-      for (;;) {
-        const { value, done } = await leitor.read();
-        if (done) break;
-        buffer += decod.decode(value, { stream: true });
-        const eventos = buffer.split("\n\n");
-        buffer = eventos.pop();
-        for (const ev of eventos) {
-          const linha = ev.split("\n").find((l) => l.startsWith("data: "));
-          if (!linha) continue;
-          const dados = JSON.parse(linha.slice(6));
-          if (dados.erro) erro = dados.erro;
-          if (dados.t) {
-            acumulado += dados.t;
-            resposta.classList.remove("vc-carregando");
-            resposta.innerHTML = formatarResposta(acumulado, true);
-            rolar();
-          }
+  // Escolhe a resposta pelas palavras que a cliente digitou
+  function entender(frase) {
+    const t = normalizar(frase);
+    if (SAUDACAO.test(t)) return "inicio";
+    let melhor = null;
+    let pontos = 0;
+    for (const [id, r] of Object.entries(RESPOSTAS)) {
+      for (const p of r.palavras || []) {
+        if (t.includes(p)) {
+          const valor = p.length; // frases mais específicas valem mais
+          if (valor > pontos) { pontos = valor; melhor = id; }
         }
       }
-      if (!acumulado && !erro) erro = "Não consegui responder agora. Tente de novo em instantes.";
-    } catch (e) {
-      erro = e.message || "Sem conexão. Verifique sua internet e tente de novo.";
     }
+    return melhor;
+  }
 
-    if (acumulado) {
-      conversa.push({ role: "assistant", content: acumulado });
-      resposta.innerHTML = formatarResposta(acumulado);
-    }
-    if (erro) {
-      if (!acumulado) {
-        conversa.pop(); // a pergunta volta para a caixa, para tentar de novo
-        texto.value = mensagem;
-        resposta.remove();
-      }
-      balao("assistant", `<p>${esc(erro)}</p>${BOTOES.whatsapp()}`, "vc-erro");
-    }
+  let ocupada = false;
+  async function responder(id, falaCliente) {
+    if (ocupada) return;
+    ocupada = true;
+    caixa.querySelector(".vc-sugestoes")?.remove();
+    historico.push({ de: "cliente", texto: falaCliente });
+    desenharMensagem(historico[historico.length - 1], false);
+
+    const digitando = document.createElement("div");
+    digitando.className = "vc-msg vc-velir vc-carregando";
+    digitando.innerHTML = `<span class="vc-digitando"><i></i><i></i><i></i></span>`;
+    caixa.append(digitando);
+    caixa.scrollTop = caixa.scrollHeight;
+
+    let resposta;
+    if (id && RESPOSTAS[id]?.dinamico === "pedidos") resposta = await respostaPedidos();
+    else if (id) resposta = respostaFixa(id);
+    else if (AGRADECIMENTO.test(normalizar(falaCliente))) resposta = { de: "velir", texto: "Por nada! Se precisar de mais alguma coisa, é só chamar ✦", opcoes: MENU };
+    else resposta = { de: "velir", ...NAO_ENTENDI };
+
+    await new Promise((r) => setTimeout(r, 450)); // pausa curta para parecer natural
+    digitando.remove();
+    historico.push(resposta);
     guardar();
-    rolar();
+    desenharMensagem(resposta, true);
+    caixa.scrollTop = caixa.scrollHeight;
     ocupada = false;
-    enviarBtn.disabled = false;
-    ajustarAltura();
   }
 
   /* ---------- Abrir, fechar e eventos ---------- */
@@ -252,7 +375,6 @@
     document.body.classList.add("vc-chat-aberto");
     requestAnimationFrame(() => janela.classList.add("visivel"));
     desenhar();
-    aquecer();
     if (matchMedia("(min-width: 761px)").matches) texto.focus();
   }
 
@@ -265,26 +387,25 @@
 
   function ajustarAltura() {
     texto.style.height = "auto";
-    texto.style.height = Math.min(texto.scrollHeight, 120) + "px";
+    texto.style.height = Math.min(texto.scrollHeight, 100) + "px";
   }
 
   botao.addEventListener("click", () => (janela.hidden ? abrirChat() : fecharChat()));
-  botao.addEventListener("pointerenter", aquecer, { once: true });
   janela.querySelector("#vcFechar").addEventListener("click", fecharChat);
   janela.querySelector("#vcLimpar").addEventListener("click", () => {
     if (ocupada) return;
-    conversa = [];
+    historico = [];
     guardar();
     desenhar();
-    texto.focus();
   });
 
   janela.querySelector("#vcForm").addEventListener("submit", (e) => {
     e.preventDefault();
-    const m = texto.value;
+    const frase = texto.value.trim();
+    if (!frase) return;
     texto.value = "";
     ajustarAltura();
-    enviar(m);
+    responder(entender(frase), frase);
   });
   texto.addEventListener("input", ajustarAltura);
   texto.addEventListener("keydown", (e) => {
@@ -296,15 +417,10 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !janela.hidden) fecharChat(); });
 
   caixa.addEventListener("click", (e) => {
-    const sug = e.target.closest(".vc-sugestao");
-    if (sug) return enviar(sug.textContent);
-    const prod = e.target.closest("[data-produto]");
-    if (prod) {
-      if (matchMedia("(max-width: 760px)").matches) fecharChat();
-      return abrirProduto(Number(prod.dataset.produto));
-    }
+    const op = e.target.closest(".vc-sugestao");
+    if (op) return responder(op.dataset.id, RESPOSTAS[op.dataset.id].rotulo);
     const acao = e.target.closest("[data-vc]");
     if (acao?.dataset.vc === "entrar") { fecharChat(); conta()?.abrir("entrar"); }
-    if (acao?.dataset.vc === "sacola") { fecharChat(); abrirSacola(); }
+    if (acao?.dataset.vc === "conta") { fecharChat(); conta()?.abrir(); }
   });
 })();

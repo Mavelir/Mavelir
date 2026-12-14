@@ -644,5 +644,15 @@ const Conta = (() => {
     logada: () => !!usuario,
     abrir: (tela) => abrir(tela),
     token: async () => (await sb.auth.getSession()).data.session?.access_token || null,
+    // Pedidos mais recentes da cliente logada (usado pelo Vélir Chat)
+    meusPedidos: async () => {
+      if (!usuario) return null;
+      const { data, error } = await sb.from("pedidos")
+        .select("codigo, status, canal, criado_em, total, codigo_rastreio, link_rastreio, pix_expira")
+        .eq("cliente_id", usuario.id)
+        .order("criado_em", { ascending: false }).limit(5);
+      if (error) throw error;
+      return data || [];
+    },
   };
 })();

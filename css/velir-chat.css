@@ -21,7 +21,19 @@
   transition: transform 0.2s, background 0.2s, opacity 0.2s;
 }
 .vc-botao:hover { transform: translateY(-2px); background: #8B3548; }
-.vc-botao svg { flex-shrink: 0; }
+.vc-botao { padding-left: 7px; }
+
+/* Logo da Vélir (img/velir.png); sem a imagem, mostra um "V" */
+.vc-logo {
+  width: 38px; height: 38px; flex-shrink: 0;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: #f7f4ef;
+  overflow: hidden;
+}
+.vc-logo img { width: 78%; height: 78%; object-fit: contain; }
+.vc-logo b { font: 500 1.3rem/1 var(--fonte-titulo, Georgia, serif); color: #641F35; }
+.vc-logo img + b { display: none; }
 .vc-botao.vc-aberto { opacity: 0; pointer-events: none; transform: scale(0.9); }
 
 /* Janela */
@@ -51,14 +63,8 @@
   background: linear-gradient(135deg, #641F35, #8B3548);
   color: #f7f4ef;
 }
-.vc-avatar {
-  width: 38px; height: 38px; flex-shrink: 0;
-  display: grid; place-items: center;
-  border-radius: 50%;
-  background: #D7B99F;
-  color: #641F35;
-  font: 500 1.25rem/1 var(--fonte-titulo, Georgia, serif);
-}
+.vc-avatar { flex-shrink: 0; }
+.vc-avatar .vc-logo { width: 40px; height: 40px; box-shadow: 0 0 0 2px rgba(215, 185, 159, 0.6); }
 .vc-titulo { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .vc-titulo strong { font: 500 1.15rem/1.1 var(--fonte-titulo, Georgia, serif); letter-spacing: 0.02em; }
 .vc-titulo span { font-size: 0.74rem; opacity: 0.8; }
@@ -172,6 +178,8 @@
   cursor: pointer;
 }
 .vc-acao:hover { background: #8B3548; }
+.vc-acao-clara { background: transparent; color: #641F35; border: 1px solid #641F35; }
+.vc-acao-clara:hover { background: #641F35; color: #f7f4ef; }
 
 /* Caixa de escrever */
 .vc-form {
@@ -211,6 +219,7 @@
 /* Celular: o chat ocupa a tela toda */
 @media (max-width: 760px) {
   .vc-botao { right: 16px; bottom: 76px; height: 50px; width: 50px; padding: 0; justify-content: center; }
+  .vc-botao .vc-logo { width: 40px; height: 40px; }
   .vc-botao-texto { display: none; }
   .vc-janela {
     inset: 0;
