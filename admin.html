@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=24">
-  <link rel="stylesheet" href="css/admin.css?v=24">
+  <link rel="stylesheet" href="css/admin.css?v=25">
 </head>
 <body class="painel">
 
@@ -412,15 +412,15 @@
         <div class="cartoes gastos-cartoes" id="gastosCartoes"></div>
 
         <nav class="gastos-abas" id="gastosAbas">
-          <button type="button" data-aba-gasto="lancar" class="ativo">Lançar gasto / orçamento</button>
-          <button type="button" data-aba-gasto="mes">Gastos do mês</button>
-          <button type="button" data-aba-gasto="fornecedores">Fornecedores</button>
-          <button type="button" data-aba-gasto="orcamentos">Orçamentos</button>
+          <button type="button" data-aba-gasto="mes" class="ativo">Gastos do mês</button>
           <button type="button" data-aba-gasto="fixos">Plataformas &amp; fixos</button>
+          <button type="button" data-aba-gasto="orcamentos">Orçamentos</button>
+          <button type="button" data-aba-gasto="lancar">Lançar gasto / orçamento</button>
+          <button type="button" data-aba-gasto="fornecedores">Fornecedores</button>
         </nav>
 
         <!-- Lançar -->
-        <div class="gastos-painel" data-painel="lancar">
+        <div class="gastos-painel" data-painel="lancar" hidden>
           <form class="gastos-form" id="formGasto" autocomplete="off">
             <div class="gf-topo"><h2 id="gfTitulo">Novo gasto</h2><button type="button" class="ff-link" id="gfCancelar" hidden>Cancelar edição</button></div>
             <div class="gf-grade">
@@ -476,7 +476,7 @@
         </div>
 
         <!-- Gastos do mês -->
-        <div class="gastos-painel" data-painel="mes" hidden>
+        <div class="gastos-painel" data-painel="mes">
           <div class="gm-lembrete" id="gmLembrete" hidden></div>
           <div class="gm-grade">
             <div class="gm-bloco"><h3>Por categoria</h3><div id="gmCategorias"></div></div>
@@ -505,6 +505,7 @@
           </div>
           <div class="filtro-avaliacoes ff-filtros" id="ffTipos"></div>
           <div class="filtro-avaliacoes ff-filtros" id="ffSituacoes"></div>
+          <div class="filtro-avaliacoes ff-filtros" id="ffContatos"></div>
 
           <div class="ff-form-caixa" id="ffFormCaixa" hidden>
             <form class="perfil-form" id="formFornecedor" autocomplete="off">
@@ -527,6 +528,17 @@
                   <label>WhatsApp 2<input class="campo" name="whatsapp2" maxlength="30" inputmode="tel"></label>
                   <label>Site / catálogo<input class="campo" name="site" maxlength="400"></label>
                   <label class="largo">Produtos<input class="campo" name="produtos" maxlength="300" placeholder="vestidos, conjuntos, moda praia"></label>
+                  <label>Cidade / região<input class="campo" name="cidade" maxlength="80" placeholder="Brás, Bom Retiro, Goiânia…"></label>
+                  <label>Pedido mínimo<input class="campo" name="pedido_minimo" maxlength="80" placeholder="10 peças ou R$ 300"></label>
+                  <label>Prazo de entrega<input class="campo" name="prazo_entrega" maxlength="80" placeholder="Pronta entrega, 7 dias…"></label>
+                  <label>Pagamento<input class="campo" name="pagamento" maxlength="80" placeholder="Pix, cartão 3x, boleto"></label>
+                  <label>Entrega
+                    <select class="campo" name="envio"><option value="">—</option><option value="envia">Envia</option><option value="retirada">Só retirada</option><option value="ambos">Envia ou retirada</option></select>
+                  </label>
+                  <label>Nota
+                    <select class="campo" name="nota"><option value="">Sem nota</option><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select>
+                  </label>
+                  <label class="cfg-check ff-check-fav"><input type="checkbox" name="favorito"> Favorito</label>
                   <label class="largo">Observações<textarea class="campo" name="observacoes" rows="2" maxlength="2000" placeholder="Pedido mínimo, prazo, qualidade…"></textarea></label>
                 </div>
               </fieldset>
@@ -667,6 +679,6 @@
   <script src="js/etiquetas.js?v=24"></script>
   <script src="js/admin-perfil.js?v=24"></script>
   <script src="js/admin-config.js?v=24"></script>
-  <script src="js/admin-gastos.js?v=24"></script>
+  <script src="js/admin-gastos.js?v=25"></script>
 </body>
 </html>
