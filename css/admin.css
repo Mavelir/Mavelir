@@ -231,3 +231,23 @@
 .editor-atalhos { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
 .editor-fundo { display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--texto-suave); }
 .editor-fundo input { width: 30px; height: 26px; padding: 0; border: 1px solid var(--borda); border-radius: 6px; background: none; cursor: pointer; }
+
+/* Roupa ilustrativa na boneca do guia de medidas */
+.dica-roupa { font-size: 0.78rem; color: var(--texto-suave); margin-bottom: 12px; line-height: 1.5; }
+.roupa-area { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.preview-roupa { width: 230px; }
+.roupa-acoes { flex: 1; min-width: 200px; display: grid; gap: 10px; align-content: start; }
+.campo-roupa { display: grid; gap: 4px; font-size: 0.74rem; color: var(--texto-suave); }
+#statusRoupa { font-size: 0.76rem; color: var(--marsala); line-height: 1.4; }
+.preview-roupa .guia-boneca { padding: 12px 8px 8px; background: linear-gradient(180deg, #fbf3e9, #f7ede1); border-radius: 12px; text-align: center; }
+.preview-roupa .guia-tams { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-bottom: 4px; }
+.preview-roupa .guia-tam { padding: 4px 7px; border: 1px solid var(--borda); border-radius: 999px; background: #fff; font-size: 0.62rem; cursor: pointer; }
+.preview-roupa .guia-tam.ativo { background: var(--marsala); border-color: var(--marsala); color: #f7f4ef; }
+.preview-roupa .guia-svg { width: 100%; height: auto; display: block; }
+.preview-roupa .guia-pele { fill: #fffdf9; stroke: #3a2a2e; stroke-width: 1.3; stroke-linejoin: round; }
+.preview-roupa .guia-medida line { stroke: url(#guiaLinha); stroke-width: 2.2; stroke-linecap: round; }
+.preview-roupa .guia-nome { font: 600 13px sans-serif; fill: #24151A; }
+.preview-roupa .guia-valor { font: 600 11.5px sans-serif; fill: #8B3548; }
+.preview-roupa .guia-nome, .preview-roupa .guia-valor { paint-order: stroke; stroke: #f9f0e5; stroke-width: 4px; }
+.preview-roupa .guia-legenda { font-size: 0.64rem; color: var(--texto-suave); }
+.btn-link { justify-self: start; padding: 0; border: 0; background: none; color: var(--marsala); font-size: 0.78rem; text-decoration: underline; cursor: pointer; }

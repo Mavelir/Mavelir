@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=13">
-  <link rel="stylesheet" href="css/admin.css?v=13">
+  <link rel="stylesheet" href="css/style.css?v=14">
+  <link rel="stylesheet" href="css/admin.css?v=14">
 </head>
 <body class="painel">
 
@@ -159,6 +159,22 @@
             </label>
           </fieldset>
 
+          <fieldset class="form-chat-opcoes">
+            <legend>Roupa na boneca do guia de medidas <small>(opcional)</small></legend>
+            <p class="dica-roupa">O painel recorta a roupa da foto (sem fundo e sem a modelo) e veste a boneca do guia de medidas, que a cliente vê no site. Funciona melhor com foto de frente, corpo inteiro e fundo liso.</p>
+            <div class="roupa-area">
+              <div id="previewRoupa" class="preview-roupa"></div>
+              <div class="roupa-acoes">
+                <label class="campo-roupa">Usar a foto
+                  <select class="campo" id="fotoParaRoupa"></select>
+                </label>
+                <button class="btn btn-claro" type="button" id="gerarRoupa">Gerar roupa ilustrativa</button>
+                <button class="btn-link" type="button" id="removerRoupa" hidden>Tirar a roupa da boneca</button>
+                <small id="statusRoupa"></small>
+              </div>
+            </div>
+          </fieldset>
+
           <div class="form-produto-caixas">
             <label class="caixa"><input type="checkbox" name="novo"> Mostrar selo "Novo"</label>
             <label class="caixa"><input type="checkbox" name="ativo" checked> Aparece no site</label>
@@ -279,9 +295,10 @@
     </div>
   </div>
 
-  <script src="js/produtos.js?v=13"></script>
-  <script src="js/supabase-config.js?v=13"></script>
+  <script src="js/produtos.js?v=14"></script>
+  <script src="js/supabase-config.js?v=14"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="js/admin.js?v=13"></script>
+  <script src="js/guia-medidas.js?v=14"></script>
+  <script src="js/admin.js?v=14"></script>
 </body>
 </html>

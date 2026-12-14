@@ -23,6 +23,7 @@ function produtoDoBanco(r) {
     novo: !!r.novo,
     descricao: r.descricao || "",
     medidas: r.medidas || "",
+    roupaIlustrativa: r.roupa_ilustrativa || null,
   };
 }
 

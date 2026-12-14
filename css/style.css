@@ -1274,3 +1274,26 @@ body.vendo-produto .modal-info h3 { font-size: 2.5rem; }
   body.vendo-produto .modal-info h3 { font-size: 2rem; }
   .voltar-vitrine { order: -1; margin-bottom: 16px; }
 }
+
+/* ---------- Guia de medidas com boneca ---------- */
+.medidas.aberto { max-height: none; }
+.guia-boneca {
+  margin: 4px 0 18px; padding: 18px 16px 12px;
+  background: linear-gradient(180deg, #fbf3e9, #f7ede1);
+  border-radius: 12px; text-align: center;
+}
+.guia-tams { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 6px; }
+.guia-tam {
+  padding: 6px 11px; border: 1px solid var(--borda); border-radius: 999px;
+  background: var(--branco); font-size: 0.72rem; color: var(--texto); cursor: pointer; transition: all 0.2s;
+}
+.guia-tam:hover { border-color: var(--marsala); }
+.guia-tam.ativo { background: var(--marsala); border-color: var(--marsala); color: #f7f4ef; }
+.guia-svg { width: 100%; max-width: 300px; height: auto; display: block; margin: 0 auto; }
+.guia-pele { fill: #fffdf9; stroke: #3a2a2e; stroke-width: 1.3; stroke-linejoin: round; }
+.guia-braco { fill: #fffdf9; }
+.guia-medida line { stroke: url(#guiaLinha); stroke-width: 2.2; stroke-linecap: round; }
+.guia-nome { font: 600 13px var(--fonte-texto, "Montserrat", sans-serif); fill: #24151A; }
+.guia-valor { font: 600 11.5px var(--fonte-texto, "Montserrat", sans-serif); fill: #8B3548; }
+.guia-legenda { font-size: 0.7rem; color: var(--texto-suave); margin-top: 4px; }
+.guia-nome, .guia-valor { paint-order: stroke; stroke: #f9f0e5; stroke-width: 4px; stroke-linejoin: round; }

@@ -509,6 +509,7 @@ function renderizarFotos() {
         </div>
       </div>`).join("")
     : `<p class="sem-fotos">Nenhuma foto ainda. Sem foto, o site mostra um fundo com o monograma.</p>`;
+  renderizarRoupa();
 }
 $("#listaFotos").addEventListener("click", (e) => {
   const mover = e.target.closest("[data-foto-mover]");
@@ -650,6 +651,143 @@ $("#editorAplicar").addEventListener("click", async () => {
   }
 });
 
+/* --- Roupa ilustrativa para a boneca do guia de medidas ---
+   Um modelo de inteligência artificial (roda no próprio navegador, sem enviar a foto para ninguém)
+   separa a roupa do fundo e da modelo. O recorte vira um PNG transparente. */
+let roupaForm = null;       // { url, chin, base, cx, largura, altura } ou null
+let segmentador = null;
+const ROTULOS_ROUPA = new Set(["Upper-clothes", "Skirt", "Pants", "Dress", "Belt", "Scarf"]);
+const ROTULOS_PERNA = new Set(["Left-leg", "Right-leg"]);
+
+function renderizarRoupa() {
+  const sel = $("#fotoParaRoupa");
+  sel.innerHTML = fotosForm.length
+    ? fotosForm.map((_, i) => `<option value="${i}">Foto ${i + 1}${i === 0 ? " (capa)" : ""}</option>`).join("")
+    : `<option value="">Adicione uma foto primeiro</option>`;
+  $("#gerarRoupa").disabled = !fotosForm.length;
+  $("#removerRoupa").hidden = !roupaForm;
+  if (window.GuiaMedidas) {
+    if (!$("#previewRoupa svg")) GuiaMedidas.montar($("#previewRoupa"));
+    GuiaMedidas.definirRoupa(roupaForm);
+  }
+}
+const statusRoupa = (t) => ($("#statusRoupa").textContent = t);
+
+function carregarImagem(url) {
+  return new Promise((ok, falha) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => ok(img);
+    img.onerror = () => falha(new Error("não abriu a foto"));
+    img.src = url + (url.includes("?") ? "&" : "?") + "roupa=1";
+  });
+}
+
+async function gerarRoupa() {
+  const url = fotosForm[Number($("#fotoParaRoupa").value) || 0];
+  if (!url) return;
+  const botao = $("#gerarRoupa");
+  botao.disabled = true;
+  try {
+    if (!segmentador) {
+      statusRoupa("Baixando o recortador de roupas (só na primeira vez; pode levar 1 a 2 minutos)…");
+      const { pipeline } = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.1");
+      segmentador = await pipeline("image-segmentation", "Xenova/segformer_b2_clothes", {
+        dtype: "q8",
+        progress_callback: (p) => { if (p.status === "progress" && p.total > 1e6) statusRoupa(`Baixando o recortador… ${Math.round(p.progress)}%`); },
+      });
+    }
+    statusRoupa("Recortando a roupa da foto…");
+    const img = await carregarImagem(url);
+    const W = img.naturalWidth, H = img.naturalHeight;
+    const partes = await segmentador(img.src);
+
+    const alfa = new Uint8Array(W * H);
+    let queixo = -1, tornozelo = -1;
+    for (const parte of partes) {
+      const roupa = ROTULOS_ROUPA.has(parte.label), rosto = parte.label === "Face", perna = ROTULOS_PERNA.has(parte.label);
+      if (!roupa && !rosto && !perna) continue;
+      const m = parte.mask, mw = m.width, mh = m.height, ch = m.channels || 1;
+      for (let y = 0; y < H; y++) {
+        const my = Math.min(mh - 1, Math.floor((y * mh) / H));
+        for (let x = 0; x < W; x++) {
+          if (!m.data[(my * mw + Math.min(mw - 1, Math.floor((x * mw) / W))) * ch]) continue;
+          if (roupa) alfa[y * W + x] = 255;
+          else if (rosto) queixo = Math.max(queixo, y);
+          else tornozelo = Math.max(tornozelo, y);
+        }
+      }
+    }
+
+    // Caixa em volta da roupa
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!alfa[y * W + x]) continue;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    if (x1 < 0) throw new Error("Não encontrei roupa nessa foto. Tente uma foto de frente, com a peça inteira.");
+
+    // Monta o PNG transparente (com borda suavizada)
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const ctx = c.getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    const dados = ctx.getImageData(0, 0, W, H);
+    const mascara = document.createElement("canvas");
+    mascara.width = W; mascara.height = H;
+    const mctx = mascara.getContext("2d");
+    const md = mctx.createImageData(W, H);
+    for (let i = 0; i < W * H; i++) md.data[i * 4 + 3] = alfa[i];
+    mctx.putImageData(md, 0, 0);
+    const suave = document.createElement("canvas");
+    suave.width = W; suave.height = H;
+    const sctx = suave.getContext("2d");
+    sctx.filter = "blur(1.2px)";
+    sctx.drawImage(mascara, 0, 0);
+    const sa = sctx.getImageData(0, 0, W, H).data;
+    for (let i = 0; i < W * H; i++) dados.data[i * 4 + 3] = sa[i * 4 + 3];
+    ctx.putImageData(dados, 0, 0);
+
+    const margem = 4;
+    x0 = Math.max(0, x0 - margem); y0 = Math.max(0, y0 - margem);
+    x1 = Math.min(W - 1, x1 + margem); y1 = Math.min(H - 1, y1 + margem);
+    const cw = x1 - x0 + 1, chh = y1 - y0 + 1;
+    const escala = Math.min(1, 900 / chh);
+    const saida = document.createElement("canvas");
+    saida.width = Math.round(cw * escala); saida.height = Math.round(chh * escala);
+    saida.getContext("2d").drawImage(c, x0, y0, cw, chh, 0, 0, saida.width, saida.height);
+    const blob = await new Promise((ok) => saida.toBlob(ok, "image/png"));
+
+    statusRoupa("Salvando o recorte…");
+    const caminho = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-roupa.png`;
+    const { error } = await sb.storage.from("produtos").upload(caminho, blob, { contentType: "image/png", cacheControl: "31536000" });
+    if (error) throw error;
+    if (roupaForm && roupaForm.url) fotosRemovidas.push(roupaForm.url); // recorte antigo sai ao salvar
+    roupaForm = {
+      url: sb.storage.from("produtos").getPublicUrl(caminho).data.publicUrl,
+      chin: queixo >= 0 ? Math.round((queixo - y0) * escala) : null,
+      base: tornozelo > queixo && queixo >= 0 ? Math.round((tornozelo - y0) * escala) : null,
+      cx: Math.round(((x0 + x1) / 2 - x0) * escala),
+      largura: saida.width,
+      altura: saida.height,
+    };
+    renderizarRoupa();
+    statusRoupa('Pronto! Veja na boneca ao lado e clique em "Salvar produto" para confirmar.');
+  } catch (erro) {
+    console.error(erro);
+    statusRoupa(erro.message && erro.message.startsWith("Não") ? erro.message : "Não foi possível gerar a roupa ilustrativa. Tente outra foto.");
+  } finally {
+    botao.disabled = !fotosForm.length;
+  }
+}
+$("#gerarRoupa").addEventListener("click", gerarRoupa);
+$("#removerRoupa").addEventListener("click", () => {
+  if (roupaForm && roupaForm.url) fotosRemovidas.push(roupaForm.url);
+  roupaForm = null;
+  renderizarRoupa();
+  statusRoupa('Roupa retirada. Clique em "Salvar produto" para confirmar.');
+});
+
 // Reduz a foto (no máximo 1600px) antes de enviar, para o site ficar leve
 function reduzirFoto(arquivo) {
   return new Promise((ok) => {
@@ -725,7 +863,9 @@ function abrirFormProduto(p = null) {
   fotosForm = p && p.imagens ? [...p.imagens] : [];
   fotosRemovidas = [];
   Object.keys(fotoOriginal).forEach((k) => delete fotoOriginal[k]);
+  roupaForm = p && p.roupa_ilustrativa ? p.roupa_ilustrativa : null;
   renderizarFotos();
+  statusRoupa("");
   $("#statusFotos").textContent = "JPG, PNG ou WEBP. Fotos grandes são reduzidas automaticamente.";
   f.scrollIntoView({ behavior: "smooth", block: "start" });
   f.nome.focus({ preventScroll: true });
@@ -775,6 +915,7 @@ $("#formProduto").addEventListener("submit", async (e) => {
     estoque,
     cores,
     imagens: fotosForm,
+    roupa_ilustrativa: roupaForm,
     novo: f.novo.checked,
     ativo: f.ativo.checked,
   };

@@ -199,6 +199,10 @@ function abrirProduto(id, historico = true) {
   $("#modalDesc").textContent = p.descricao;
   $("#avisoTamanho").classList.remove("visivel");
   $("#medidas").classList.remove("aberto");
+  if (window.GuiaMedidas) {
+    GuiaMedidas.definirRoupa(p.roupaIlustrativa);
+    GuiaMedidas.mostrarTamanho(tamanhoEscolhido || "M", false);
+  }
   $("#linkMedidas").style.display = p.grupo === "roupas" ? "" : "none";
   $("#modalTamanhos").innerHTML = p.tamanhos.map((t) => {
     const qtd = qtdEstoque(p, t);
@@ -554,6 +558,7 @@ async function iniciar() {
     const b = e.target.closest(".tamanho");
     if (!b) return;
     tamanhoEscolhido = b.dataset.tam;
+    if (window.GuiaMedidas) GuiaMedidas.mostrarTamanho(b.dataset.tam);
     $$(".tamanho").forEach((x) => x.classList.toggle("ativo", x === b));
     $("#avisoTamanho").classList.remove("visivel");
   });
@@ -627,6 +632,7 @@ function abrirProdutoDoEndereco() {
   // A página do produto fica no lugar do conteúdo da loja (entre o topo e o rodapé)
   const pagina = $("#modalProduto");
   $("main").after(pagina);
+  if (window.GuiaMedidas && $("#guiaBoneca")) GuiaMedidas.montar($("#guiaBoneca"));
   pagina.removeAttribute("aria-modal");
   pagina.setAttribute("role", "region");
   $("#fecharModal").hidden = true;
