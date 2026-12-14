@@ -41,7 +41,11 @@
   let anexos = [];          // [{ caminho?, blob?, url, nome, tipo }]
   let editando = null;      // id do gasto em edição
   let urlsAssinadas = {};   // caminho -> url temporária
-  let filtroForn = { tipo: "todos", situacao: "todos", contato: "todos", favoritos: false, busca: "", limite: 60 };
+  const FILTRO_FORN_VAZIO = { tipo: "todos", situacao: "todos", contato: "todos", estilo: "todos", produto: "todos", favoritos: false, busca: "" };
+  let filtroForn = { ...FILTRO_FORN_VAZIO, limite: 60 };
+  // Estilo e produtos são texto livre: viram categorias sem acento/maiúscula ("Casual Chic", "casual chic" = o mesmo)
+  const normCat = (t) => String(t || "").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
+  const produtosDe = (f) => [...new Set(String(f.produtos || "").split(/[,;\/+]|\s+e\s+/i).map(normCat).filter((p) => p.length > 1))];
   let filtroMes = { categoria: "todas", status: "todos" };
   let filtroOrc = "abertos";
 
@@ -467,22 +471,39 @@
       (ignorar === "tipo" || filtroForn.tipo === "todos" || f.tipo === filtroForn.tipo) &&
       (ignorar === "situacao" || filtroForn.situacao === "todos" || f.situacao === filtroForn.situacao) &&
       (ignorar === "contato" || filtroForn.contato === "todos" || contatoChave(f) === filtroForn.contato) &&
+      (ignorar === "estilo" || filtroForn.estilo === "todos" || normCat(f.estilo) === filtroForn.estilo) &&
+      (ignorar === "produto" || filtroForn.produto === "todos" || produtosDe(f).includes(filtroForn.produto)) &&
       (!filtroForn.favoritos || f.favorito) &&
       (!termo || [f.nome, f.instagram, f.produtos, f.estilo, f.observacoes, f.cidade].some((c) => norm(c).includes(termo)));
-    const conta = (ignorar, campo, v) => fornecedores.filter((f) => passa(f, ignorar) && (campo === "contato" ? contatoChave(f) === v : f[campo] === v)).length;
-    const opcoes = (campo, todosRotulo, mapa) =>
-      [["todos", todosRotulo, fornecedores.filter((f) => passa(f, campo)).length], ...Object.entries(mapa).map(([k, r]) => [k, r, conta(campo, campo, k)])]
+    const temValor = (f, campo, v) => campo === "contato" ? contatoChave(f) === v : campo === "estilo" ? normCat(f.estilo) === v
+      : campo === "produto" ? produtosDe(f).includes(v) : f[campo] === v;
+    const conta = (ignorar, campo, v) => fornecedores.filter((f) => passa(f, ignorar) && temValor(f, campo, v)).length;
+    const opcoes = (campo, todosRotulo, mapa, ordenar = false) => {
+      let itens = Object.entries(mapa).map(([k, r]) => [k, r, conta(campo, campo, k)]);
+      if (ordenar) itens.sort((a, b) => b[2] - a[2] || a[1].localeCompare(b[1]));
+      return [["todos", todosRotulo, fornecedores.filter((f) => passa(f, campo)).length], ...itens]
         .filter(([k, , n]) => k === "todos" || n || filtroForn[campo] === k)
-        .map(([k, r, n]) => `<option value="${k}" ${filtroForn[campo] === k ? "selected" : ""}>${r} (${n})</option>`).join("");
+        .map(([k, r, n]) => `<option value="${esc(k)}" ${filtroForn[campo] === k ? "selected" : ""}>${esc(r)} (${n})</option>`).join("");
+    };
+    // Categorias tiradas do que já está cadastrado (o nome mostrado é o primeiro jeito que foi escrito)
+    const estilos = {}, produtos = {};
+    const rotulo = (t) => { const s = String(t).trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
+    fornecedores.forEach((f) => {
+      const e = normCat(f.estilo);
+      if (e && !estilos[e]) estilos[e] = rotulo(f.estilo);
+      String(f.produtos || "").split(/[,;\/+]|\s+e\s+/i).forEach((p) => { const k = normCat(p); if (k.length > 1 && !produtos[k]) produtos[k] = rotulo(p); });
+    });
     $("#ffTipo").innerHTML = opcoes("tipo", "Todos", TIPOS_FORN);
+    $("#ffEstilo").innerHTML = opcoes("estilo", "Todos", estilos, true);
+    $("#ffProduto").innerHTML = opcoes("produto", "Todos", produtos, true);
     $("#ffSituacao").innerHTML = opcoes("situacao", "Todas", SITUACOES);
     $("#ffContato").innerHTML = opcoes("contato", "Todos", { nunca: "Nunca contatado", ...CONTATO_ST });
-    ["tipo", "situacao", "contato"].forEach((k) => $(`#ff${k[0].toUpperCase()}${k.slice(1)}`).classList.toggle("ativo", filtroForn[k] !== "todos"));
+    ["tipo", "estilo", "produto", "situacao", "contato"].forEach((k) => $(`#ff${k[0].toUpperCase()}${k.slice(1)}`).classList.toggle("ativo", filtroForn[k] !== "todos"));
     const fav = $("[data-ff-favoritos]");
     fav.classList.toggle("ativo", filtroForn.favoritos);
     fav.setAttribute("aria-pressed", filtroForn.favoritos);
     fav.textContent = `${filtroForn.favoritos ? "★" : "☆"} Favoritos (${fornecedores.filter((f) => f.favorito).length})`;
-    $("#ffLimpar").hidden = filtroForn.tipo === "todos" && filtroForn.situacao === "todos" && filtroForn.contato === "todos" && !filtroForn.favoritos && !filtroForn.busca;
+    $("#ffLimpar").hidden = Object.keys(FILTRO_FORN_VAZIO).every((k) => filtroForn[k] === FILTRO_FORN_VAZIO[k]);
     const lista = fornecedores.filter((f) => passa(f))
       .sort((x, y) => (y.favorito ? 1 : 0) - (x.favorito ? 1 : 0) || (x.proxima_compra ? 0 : 1) - (y.proxima_compra ? 0 : 1) ||
         ORDEM_SIT[x.situacao] - ORDEM_SIT[y.situacao] || (y.nota || 0) - (x.nota || 0) || x.nome.localeCompare(y.nome));
@@ -516,8 +537,8 @@
           </div>
         </div>
         <div class="ff-estrelas" role="group" aria-label="Nota">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="${(f.nota || 0) >= n ? "cheia" : ""}" data-ff-nota="${n}" data-id="${f.id}" title="${n} ${n === 1 ? "estrela" : "estrelas"}">★</button>`).join("")}${f.nota ? "" : `<small>sem nota</small>`}</div>
-        <p class="ff-tags"><span>${TIPOS_FORN[f.tipo] || f.tipo}</span>${f.estilo ? `<span>${esc(f.estilo)}</span>` : ""}${f.cidade ? `<span>${esc(f.cidade)}</span>` : ""}</p>
-        ${f.produtos ? `<p class="ff-produtos">${esc(f.produtos)}</p>` : ""}
+        <p class="ff-tags"><button type="button" data-ff-filtrar="tipo" data-valor="${esc(f.tipo)}" title="Ver só este tipo">${TIPOS_FORN[f.tipo] || f.tipo}</button>${f.estilo ? `<button type="button" data-ff-filtrar="estilo" data-valor="${esc(normCat(f.estilo))}" title="Ver só fornecedores deste estilo">${esc(f.estilo)}</button>` : ""}${f.cidade ? `<span>${esc(f.cidade)}</span>` : ""}</p>
+        ${f.produtos ? `<p class="ff-produtos">${String(f.produtos).split(/([,;\/+]|\s+e\s+)/i).map((p) => normCat(p).length > 1 && !/^([,;\/+]|\s+e\s+)$/i.test(p) ? `<button type="button" data-ff-filtrar="produto" data-valor="${esc(normCat(p))}" title="Ver quem vende isso">${esc(p.trim())}</button>` : esc(p)).join("")}</p>` : ""}
         ${condicoes.length ? `<dl class="ff-condicoes">${condicoes.map(([r, v]) => `<div><dt>${r}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
         ${f.observacoes ? `<p class="ff-obs">${esc(f.observacoes)}</p>` : ""}
         <div class="ff-contatos">
@@ -869,7 +890,7 @@
     $("#gmFiltroStatus").addEventListener("change", (e) => { filtroMes.status = e.target.value; mesDetalhe(); });
 
     s.addEventListener("change", (e) => {
-      const filtro = { ffTipo: "tipo", ffSituacao: "situacao", ffContato: "contato" }[e.target.id];
+      const filtro = { ffTipo: "tipo", ffEstilo: "estilo", ffProduto: "produto", ffSituacao: "situacao", ffContato: "contato" }[e.target.id];
       if (filtro) { filtroForn[filtro] = e.target.value; filtroForn.limite = 60; return listaFornecedores(); }
       const ag = e.target.closest("[data-ff-agendar]");
       if (ag) agendarCompra(Number(ag.dataset.ffAgendar), ag.value).then(listaFornecedores);
@@ -907,9 +928,15 @@
       }
       // Fornecedores
       if (t("#ffLimpar")) {
-        Object.assign(filtroForn, { tipo: "todos", situacao: "todos", contato: "todos", favoritos: false, busca: "", limite: 60 });
+        Object.assign(filtroForn, FILTRO_FORN_VAZIO, { limite: 60 });
         $("#ffBusca").value = "";
         return listaFornecedores();
+      }
+      if ((b = t("[data-ff-filtrar]"))) {
+        filtroForn[b.dataset.ffFiltrar] = b.dataset.valor;
+        filtroForn.limite = 60;
+        listaFornecedores();
+        return $(".ff-seletores").scrollIntoView({ behavior: "smooth", block: "start" });
       }
       if (t("[data-ff-favoritos]")) { filtroForn.favoritos = !filtroForn.favoritos; filtroForn.limite = 60; return listaFornecedores(); }
       if ((b = t("[data-ff-fav]"))) { const f = fornecedorDe(Number(b.dataset.ffFav)); return atualizarForn(f.id, { favorito: !f.favorito }, f.favorito ? "Tirado dos favoritos" : `${f.nome} nos favoritos ★`); }

@@ -976,3 +976,9 @@ fieldset { min-width: 0; }
   .vt-fechar { display: grid; place-items: center; margin-left: auto; width: 36px; height: 36px; border: 1px solid var(--borda); border-radius: 50%; background: #fff; font-size: 1.3rem; line-height: 1; cursor: pointer; }
   .vt-mostrar { right: 14px; bottom: 14px; padding: 12px 18px; }
 }
+
+/* Fornecedores: etiquetas e produtos do cartão filtram a lista */
+.ff-tags button { font: inherit; font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; border: 0; background: #f6efe8; color: var(--texto-suave); cursor: pointer; transition: background .15s, color .15s; }
+.ff-tags button:hover, .ff-tags button:focus-visible { background: var(--marsala); color: #fff; }
+.ff-produtos button { font: inherit; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; text-decoration: underline dotted rgba(100, 31, 53, .35); text-underline-offset: 3px; }
+.ff-produtos button:hover, .ff-produtos button:focus-visible { color: var(--marsala); text-decoration-color: var(--marsala); }
